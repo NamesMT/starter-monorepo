@@ -787,6 +787,36 @@ importers:
         specifier: 'catalog:'
         version: 3.5.47(typescript@6.0.3)
 
+  apps/greeting:
+    devDependencies:
+      '@local/tsconfig':
+        specifier: workspace:*
+        version: link:../../locals/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.5.1
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+
+  apps/greeting-cli:
+    devDependencies:
+      '@local/tsconfig':
+        specifier: workspace:*
+        version: link:../../locals/tsconfig
+      '@namesmt/starter-greeting':
+        specifier: workspace:*
+        version: link:../greeting
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.5.1
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.0(@volar/typescript@2.4.28(typescript@6.0.3))(tsx@4.23.13)(typescript@6.0.3)(unrun@0.2.36(synckit@0.11.13))(vue-tsc@3.3.11(typescript@6.0.3))
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+
   locals/common:
     dependencies:
       dayjs:
@@ -839,18 +869,6 @@ importers:
       vue-tsc:
         specifier: 'catalog:'
         version: 3.3.11(typescript@6.0.3)
-
-  locals/greeting:
-    devDependencies:
-      '@local/tsconfig':
-        specifier: workspace:*
-        version: link:../tsconfig
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.5.1
-      typescript:
-        specifier: 'catalog:'
-        version: 6.0.3
 
   locals/locales:
     dependencies:

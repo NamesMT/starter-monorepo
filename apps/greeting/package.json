@@ -1,0 +1,44 @@
+{
+  "name": "@namesmt/starter-greeting",
+  "type": "module",
+  "version": "0.0.0",
+  "description": "Example greeting library for TypeScript",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NamesMT/starter-monorepo.git",
+    "directory": "apps/greeting"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist/index.d.ts",
+    "dist/index.js"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc",
+    "lint": "eslint .",
+    "test": "pnpm run build && node --test test.mjs",
+    "test:types": "tsc --noEmit",
+    "quickcheck": "pnpm run lint && pnpm run test:types",
+    "check": "pnpm run quickcheck && pnpm run test",
+    "prepack": "pnpm run build"
+  },
+  "devDependencies": {
+    "@local/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

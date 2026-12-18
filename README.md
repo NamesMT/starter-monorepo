@@ -124,12 +124,20 @@ the `/api/*` dev proxy. See the layer's README for the authoring rules.
 
 > ⚠️ Its crons wipe **all** threads and messages daily at 00:00 UTC for demo cost control — remove them before real use.
 
+### npm packages
+
+| Directory | Release target | Output |
+| --- | --- | --- |
+| [apps/greeting](./apps/greeting/README.md) | `@namesmt/starter-greeting` | ESM library with TypeScript declarations |
+| [apps/greeting-cli](./apps/greeting-cli/README.md) | `@namesmt/starter-greeting-cli` | Standalone `greet` executable |
+
+The CLI bundles the library from source at build time. You can ship either package first. Release the CLI again to include later library fixes.
+
 ### Local packages
 
 + [`@local/locales`](./locals/locales/README.md): a shared central locales/i18n data library powered by [**spreadsheet-i18n**](https://github.com/NamesMT/spreadsheet-i18n--mono).
   + 🌐✨🤖 **AUTOMATIC** localization with AI, powered by [**lingo.dev**](https://lingo.dev/), just `pnpm run i18n`.
   + 🔄️ Hot-reload and automatic-reload supported, changes are reflected in apps (`frontend`, `frontend-second`, `backend`) instantly.
-+ [`@local/greeting`](./locals/greeting/README.md) demonstrates a typed ESM library and a Node CLI sharing one implementation.
 + `@local/common`: a shared library that can contain constants, functions, types.
 + `@local/common-vue`: a shared library that can contain components, constants, functions, types for vue-based apps.
 + [`@local/nuxt-layer-common`](./locals/nuxt-layer-common/README.md): the shared [Nuxt layer](https://nuxt.com/docs/4.x/guide/going-further/layers) extended by the frontend apps.
@@ -229,13 +237,17 @@ If you use a named Wrangler environment, add the same `--env` selection to the l
 
 Releases are **per package**, and run from **Actions → Release → Run workflow**
 ([`.github/workflows/release.yml`](./.github/workflows/release.yml)): give it a workspace package
-name (e.g. `@local/common`) and, optionally, the version to ship.
+name (e.g. `@namesmt/starter-greeting`) and, optionally, the version to ship.
 
 It resolves the package and checks the version, runs `check`, then lets
 [`repo-release`](https://github.com/namesmt/repo-release) write that package's `CHANGELOG.md`, bump
 its `package.json`, commit, tag `<package>@<version>`, push, create the GitHub release, and publish
-it to npm — publishing is skipped for a package marked `"private": true`, which every package in
-this template is. Ticking **dry-run** stops before anything is written back.
+it to npm when **publish** is selected. Private packages always skip npm. A normal push to main does not publish.
+
+1. When adapting the template, choose package names in your own scope. Update both manifests, the CLI import, TypeScript path, tsdown bundle rule, library test and repository URLs. Run `pnpm install` to refresh the workspace.
+2. Preview each target with **dry-run** and an explicit higher version such as `0.1.0`. This lists the npm tarball contents and prints the changelog without pushing, tagging or publishing.
+3. Configure [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) separately for each package with the GitHub owner, repository and workflow filename `release.yml`. If npm requires an initial authenticated publish to create the package, first dispatch with **publish** unchecked, then publish that tagged version from its package directory with `npm publish --access public` and configure trust before the next release.
+4. Dispatch once per package with **publish** checked and **dry-run** off. The package's `prepack` hook builds its distribution before npm packs it.
 
 Run `pnpm install` first. Supply a higher SemVer without a leading `v`, whitespace or build metadata. For example, `1.0.0-rc.10` follows `1.0.0-rc.2`. Leave the version empty for an automatic bump.
 

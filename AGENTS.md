@@ -43,7 +43,7 @@ Ports (all `127.0.0.1`, all HTTPS): `frontend` 3300 · `frontend-second` 3301 ·
 
 ## Structure
 
-- `apps/*` — `frontend`, `frontend-second` (Nuxt 4, SSG via `nuxt generate`), `backend` (Hono), `backend-convex` (Convex); all `"private": true`.
+- `apps/*` — `frontend`, `frontend-second` (Nuxt 4, SSG via `nuxt generate`), `backend` (Hono), `backend-convex` (Convex) are private. `greeting` (library) and `greeting-cli` (standalone command) are independently publishable npm examples.
 - `locals/*` — shared, never-published code consumed as `"@local/<pkg>": "workspace:*"`: `common` (framework-agnostic fns/types/constants + `dev/` certs/env helpers), `common-vue`, `locales` (i18n source of truth: sheets → generated JSON), `tsconfig` (shared `tsconfig.json`s), `nuxt-layer-common` (the base layer every frontend extends). Code used by more than one app goes here, not duplicated in an app.
 - `scripts/*` — repo-level Node scripts; `release-target.mjs` backs the release workflow.
 - `.github/workflows/*` — `quickcheck` (manual + `workflow_call`-reusable; its `push` block is commented out), `frontend-to-gh-pages` (manual; `push` block commented out), `release` (manual dispatch only, no `push` trigger). Uncomment a `push` block where one exists; never add one to `release`.
@@ -100,7 +100,7 @@ Ports (all `127.0.0.1`, all HTTPS): `frontend` 3300 · `frontend-second` 3301 ·
 ## Releasing
 
 - Manual, per package: **Actions → Release → Run workflow** with a package name and optional version — the only publish path (a pushed tag publishes nothing).
-- It runs `check`, then hands off to [`repo-release`](https://github.com/namesmt/repo-release): package `CHANGELOG.md`, bump, commit, tag `<package>@<version>`, push, GitHub release; npm publish is skipped for `"private"` packages (all of them here) and otherwise needs a trusted publisher configured per package on npmjs.com.
+- It runs `check`, then hands off to [`repo-release`](https://github.com/namesmt/repo-release): package `CHANGELOG.md`, bump, commit, tag `<package>@<version>`, push, GitHub release; npm publish is skipped for `"private"` packages and otherwise needs a trusted publisher configured per package on npmjs.com.
 - One package per run, no workspace build (declare a `prepack` hook if a package needs one); `pnpm run release:check <package> [version]` validates a target locally before dispatch; the root `CHANGELOG.md` is pre-per-package history.
 - Dry-run needs an explicit version and previews only — it stops before committing, pushing, releasing and publishing.
 

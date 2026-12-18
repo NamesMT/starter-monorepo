@@ -16,7 +16,7 @@ REMOVE_SST="true"
 
 -----
 
-# Example 2: Removing demo apps and SST
+# Example 2: Keeping the library and CLI, removing web apps and SST
 MONOREPO_ROOT_NAME="my-cli-tool"
 REMOVE_DEMO_APPS="frontend,frontend-second,backend,backend-convex"
 TARGET_PROJECT_GOAL_AND_DESCRIPTION="""
@@ -33,7 +33,7 @@ REMOVE_SST="true"
 
 # Example 3: Removing demo apps, target is a non-Vue frontend + Go backend, no SST
 MONOREPO_ROOT_NAME="my-react-go-fullstack"
-REMOVE_DEMO_APPS="frontend,frontend-second,backend,backend-convex"
+REMOVE_DEMO_APPS="frontend,frontend-second,backend,backend-convex,greeting,greeting-cli"
 TARGET_PROJECT_GOAL_AND_DESCRIPTION="""
 Build a fullstack that uses React frontend and Go backend.
 """

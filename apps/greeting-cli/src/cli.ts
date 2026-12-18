@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import process from 'node:process'
 import { parseArgs } from 'node:util'
-import { greet } from './index.js'
+import { greet } from '@namesmt/starter-greeting'
 
 const usage = 'Usage: greet [--help] [name]'
 

@@ -2,7 +2,8 @@
 
 ## Workspace map
 
-- pnpm workspace members: `apps/*` (runnable apps) and `locals/*` (shared, never-published, all `"private": true`).
+- pnpm workspace members: `apps/*` (applications and npm packages) and `locals/*` (shared, never-published, all `"private": true`).
+- `apps/greeting` and `apps/greeting-cli` — public ESM library and CLI. The CLI bundles the library from source, so each package can be published first.
 - `apps/frontend` — main Nuxt 4 app, SSG via `nuxt generate`; dev `127.0.0.1:3300`.
 - `apps/frontend-second` — minimal sample Nuxt app proving the layer is reusable; dev `127.0.0.1:3301`.
 - `apps/backend` — main Hono API (auth, i18n, providers, OpenAPI/RPC); dev `127.0.0.1:3400`.

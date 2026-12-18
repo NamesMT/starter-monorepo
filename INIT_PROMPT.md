@@ -76,11 +76,13 @@ MONOREPO_ROOT_NAME="<your-project-name-here>"
 
 **2. Remove Demo Applications? (`REMOVE_DEMO_APPS`)**
 
-* > This template includes the following demo apps and libraries: `apps/frontend`, `apps/frontend-second`, `apps/backend`, `apps/backend-convex` and the shared Nuxt layer `locals/nuxt-layer-common`.  
+* > This template includes the following demo apps and libraries: `apps/frontend`, `apps/frontend-second`, `apps/backend`, `apps/backend-convex`, `apps/greeting`, `apps/greeting-cli` and the shared Nuxt layer `locals/nuxt-layer-common`.
   > Input the name of the apps that you want to remove.
-  * **Options**: should be a comma-separated list of choices, e.g., `frontend, frontend-second, backend, backend-convex` will remove the listed apps.
+  * **Options**: should be a comma-separated list of choices, e.g., `frontend, frontend-second, backend, backend-convex, greeting, greeting-cli` will remove the listed apps.
   <!-- Context for Agent:
     First list the apps to keep. Apply only the matching steps below to surviving packages.
+    * The greeting-cli sample bundles greeting. Keep both for CLI projects or remove both when neither is needed. If only greeting is removed, replace the CLI import, workspace dependency, tsconfig path and tsdown bundle rule.
+    * For each retained npm example, update its package name, repository and scope references in source, docs and the Release workflow. Keep it private until the user wants npm publication.
     * Removing frontend or frontend-second
       * Check devSST, .github/workflows/frontend-to-gh-pages.yml, wrangler.jsonc and uno.config.ts for paths and filters targeting the removed app.
       * If only frontend-second survives, switch the root frontend workspace dependency and the generated Nuxt ESLint import in eslint.config.js to frontend-second.

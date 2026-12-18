@@ -1,0 +1,9 @@
+{
+  "extends": "@local/tsconfig/base.tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@namesmt/starter-greeting": ["../greeting/src/index.ts"]
+    }
+  },
+  "include": ["src", "tsdown.config.ts"]
+}

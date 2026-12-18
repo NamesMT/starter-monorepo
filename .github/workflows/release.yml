@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       package:
-        description: Workspace package to release, by name (e.g. @local/common)
+        description: Workspace package to release, by name (e.g. @namesmt/starter-greeting)
         required: true
         type: string
       version:
@@ -84,6 +84,11 @@ jobs:
 
       - name: Lint, types and tests
         run: pnpm run check
+
+      - name: Preview npm contents before creating the release
+        if: steps.target.outputs.publish == 'true' && (inputs.publish || inputs.dry-run)
+        working-directory: ${{ steps.target.outputs.path }}
+        run: npm pack --dry-run
 
       - name: Changelog, version bump, commit, tag and release
         env:
