@@ -160,6 +160,8 @@ By default, the access URL is set to: `127.0.0.1:3300` (`frontend`); `frontend-s
 
 For local development environment variables / secrets, create a copy of `.env.dev` to `.env.dev.local`.
 
+Before running Wrangler or deploying, [configure the two backend cookie secrets](./apps/backend/README.md#cookie-secrets). The Node dev server generates temporary keys automatically.
+
 #### Wrangler / Cloudflare Workers (Local dev via workerd)
 
 ##### API-only setup `workerd` for Workers bindings:

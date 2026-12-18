@@ -2,6 +2,12 @@
 
 **backend** is the main backend/API server for the project, powered by [Hono🔥](https://hono.dev/)
 
+## Cookie secrets
+
+Set `COOKIE_STATE_SECRET` for general sessions and `AUTH_COOKIE_SECRET` for authentication before deploying. Generate each separately with `openssl rand -hex 32`. The backend rejects missing, identical or short values (under 32 characters). Changing a key invalidates its existing cookies.
+
+The Node development server generates temporary keys at startup. To keep sessions across restarts, put both keys in the ignored `apps/backend/.env.dev.local`. SST reads `apps/backend/.env.prod.local` or deployment environment variables. For Workers, use Wrangler secrets and supply local bindings in an ignored `.dev.vars` file. Keep secrets out of source control and frontend configuration.
+
 ## Features
 - Easy cross-function calls / Lambda triggers support with [hono-adapter-aws-lambda](https://github.com/NamesMT/hono-adapter-aws-lambda).
 - [RPC](https://hono.dev/docs/guides/rpc) & [OpenAPI](https://github.com/rhinobase/hono-openapi): You can access the OpenAPI spec and Scalar UI under the public prefix, at: https://127.0.0.1:3400/api/openapi/ui.

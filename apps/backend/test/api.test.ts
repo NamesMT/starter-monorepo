@@ -1,6 +1,6 @@
 import process from 'node:process'
 import { localeCodes } from '@local/locales/src/index'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 // `providersInit` initializes WorkOS on the first request; placeholder values are enough
 // because constructing the client does not hit the network and nothing here uses auth.
@@ -8,6 +8,8 @@ process.env.WORKOS_CLIENT_ID ||= 'client_test'
 process.env.WORKOS_API_KEY ||= 'sk_test'
 process.env.WORKOS_REDIRECT_URI ||= 'https://127.0.0.1:3300/api/auth/callback'
 process.env.FRONTEND_URL ||= 'https://127.0.0.1:3300'
+process.env.COOKIE_STATE_SECRET = crypto.randomUUID()
+process.env.AUTH_COOKIE_SECRET = crypto.randomUUID()
 // Keep the Convex-dependent route on its graceful (Convex-less) path.
 delete process.env.CONVEX_URL
 
@@ -100,4 +102,21 @@ describe('backend runtime', () => {
 
     expect(res.status).toBe(404)
   })
+})
+
+it.each([
+  ['COOKIE_STATE_SECRET', undefined],
+  ['AUTH_COOKIE_SECRET', 'short'],
+  ['AUTH_COOKIE_SECRET', process.env.COOKIE_STATE_SECRET],
+] as const)('refuses invalid cookie configuration for %s', async (key, value) => {
+  vi.stubEnv(key, value)
+  try {
+    const response = await app.request('/api')
+    expect(response.status).toBe(500)
+    expect(response.headers.has('set-cookie')).toBe(false)
+    expect(await response.text()).not.toContain(process.env.COOKIE_STATE_SECRET ?? 'unused')
+  }
+  finally {
+    vi.unstubAllEnvs()
+  }
 })

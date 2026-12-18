@@ -4,6 +4,10 @@ import { serve } from 'srvx'
 import { env } from 'std-env'
 import { app } from './app'
 
+// Keep zero-config development secrets in this process only.
+env.COOKIE_STATE_SECRET ??= crypto.randomUUID()
+env.AUTH_COOKIE_SECRET ??= crypto.randomUUID()
+
 // Try load CONVEX_URL from local dev env
 env.CONVEX_URL ||= (await getConvexEnvs()).CONVEX_URL
 

@@ -21,7 +21,7 @@ export default $config({
     const currentDir = dirname(fileURLToPath(import.meta.url))
     const rootDir = resolve(currentDir, '../../../')
     const backendDir = resolve(rootDir, 'apps/backend/')
-    config({ path: [resolve(backendDir, '.env.prod.local'), resolve(backendDir, '.env.prod'), resolve(backendDir, '.env')], debug: true })
+    config({ path: [resolve(backendDir, '.env.prod.local'), resolve(backendDir, '.env.prod'), resolve(backendDir, '.env')] })
     // //
 
     const backend = new sst.aws.Function('Backend', {
@@ -40,6 +40,8 @@ export default $config({
           'WORKOS_API_KEY',
           'WORKOS_REDIRECT_URI',
           'FRONTEND_URL',
+          'COOKIE_STATE_SECRET',
+          'AUTH_COOKIE_SECRET',
         ]),
       },
     })

@@ -61,3 +61,4 @@ playwright-report/
 tsx-0/
 v8-compile-cache*/
 node-compile-cache/
+.dev.vars

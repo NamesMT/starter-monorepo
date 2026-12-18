@@ -9,6 +9,15 @@ import { keepAuthFresh } from './api/auth/$.middleware'
 import { setupOpenAPI } from './openAPI'
 import { providersInit } from './providers'
 
+function cookieSecret(name: 'COOKIE_STATE_SECRET' | 'AUTH_COOKIE_SECRET') {
+  return (bindings: Record<string, string | undefined>) => {
+    const secret = bindings[name]
+    if (typeof secret !== 'string' || secret.length < 32 || bindings.COOKIE_STATE_SECRET === bindings.AUTH_COOKIE_SECRET)
+      throw new Error('Invalid session configuration')
+    return secret
+  }
+}
+
 export const app = appFactory.createApp()
   // Initialize providers
   .use(providersInit)
@@ -42,6 +51,7 @@ export const app = appFactory.createApp()
   // Main cookie session for general use
   .use(createCookieState({
     key: 'session',
+    secret: cookieSecret('COOKIE_STATE_SECRET'),
     cookieOptions: {
       maxAge: 90 * 60, // 90 mins
       sameSite: 'Lax',
@@ -53,6 +63,7 @@ export const app = appFactory.createApp()
   // Auth-related cookie session
   .use(createCookieState({
     key: 'backend-auth',
+    secret: cookieSecret('AUTH_COOKIE_SECRET'),
     cookieOptions: {
       maxAge: 90 * 60, // 90 mins
       sameSite: 'Lax',
