@@ -108,7 +108,7 @@ catalog:
   grammy: ^1.46.0
   h3-proxy: ^1.13.0
   happy-dom: 21.0.4
-  hono: 4.13.14
+  hono: 4.13.27
   hono-adapter-aws-lambda: ^1.3.4
   hono-cookie-state: ^0.1.6
   hono-openapi: 1.5.0
