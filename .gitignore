@@ -62,3 +62,5 @@ tsx-0/
 v8-compile-cache*/
 node-compile-cache/
 .dev.vars
+.dev.vars.*
+!.dev.vars.example
