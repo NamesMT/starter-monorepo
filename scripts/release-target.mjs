@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Resolves the workspace package a release was dispatched for, and checks the requested version
- * against the one on disk.
+ * against the one on disk and existing release tags.
  *
  * Human-readable messages go to stderr and `key=value` output goes to stdout, so a workflow can
  * append this straight to $GITHUB_OUTPUT while the log stays readable.
@@ -43,6 +43,11 @@ if (requested.length > 0) {
     console.error(`[release] "${requested}" is not greater than ${pkgName}'s current ${current}`)
     process.exit(1)
   }
+  const tag = `${pkgName}@${requested}`
+  if (execFileSync('git', ['tag', '--list', tag], { cwd: root, encoding: 'utf8' }).trim() === tag) {
+    console.error(`[release] tag "${tag}" already exists`)
+    process.exit(1)
+  }
 }
 
 console.error(`[release] ${pkgName}: ${current} -> ${requested || '(bumped from the commits)'}`)
@@ -53,5 +58,5 @@ const isPrivate = target.private === true
 if (isPrivate)
   console.error(`[release] ${pkgName} is "private" — publish will be skipped`)
 
-console.log(`path=${path.relative(root, target.path)}`)
+console.log(`path=${path.relative(root, target.path) || '.'}`)
 console.log(`publish=${isPrivate ? 'false' : 'true'}`)

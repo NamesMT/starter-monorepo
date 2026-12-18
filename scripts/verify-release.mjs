@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
@@ -13,7 +13,16 @@ try {
   fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ name: 'fixture', version: '1.0.0-rc.2', private: true }))
   fs.writeFileSync(path.join(root, 'pnpm-workspace.yaml'), 'packages: []\n')
 
-  const run = version => spawnSync(process.execPath, [script, 'fixture', version], { cwd: root, encoding: 'utf8' })
+  const env = { ...process.env }
+  for (const name of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR'])
+    delete env[name]
+  const git = (...args) => execFileSync('git', args, { cwd: root, env })
+  git('init', '-q')
+  git('-c', 'user.name=Fixture', '-c', 'user.email=test@example.org', 'commit', '--allow-empty', '--no-gpg-sign', '-qm', 'fixture')
+  git('tag', 'fixture@2.0.0')
+  git('tag', 'unrelated@1.0.0')
+
+  const run = version => spawnSync(process.execPath, [script, 'fixture', version], { cwd: root, env, encoding: 'utf8' })
   for (const version of ['1.0.0-rc.10', '1.0.0', '2.0.0-alpha.1']) {
     const result = run(version)
     assert.equal(result.status, 0, result.stderr)
@@ -28,8 +37,14 @@ try {
     assert.equal(result.status, 1, version)
     assert.match(result.stderr, /is not a version/)
   }
+  const duplicate = run('2.0.0')
+  assert.equal(duplicate.status, 1)
+  assert.match(duplicate.stderr, /already exists/)
+  assert.equal(duplicate.stdout, '')
+
   const automatic = run('')
   assert.equal(automatic.status, 0, automatic.stderr)
+  assert.match(automatic.stdout, /^path=\.$/m)
   assert.match(automatic.stdout, /^publish=false$/m)
 }
 finally {
