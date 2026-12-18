@@ -129,6 +129,7 @@ the `/api/*` dev proxy. See the layer's README for the authoring rules.
 + [`@local/locales`](./locals/locales/README.md): a shared central locales/i18n data library powered by [**spreadsheet-i18n**](https://github.com/NamesMT/spreadsheet-i18n--mono).
   + 🌐✨🤖 **AUTOMATIC** localization with AI, powered by [**lingo.dev**](https://lingo.dev/), just `pnpm run i18n`.
   + 🔄️ Hot-reload and automatic-reload supported, changes are reflected in apps (`frontend`, `frontend-second`, `backend`) instantly.
++ [`@local/greeting`](./locals/greeting/README.md) demonstrates a typed ESM library and a Node CLI sharing one implementation.
 + `@local/common`: a shared library that can contain constants, functions, types.
 + `@local/common-vue`: a shared library that can contain components, constants, functions, types for vue-based apps.
 + [`@local/nuxt-layer-common`](./locals/nuxt-layer-common/README.md): the shared [Nuxt layer](https://nuxt.com/docs/4.x/guide/going-further/layers) extended by the frontend apps.
