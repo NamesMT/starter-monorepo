@@ -180,7 +180,9 @@ export default defineConfig({
     }),
     presetIcons({
       scale: 1.2,
-      cdn: 'https://esm.sh/',
+      collections: {
+        hugeicons: async () => (await import('@iconify-json/hugeicons')).icons,
+      },
     }),
     presetTypography(),
     presetWebFonts({

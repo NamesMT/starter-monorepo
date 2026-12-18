@@ -52,6 +52,8 @@ export default defineNuxtConfig({
 })
 ```
 
+The shared preset loads Hugeicons from `@iconify-json/hugeicons` locally. Register additional collections in `uno.config.ts` before using their icon classes.
+
 `@unocss/nuxt` only loads the app's own config file, so each app re-exports the design system:
 
 ```ts

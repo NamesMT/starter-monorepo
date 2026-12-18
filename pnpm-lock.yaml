@@ -152,6 +152,9 @@ catalogs:
     '@i18n-micro/core':
       specifier: ^1.3.18
       version: 1.3.18
+    '@iconify-json/hugeicons':
+      specifier: ^1.2.37
+      version: 1.2.37
     '@namesmt/utils':
       specifier: ^0.5.18
       version: 0.5.18
@@ -849,6 +852,9 @@ importers:
 
   locals/nuxt-layer-common:
     dependencies:
+      '@iconify-json/hugeicons':
+        specifier: 'catalog:'
+        version: 1.2.37
       '@local/common':
         specifier: workspace:*
         version: link:../common
@@ -2315,6 +2321,9 @@ packages:
   '@i18n-micro/utils@1.0.23':
     resolution: {integrity: sha512-2M7+RhzCncmHpSRl6bB6CMDgD5sSSjVuUUQuJ7C12lexxRSzvybnrr4uQ+d4I2lLKo+WmX4xnpqqBA2mDurbLw==}
     engines: {node: '>=18'}
+
+  '@iconify-json/hugeicons@1.2.37':
+    resolution: {integrity: sha512-PtvG5JJqiqeHLwzM5A0B8bQ+ODsK15T6BNjNsAWC48vuVcBKD8GsfBydKZhHmeLYCWCaF7gOjy+wGbnPZUwnmA==}
 
   '@iconify/types@2.0.0':
     resolution: {integrity: sha512-+wluvCrRhXrhyOmRDJ3q8mux9JkKy5SJ/v8ol2tu4FVjyYvtEzkc/3pK15ET6RKg4b4w4BmTk1+gsCUhf21Ykg==}
@@ -11236,6 +11245,10 @@ snapshots:
     dependencies:
       '@i18n-micro/types': 1.2.15
       globby: 14.1.0
+
+  '@iconify-json/hugeicons@1.2.37':
+    dependencies:
+      '@iconify/types': 2.0.0
 
   '@iconify/types@2.0.0': {}
 

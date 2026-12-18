@@ -59,6 +59,7 @@ catalog:
   '@hono/standard-validator': 0.4.1
   '@hono/zod-validator': ^0.9.1
   '@i18n-micro/core': ^1.3.18
+  '@iconify-json/hugeicons': ^1.2.37
   '@namesmt/utils': ^0.5.18
   '@nuxt/eslint': ^1.17.0
   '@nuxt/image': ^2.1.0

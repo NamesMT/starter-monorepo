@@ -19,6 +19,7 @@
     "shad-add": "pnpm dlx shadcn-vue@2 add"
   },
   "dependencies": {
+    "@iconify-json/hugeicons": "catalog:",
     "@local/common": "workspace:*",
     "@local/locales": "workspace:*",
     "@namesmt/utils": "catalog:",
