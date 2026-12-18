@@ -38,6 +38,7 @@
     "eslint": "catalog:",
     "frontend": "workspace:*",
     "lint-staged": "catalog:",
+    "publint": "catalog:",
     "semver": "catalog:",
     "simple-git-hooks": "catalog:",
     "tsx": "catalog:",

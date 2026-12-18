@@ -85,10 +85,13 @@ jobs:
       - name: Lint, types and tests
         run: pnpm run check
 
-      - name: Preview npm contents before creating the release
+      - name: Build and validate the npm tarball
         if: steps.target.outputs.publish == 'true' && (inputs.publish || inputs.dry-run)
         working-directory: ${{ steps.target.outputs.path }}
-        run: npm pack --dry-run
+        run: |
+          out=$(mktemp -d)
+          npm pack --pack-destination "$out"
+          pnpm exec publint --strict "$out"/*.tgz
 
       - name: Changelog, version bump, commit, tag and release
         env:

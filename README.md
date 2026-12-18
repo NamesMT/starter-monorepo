@@ -245,7 +245,7 @@ its `package.json`, commit, tag `<package>@<version>`, push, create the GitHub r
 it to npm when **publish** is selected. Private packages always skip npm. A normal push to main does not publish.
 
 1. When adapting the template, choose package names in your own scope. Update both manifests, the CLI import, TypeScript path, tsdown bundle rule, library test and repository URLs. Run `pnpm install` to refresh the workspace.
-2. Preview each target with **dry-run** and an explicit higher version such as `0.1.0`. This lists the npm tarball contents and prints the changelog without pushing, tagging or publishing.
+2. Preview each target with **dry-run** and an explicit higher version such as `0.1.0`. This builds the npm tarball, checks the packed entry points with publint and prints the changelog without pushing, tagging or publishing.
 3. Configure [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) separately for each package with the GitHub owner, repository and workflow filename `release.yml`. If npm requires an initial authenticated publish to create the package, first dispatch with **publish** unchecked, then publish that tagged version from its package directory with `npm publish --access public` and configure trust before the next release.
 4. Dispatch once per package with **publish** checked and **dry-run** off. The package's `prepack` hook builds its distribution before npm packs it.
 

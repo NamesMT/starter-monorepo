@@ -122,6 +122,7 @@ catalog:
   nuxt-llms: ^0.2.0
   nuxt-svgo: 5.3.0
   pathe: ^2.0.3
+  publint: ^0.3.25
   reka-ui: ^2.10.4
   sass: ^1.104.0
   semver: ^7.8.6

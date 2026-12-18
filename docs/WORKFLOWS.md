@@ -32,7 +32,7 @@
 - `quickcheck.yml` (the file keeps its name, but runs `pnpm run check`) — `workflow_dispatch` + `workflow_call`; checks out, caches `.turbo`, pnpm/Node 24, `pnpm install --frozen-lockfile`, `pnpm run check`.
 - `frontend-to-gh-pages.yml` — `workflow_dispatch` (the `push` block is commented out); calls `quickcheck.yml`, builds `--filter=frontend`, uploads `./apps/frontend/dist` as the Pages artifact, then deploys via `actions/deploy-pages`.
 - `release.yml` — `workflow_dispatch` with inputs `package` (required), `version`, `publish` (default true) and `dry-run` (default false); it is the only release path.
-- Release steps: checkout with `fetch-depth: 0`, pnpm/Node 24, `npm install -g npm@latest`, `pnpm install --frozen-lockfile`, `release-target.mjs`, `pnpm run check`, then `npm pack --dry-run` in the selected public package for publish or preview, followed by `npx -y repo-release@latest`.
+- Release steps: checkout with `fetch-depth: 0`, pnpm/Node 24, `npm install -g npm@latest`, `pnpm install --frozen-lockfile`, `release-target.mjs`, `pnpm run check`, then `npm pack` and `publint --strict` on the resulting tarball in the selected public package for publish or preview, followed by `npx -y repo-release@latest`.
 - Release sets a git identity and refuses a dry run without an explicit version; dry run stops before committing, pushing, releasing and publishing.
 - Release args: `--pkg=<package>`, `-r <version>` when given, `--bump` only without a version, then `--release --push` and `--publish` only when not private.
 - `scripts/release-target.mjs` matches the workspace name, rejects a version that is not `x.y.z[-prerelease]` or not greater than the on-disk version, and emits `path=` / `publish=false` for `"private"` packages.
