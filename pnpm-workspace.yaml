@@ -123,6 +123,7 @@ catalog:
   pathe: ^2.0.3
   reka-ui: ^2.10.4
   sass: ^1.104.0
+  semver: ^7.8.5
   shadcn-nuxt: ^2.8.2
   shiki: ^4.4.3
   simple-git-hooks: ^2.14.0

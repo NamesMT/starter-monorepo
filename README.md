@@ -211,6 +211,8 @@ its `package.json`, commit, tag `<package>@<version>`, push, create the GitHub r
 it to npm — publishing is skipped for a package marked `"private": true`, which every package in
 this template is. Ticking **dry-run** stops before anything is written back.
 
+Run `pnpm install` first. Supply a higher SemVer without a leading `v`, whitespace or build metadata. For example, `1.0.0-rc.10` follows `1.0.0-rc.2`. Leave the version empty for an automatic bump.
+
 Locally, `pnpm run release:check <package> [version]` validates a target before you dispatch.
 
 ### Notes

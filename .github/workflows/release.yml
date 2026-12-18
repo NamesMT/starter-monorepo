@@ -80,7 +80,7 @@ jobs:
 
       - name: Resolve the package
         id: target
-        run: node scripts/release-target.mjs "$PACKAGE" "$VERSION" | tee -a "$GITHUB_OUTPUT"
+        run: node scripts/release-target.mjs "$PACKAGE" "$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Lint, types and tests
         run: pnpm run check
