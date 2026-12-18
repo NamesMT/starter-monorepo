@@ -5,7 +5,7 @@ Below are examples showing how you can provide configuration values directly in 
 ```
 # Example 1: Keeping demo apps, removing SST only
 MONOREPO_ROOT_NAME="demo-eval-project"
-REMOVE_DEMO_APPS=
+REMOVE_DEMO_APPS=""
 TARGET_PROJECT_GOAL_AND_DESCRIPTION="""
 Learn the monorepo structure and app interaction using the demos, without SST deployment complexity.
 """
@@ -18,7 +18,7 @@ REMOVE_SST="true"
 
 # Example 2: Removing demo apps and SST
 MONOREPO_ROOT_NAME="my-cli-tool"
-REMOVE_DEMO_APPS="frontend,frontend-second,backend"
+REMOVE_DEMO_APPS="frontend,frontend-second,backend,backend-convex"
 TARGET_PROJECT_GOAL_AND_DESCRIPTION="""
 Build a cool CLI tool.
 """
@@ -33,7 +33,7 @@ REMOVE_SST="true"
 
 # Example 3: Removing demo apps, target is a non-Vue frontend + Go backend, no SST
 MONOREPO_ROOT_NAME="my-react-go-fullstack"
-REMOVE_DEMO_APPS="frontend,frontend-second,backend"
+REMOVE_DEMO_APPS="frontend,frontend-second,backend,backend-convex"
 TARGET_PROJECT_GOAL_AND_DESCRIPTION="""
 Build a fullstack that uses React frontend and Go backend.
 """

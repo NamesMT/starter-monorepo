@@ -38,7 +38,7 @@ Welcome! Use this template to configure your new project based on the `starter-m
 1. **Additional interactive steps**:
    1. From inputted `TARGET_PROJECT_GOAL_AND_DESCRIPTION` and `REFINE_TGD`, the AI Agent will help you process it and update, populate, refine, and beautify it into a markdown-compatible format, confirming the revised version with you.
 2. **Evaluating necessary actions**: The agent will analyze the choices you made and make a list of actions to perform in batch, to optimize on token count and calls.
-   1. **Demo apps removal (optional):** Based on your `REMOVE_DEMO_APPS` selection, the demo `frontend` and/or `backend` applications and their references and related codes throughout the project and Memory Bank will be removed.
+   1. **Demo apps removal (optional):** Based on your `REMOVE_DEMO_APPS` selection, the selected demo applications and their references and related codes throughout the project and Memory Bank will be removed.
    2. **Frontend config cleanup (optional):** If applicable based on `TARGET_HAVE_FRONTEND` and `FRONTEND_HAVE_VUE`, unused frontend configurations (UnoCSS, Vue ESLint) and `locals/common-vue` might be removed.
    3. **Lingo.dev** removal (optional): If `REMOVE_LINGODOTDEV` is true, Lingo.dev setup will be removed.
      <!-- + Context for Agent: Lingo.dev removal guide:
@@ -51,12 +51,12 @@ Welcome! Use this template to configure your new project based on the `starter-m
      * Remove `sst`, `pathe` and `@types/aws-lambda` from `package.json`
      * Remove related mentions from documents like `README.md`. -->
    5. **Project context update & renaming:** The agent will update all related documents like `README.md` and Memory Bank with your (revised) goals and descriptions, as well as replace `starter-monorepo` with `MONOREPO_ROOT_NAME` throughout project/Memory Bank.
-   6. **Initialize local secret env files:** Scan the project for `.env.dev` files and duplicate them as `.env.dev.local` for each that exists.
+   6. **Initialize local secret env files:** Scan the project for `.env.dev` files and copy each to `.env.dev.local` only if the destination is missing. Never overwrite local secrets. If keeping `backend`, document that deployments need distinct `COOKIE_STATE_SECRET` and `AUTH_COOKIE_SECRET` values of at least 32 characters each. Keep secret values out of chat and version control.
 3. **Finalizing steps**:
    <!-- + Context for Agent: ONLY START THIS STEP IF PRIOR STEPS IS DONE -->
    1. **Perform evaluated actions:** Perform the actions evaluated in 2. **Evaluating necessary actions**
    2. **INIT_PROMPT cleanup:** `INIT_PROMPT.md` and its related files (`INIT_PROMPT-EXAMPLES.md`) will be removed.
-   3. **Prepare the project:** Help the user run `pnpm install`.
+   3. **Prepare the project:** Run `pnpm install` at the root to refresh the lockfile, then run `pnpm run check`. Report any failures or unmet prerequisites.
    4. **Planning phase:** Agent will ask if you want to enter a feedback loop to make plans, create goals, and break down your project goals into actionable steps.
      <!-- + Context for Agent: If the user wants to enter the planning feedback loop, start the task in a clean new (blank) task / context if possible for token efficiency (like `new_task` tool for Roo Code Agent) -->
 
@@ -78,22 +78,28 @@ MONOREPO_ROOT_NAME="<your-project-name-here>"
 
 * > This template includes the following demo apps and libraries: `apps/frontend`, `apps/frontend-second`, `apps/backend`, `apps/backend-convex` and the shared Nuxt layer `locals/nuxt-layer-common`.  
   > Input the name of the apps that you want to remove.
-  * **Options**: should be a comma-separated list of choices, e.g., `frontend, frontend-second, backend, backend-convex` will removes the listed apps.
+  * **Options**: should be a comma-separated list of choices, e.g., `frontend, frontend-second, backend, backend-convex` will remove the listed apps.
   <!-- Context for Agent:
-    Here is some additional instructions to help you remove the apps:
-    * `frontend` / `frontend-second`:
-      * Remove the app from the root `package.json` devDependencies (e.g. `frontend`) and update any `--filter=`/script references (e.g. the `devSST` script, `.github/workflows/frontend-to-gh-pages.yml`, `wrangler.jsonc`).
-      * Remove `frontendNuxtConfig` from `eslint.config.js` **only if no frontend app remains**.
-      * Remove `locals/nuxt-layer-common` too when no frontend app remains.
-    * `backend`:
-      * Remove `backend` from `apps/frontend/package.json`, `apps/frontend-second/package.json`, `apps/backend-convex/package.json`, `apps/frontend/tsconfig.json`, `apps/frontend-second/tsconfig.json`.
-      * Remove the config block for `apps/backend/**` in `eslint.config.js`.
-    * `backend-convex`:
-      * Remove `backend-convex` from `apps/frontend/package.json`, `apps/frontend-second/package.json`, `apps/backend/package.json`, `apps/frontend/tsconfig.json`, `apps/frontend-second/tsconfig.json`.
-      * Remove the config block for `apps/backend-convex/convex/**` in `eslint.config.js`.
-    * **ANY APP**: apply to removal of every app.
-      * Remove sections related to it in `README.md` and `Memory Bank` (if present).
-      * Remove its dedicated locales directory, e.g.: `locals/locales/src/sheets/<app-name>`.
+    First list the apps to keep. Apply only the matching steps below to surviving packages.
+    * Removing frontend or frontend-second
+      * Check devSST, .github/workflows/frontend-to-gh-pages.yml, wrangler.jsonc and uno.config.ts for paths and filters targeting the removed app.
+      * If only frontend-second survives, switch the root frontend workspace dependency and the generated Nuxt ESLint import in eslint.config.js to frontend-second.
+      * If neither survives, remove that dependency, import and frontendNuxtConfig wrapper. Remove locals/nuxt-layer-common if no replacement app uses it.
+    * Removing backend
+      * Check the shared Nuxt layer's app/plugins/rpcApi.ts, auth.ts and their consumers. Remove the Hono client and demo calls that require the deleted API.
+      * Remove the apps/backend ESLint override.
+    * Removing backend-convex
+      * Remove the Convex ESLint override and update dev:noConvex. Check surviving Nuxt configs, .env variants and turbo.json for Convex settings.
+      * In locals/nuxt-layer-common check app/plugins/initConvex.ts, auth.ts and app/utils/convex.ts. Preserve independent auth flows.
+      * In apps/frontend remove ConvexIntegrationTest.vue and its usage in pages/test.vue. Apply the AI Chat checklist below.
+      * In apps/backend remove src/providers/baas/convex-main.ts and src/api/dummy/convexTasks.ts. Update provider registration, src/dev.ts, dummy/hello.ts, src/api/$.ts and test/api.test.ts.
+    * AI Chat when removing frontend or backend-convex, or when explicitly requested
+      * If frontend survives without a chat service, remove app/pages/chat, app/components/chat, app/utils/chat, app/middleware/accept-shared-thread.ts, the DefaultHeader.vue link and test/chat-form.test.ts.
+      * If Convex survives, confirm whether other clients need chat before removing the /api/chat route in convex/http.ts and convex/http/chat.ts. Check messages.ts, threads.ts, files.ts and schema.ts for shared consumers. Never delete deployed data during initialization.
+      * Check locals/common/src/chat*.ts and their tests, locale keys and AI dependencies. Keep anything used by surviving apps.
+    * For each removed app
+      * Check package.json dependencies and tsconfig.json references in all remaining apps and locals. Check locals/locales/entry.ts and i18n.json before deleting an unused sheet under locals/locales/src/sheets.
+      * Search tracked files for the removed package name and path. Update README.md and Memory Bank if present. Regenerate generated files through their owning tools.
    -->
 
 ```text
@@ -167,6 +173,16 @@ TARGET_PROJECT_GOAL_AND_DESCRIPTION="""
 
 ```text
 # REMOVE_SST="<true-or-false>"
+```
+
+---
+
+**8. Remove Lingo.dev? (`REMOVE_LINGODOTDEV`)**
+
+Set to `true` to remove the translation automation. The default keeps it. Preserve locale data used by remaining apps.
+
+```text
+# REMOVE_LINGODOTDEV="<true-or-false>"
 ```
 
 ---
