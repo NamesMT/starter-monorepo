@@ -1,0 +1,9 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "check": { "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/greeting/src/**"] },
+    "quickcheck": { "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/greeting/src/**"] },
+    "test": { "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/greeting/src/**"] },
+    "test:types": { "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/greeting/src/**"] }
+  }
+}
