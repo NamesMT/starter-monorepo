@@ -32,6 +32,11 @@ on:
         required: false
         type: boolean
         default: true
+      publish-only:
+        description: Retry npm for the current package version and existing GitHub release
+        required: false
+        type: boolean
+        default: false
       dry-run:
         description: Stop before committing, pushing, releasing and publishing
         required: false
@@ -48,6 +53,7 @@ concurrency:
 
 jobs:
   release:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       PACKAGE: ${{ inputs.package }}
@@ -80,7 +86,25 @@ jobs:
 
       - name: Resolve the package
         id: target
-        run: node scripts/release-target.mjs "$PACKAGE" "$VERSION" >> "$GITHUB_OUTPUT"
+        run: |
+          args=("$PACKAGE" "$VERSION")
+          if [[ "${{ inputs.publish-only }}" == true ]]; then
+            [[ "${{ inputs.publish }}" == true ]] || { echo "::error::Enable publish for an npm retry"; exit 1; }
+            args+=(--publish-only)
+          fi
+          node scripts/release-target.mjs "${args[@]}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify existing GitHub release and unpublished version
+        if: inputs.publish-only
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="$PACKAGE@$VERSION"
+          gh release view "$tag" --json isDraft,tagName |
+            jq -e --arg tag "$tag" '.tagName == $tag and (.isDraft | not)'
+          curl -fsSL "https://registry.npmjs.org/$PACKAGE" |
+            jq -e --arg v "$VERSION" '.versions | type == "object" and (has($v) | not)'
 
       - name: Lint, types and tests
         run: pnpm run check
@@ -92,8 +116,11 @@ jobs:
           out=$(mktemp -d)
           npm pack --pack-destination "$out"
           pnpm exec publint --strict "$out"/*.tgz
+          tar -xOzf "$out"/*.tgz package/package.json |
+            jq -e --arg url "git+https://github.com/$GITHUB_REPOSITORY.git" --arg name "$PACKAGE" '.repository.url == $url and .name == $name'
 
       - name: Changelog, version bump, commit, tag and release
+        if: ${{ !inputs.publish-only }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -122,6 +149,25 @@ jobs:
             fi
           fi
           npx -y repo-release@latest "${ARGS[@]}"
+
+      - name: Retry only the npm upload
+        if: ${{ inputs.publish-only && inputs.publish && !inputs.dry-run && steps.target.outputs.publish == 'true' }}
+        working-directory: ${{ steps.target.outputs.path }}
+        run: |
+          tag=latest
+          if [[ "$VERSION" == *-* ]]; then tag=next; fi
+          npm publish --access public --provenance --tag "$tag"
+
+      - name: Check npm visibility
+        if: ${{ inputs.publish && !inputs.dry-run && steps.target.outputs.publish == 'true' }}
+        working-directory: ${{ steps.target.outputs.path }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          for attempt in {1..12}; do
+            if npm view "$PACKAGE@$version" version --prefer-online; then exit 0; fi
+            sleep 15
+          done
+          echo "::warning::Check npm processing and pending approvals before retrying $PACKAGE@$version"
 
       - name: Summary
         run: |

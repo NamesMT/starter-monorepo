@@ -34,7 +34,26 @@ if (!target) {
 
 const current = target.version ?? '0.0.0'
 
-if (requested.length > 0) {
+if (process.argv[4] === '--publish-only') {
+  if (target.private || !requested || semver.valid(requested) !== requested || requested !== current) {
+    console.error('[release] --publish-only requires the current version of a public package')
+    process.exit(1)
+  }
+
+  const tag = `refs/tags/${pkgName}@${requested}`
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' })
+  if (!git('tag', '--list', `${pkgName}@${requested}`).trim()) {
+    console.error(`[release] missing release tag ${tag}`)
+    process.exit(1)
+  }
+  git('merge-base', '--is-ancestor', tag, 'HEAD')
+  // Shared dependencies may affect the tarball even if the selected package is unchanged.
+  if (git('diff', '--name-only', tag, 'HEAD', '--', '.', ':(exclude).github/workflows/release.yml')) {
+    console.error(`[release] source differs from ${tag}`)
+    process.exit(1)
+  }
+}
+else if (requested.length > 0) {
   if (semver.valid(requested) !== requested) {
     console.error(`[release] "${requested}" is not a version — expected 1.2.3 or 1.2.3-rc.1`)
     process.exit(1)
