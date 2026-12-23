@@ -316,7 +316,7 @@ catalogs:
       version: 6.3.0
     kontroll:
       specifier: ^1.1.2
-      version: 1.1.2
+      version: 1.2.3
     lenis:
       specifier: ^1.3.26
       version: 1.3.26
@@ -645,7 +645,7 @@ importers:
         version: 1.52.0
       kontroll:
         specifier: 'catalog:'
-        version: 1.1.2
+        version: 1.2.3
       pathe:
         specifier: 'catalog:'
         version: 2.0.3
@@ -736,7 +736,7 @@ importers:
         version: 21.0.4
       kontroll:
         specifier: 'catalog:'
-        version: 1.1.2
+        version: 1.2.3
       nuxt:
         specifier: 'catalog:'
         version: 4.7.1(@babel/plugin-syntax-jsx@7.28.6(@babel/core@7.29.20(supports-color@10.2.2)))(@babel/plugin-syntax-typescript@7.29.7(@babel/core@7.29.20(supports-color@10.2.2)))(@oxc-project/types@0.149.0)(@parcel/watcher@2.5.6)(@types/node@26.5.1)(@vue/compiler-sfc@3.5.47)(acorn@8.18.0)(confbox@0.3.2)(db0@0.3.4)(dotenv@17.4.2)(esbuild@0.28.2)(eslint@10.10.0(jiti@2.7.0)(supports-color@10.2.2))(giget@3.3.1)(idb-keyval@6.3.0)(ioredis@5.10.1(supports-color@10.2.2))(lightningcss@1.33.0)(mlly@1.8.2)(optionator@0.9.4)(oxc-parser@0.131.0)(rolldown@1.5.1)(rollup-plugin-visualizer@7.0.1(rolldown@1.5.1)(rollup@4.71.1))(rollup@4.71.1)(sass@1.104.0)(srvx@0.11.22)(supports-color@10.2.2)(terser@5.51.4)(tsx@4.23.13)(typescript@6.0.3)(vite@8.4.4(@types/node@26.5.1)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.104.0)(terser@5.51.4)(tsx@4.23.13)(yaml@2.9.0))(vue-tsc@3.3.11(typescript@6.0.3))(webpack@5.106.2(esbuild@0.28.2))(yaml@2.9.0)
@@ -7405,9 +7405,9 @@ packages:
   knitwork@1.3.0:
     resolution: {integrity: sha512-4LqMNoONzR43B1W0ek0fhXMsDNW/zxa1NdFAVMY+k28pgZLovR4G3PB5MrpTxCy1QaZCqNoiaKPr5w5qZHfSNw==}
 
-  kontroll@1.1.2:
-    resolution: {integrity: sha512-hiiuDLkf/wjdhge8vOfwZcXVLvDdxBhAZGD8J4jaQhgDzuekK1Rg4LlLsOxwBkmOncxKz404HKobkQvuESXWeA==}
-    engines: {node: '>=18.0.0'}
+  kontroll@1.2.3:
+    resolution: {integrity: sha512-gkLXNu/ijbhDUvktfbsbmzodkM169LQRKXTJiRclorK/mCoFoLHsz2vK1VbHJSRrv76A6RABR4q+x5gl9S180g==}
+    engines: {node: '>=22.0.0'}
 
   lazystream@1.0.1:
     resolution: {integrity: sha512-b94GiNHQNy6JNTrt5w6zNyffMrNkXZb3KTkCZJb2V1xaEGCk093vkZ2jk3tpaeP33/OiXC+WvK9AxUebnf5nbw==}
@@ -18385,7 +18385,7 @@ snapshots:
 
   knitwork@1.3.0: {}
 
-  kontroll@1.1.2: {}
+  kontroll@1.2.3: {}
 
   lazystream@1.0.1:
     dependencies:

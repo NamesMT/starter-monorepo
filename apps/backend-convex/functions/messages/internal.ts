@@ -145,6 +145,10 @@ export const updateStreamingMessage = internalMutation({
       lastActivityAt: livenessFor(args.isStreaming),
     }))
 
+    // That was its last save, so an older one still in flight must not land after it.
+    if (args.isStreaming === false)
+      await ctx.db.patch(args.messageId, { stoppedStreamId: undefined })
+
     return true
   },
 })
