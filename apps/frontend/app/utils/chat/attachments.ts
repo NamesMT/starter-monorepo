@@ -120,6 +120,11 @@ export function useChatAttachments() {
     return taken
   }
 
+  /** Stages taken items again. They keep their storage id, so a retry does not re-upload them. */
+  function restore(taken: ChatAttachmentItem[]) {
+    items.value = [...taken, ...items.value]
+  }
+
   /**
    * Uploads every staged file that does not already have a storage id.
    *
@@ -183,6 +188,7 @@ export function useChatAttachments() {
     remove,
     clear,
     takeAll,
+    restore,
     uploadAll,
   }
 }

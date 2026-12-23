@@ -118,7 +118,7 @@ async function post(fields: Record<string, string>) {
 }
 
 /** What the provider answers. */
-let respond: () => Response | Promise<Response>
+let respond: (signal?: AbortSignal) => Response | Promise<Response>
 
 /** An OpenAI Responses API stream saying `text`, or failing before it says anything. */
 function openAiStream(text: string | { error: string }) {
@@ -155,7 +155,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', async (input: any, init: any) => {
     const headers = new Headers(init?.headers)
     outbound.push({ url: String(input?.url ?? input), auth: headers.get('authorization') ?? headers.get('x-api-key'), body: JSON.parse(init.body) })
-    return respond()
+    return respond(init.signal)
   })
 })
 afterEach(() => {
@@ -353,6 +353,88 @@ describe('while the provider has not answered yet', () => {
     await done
 
     expect(texts()).toEqual(['Q1 edited', 'A1 new', 'sent meanwhile'])
+  })
+})
+
+describe('a new turn beside an edit', () => {
+  const turn = { provider: 'openai', model: 'gpt-4o', apiKey: 'K', content: 'Q3' }
+
+  it('is refused without a trace while the edit awaits its first output', async () => {
+    let answer!: (response: Response) => void
+    respond = () => new Promise<Response>((resolve) => { answer = resolve })
+    const editing = post(edit)
+    await vi.waitFor(() => expect(outbound).toHaveLength(1))
+    const before = structuredClone(rows)
+
+    const { status, text } = await post(turn)
+
+    expect(status).toBe(400)
+    expect(text).toMatch(/still streaming/)
+    expect(rows).toEqual(before)
+    expect(counted).toBe(0)
+    expect(outbound).toHaveLength(1)
+
+    answer(openAiStream('A1 new'))
+    await editing
+    expect(texts()).toEqual(['Q1 edited', 'A1 new'])
+  })
+
+  it.each([['turn first', turn, edit], ['edit first', edit, turn]])('never becomes half a turn when both start at once: %s', async (_name, first, second) => {
+    respond = () => openAiStream('new')
+    const results = await Promise.all([post(first), post(second)])
+
+    expect(results.map(result => result.status).sort()).toEqual([200, 400])
+    const turnWon = results[first === turn ? 0 : 1]!.status === 200
+    expect(texts()).toEqual(turnWon
+      ? ['Q1', 'A1 precious', 'Q2', 'A2 precious', 'Q3', 'new']
+      : ['Q1 edited', 'new'])
+    expect(counted).toBe(turnWon ? 2 : -2)
+  })
+})
+
+describe('what a replacement stream reports at its end', () => {
+  /** The last `discarded` the stream carried. */
+  const verdict = (text: string) => text.split('\n')
+    .filter(line => line.startsWith('data: {'))
+    .map(line => JSON.parse(line.slice('data: '.length)).messageMetadata?.discarded)
+    .findLast(value => value !== undefined)
+  const stop = async () => await (messageFunctions as any).requestStop._handler(ctx, { messageId: rows.find(row => row.isStreaming)!._id, lockerKey: 'k' })
+
+  it.each([['regenerate', regenerate], ['edit', edit]] as const)('%s replaced the content', async (_name, fields) => {
+    respond = () => openAiStream('A1 new')
+    expect(verdict((await post(fields)).text)).toBe(false)
+  })
+
+  it.each([['regenerate', regenerate], ['edit', edit]] as const)('%s was stopped before anything was saved, though output followed', async (_name, fields) => {
+    let answer!: (response: Response) => void
+    respond = () => new Promise<Response>((resolve) => { answer = resolve })
+    const done = post(fields)
+    await vi.waitFor(() => expect(outbound).toHaveLength(1))
+    await stop()
+    answer(openAiStream('late'))
+
+    expect(verdict((await done).text)).toBe(true)
+    expect(texts()).toEqual(['Q1', 'A1 precious', 'Q2', 'A2 precious'])
+  })
+
+  it('an aborted stream, which carries no `finish`, still says the reply was replaced', async () => {
+    // Says something, then hangs until the action aborts it.
+    respond = signal => new Response(new ReadableStream({
+      async start(controller) {
+        signal?.addEventListener('abort', () => controller.error(signal.reason))
+        const events = (await openAiStream('partial').text()).split('\n\n').slice(0, 3)
+        controller.enqueue(new TextEncoder().encode(`${events.join('\n\n')}\n\n`))
+      },
+    }), { headers: { 'content-type': 'text/event-stream' } })
+    const done = post(regenerate)
+    await vi.waitFor(() => expect(texts()[1]).toBe('partial'))
+    await stop()
+
+    const { text } = await done
+    expect(text).toContain('"type":"abort"')
+    expect(text).not.toContain('"type":"finish"')
+    expect(verdict(text)).toBe(false)
+    expect(texts()[1]).toBe('partial')
   })
 })
 

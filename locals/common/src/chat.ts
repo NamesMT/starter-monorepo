@@ -217,7 +217,7 @@ export interface ChatStreamMetadata {
   /** The stream session id, used for resume + dedupe. */
   streamId: string
   resuming: boolean
-  /** On `finish`: a regenerate or edit produced nothing, so the thread was left as it was. */
+  /** Last chunk of a regenerate or edit: whether nothing was saved, so the thread is as it was. */
   discarded?: boolean
 }
 
