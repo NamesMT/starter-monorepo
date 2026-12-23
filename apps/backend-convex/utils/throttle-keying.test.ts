@@ -6,8 +6,8 @@ import { describe, expect, it } from 'vitest'
  *
  * Kontroll defaults its key to `fn.toString()`. Two concurrent chat streams in one isolate
  * build textually identical save closures, so without an explicit key they share a slot: the
- * second callback is dropped, its text is never persisted, and its `pendingSave` flag stays
- * set — which made `waitForSave` log "Save was stuck" and lose the reply's tail.
+ * second callback is dropped, its text is never persisted, and its `pending` flag
+ * stays set.
  *
  * The action itself needs a deployment, so the collision is asserted here against the real
  * library, with the same call shape the action uses.
@@ -60,7 +60,7 @@ describe('save throttle keying', () => {
 
     expect(a.saved.at(-1)).toBe('a2')
     expect(b.saved.at(-1)).toBe('b2')
-    // The dropped-callback bug also leaves this stuck, which is what stalled `waitForSave`.
+    // The dropped-callback bug also leaves this stuck.
     expect(a.pending).toBe(false)
     expect(b.pending).toBe(false)
   })

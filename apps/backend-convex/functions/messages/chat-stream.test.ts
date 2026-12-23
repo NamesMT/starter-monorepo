@@ -428,6 +428,91 @@ describe('a new turn beside an edit', () => {
   })
 })
 
+describe('the end of a reply', () => {
+  /** An OpenAI stream sent piece by piece. */
+  function pacedStream(chunks: string[], ms: number) {
+    return new Response(new ReadableStream({
+      async start(controller) {
+        const events = (await openAiStream('X').text()).split('\n\n').filter(Boolean)
+        const send = (event: string) => controller.enqueue(new TextEncoder().encode(`${event}\n\n`))
+        events.slice(0, 2).forEach(send)
+        for (const chunk of chunks) {
+          send(events[2]!.replace('"delta":"X"', `"delta":"${chunk}"`))
+          await new Promise(resolve => setTimeout(resolve, ms))
+        }
+        events.slice(3).forEach(send)
+        controller.close()
+      },
+    }), { headers: { 'content-type': 'text/event-stream' } })
+  }
+  const turn = { provider: 'openai', model: 'gpt-4o', apiKey: 'K', content: 'Q3' }
+  const runMutation = ctx.runMutation
+  afterEach(() => {
+    ctx.runMutation = runMutation
+  })
+  /** Makes periodic saves take effect only after `ms`. */
+  function slowSaves(ms: number) {
+    ctx.runMutation = async (reference: any, args: any) => {
+      if (args.messageId && args.parts)
+        await new Promise(resolve => setTimeout(resolve, ms))
+      return await runMutation(reference, args)
+    }
+  }
+
+  it('is stored when a slow save is still in flight', async () => {
+    slowSaves(700)
+    respond = () => pacedStream(['start', ' end'], 600)
+    await post(turn)
+    expect(texts().at(-1)).toBe('start end')
+
+    // The save that was in flight must not put the older text back.
+    await new Promise(resolve => setTimeout(resolve, 1500))
+    expect(texts().at(-1)).toBe('start end')
+    expect(rows.some(row => row.isStreaming)).toBe(false)
+  })
+
+  it('is stored when the save outlives the stream by far', async () => {
+    slowSaves(2500)
+    respond = () => pacedStream(['start', ' end'], 100)
+    await post(turn)
+    await new Promise(resolve => setTimeout(resolve, 2600))
+    expect(texts().at(-1)).toBe('start end')
+  }, 15_000)
+
+  it('is empty when the model said nothing', async () => {
+    respond = () => pacedStream([], 0)
+    await post(turn)
+    expect(texts().at(-1)).toBe('')
+    expect(rows.at(-1)!.parts.filter((part: any) => part.type !== 'step-start')).toEqual([])
+    expect(rows.at(-1)!.isStreaming).toBe(false)
+  })
+
+  it.each([['fast saves', 0], ['a slow save in flight', 700]])('keeps what was streamed up to a stop: %s', async (_name, ms) => {
+    ctx.runMutation = async (reference: any, args: any) => {
+      if (args.messageId && args.parts && args.isStreaming === undefined)
+        await new Promise(resolve => setTimeout(resolve, ms))
+      return await runMutation(reference, args)
+    }
+    respond = signal => new Response(new ReadableStream({
+      async start(controller) {
+        signal?.addEventListener('abort', () => controller.error(signal.reason))
+        const events = (await openAiStream('X').text()).split('\n\n').filter(Boolean)
+        const send = (event: string) => controller.enqueue(new TextEncoder().encode(`${event}\n\n`))
+        events.slice(0, 3).forEach(send)
+        await new Promise(resolve => setTimeout(resolve, 50))
+        send(events[2]!.replace('"delta":"X"', '"delta":"Y"'))
+      },
+    }), { headers: { 'content-type': 'text/event-stream' } })
+    const done = post(turn)
+    await vi.waitFor(() => expect(rows.at(-1)!.isStreaming).toBe(true))
+    await new Promise(resolve => setTimeout(resolve, 150))
+    await (messageFunctions as any).requestStop._handler(ctx, { messageId: rows.at(-1)!._id, lockerKey: 'k' })
+    await done
+    await new Promise(resolve => setTimeout(resolve, ms))
+    expect(texts().at(-1)).toBe('XY')
+  })
+})
+
 describe('what a replacement stream reports at its end', () => {
   /** The last `discarded` the stream carried. */
   const verdict = (text: string) => text.split('\n')

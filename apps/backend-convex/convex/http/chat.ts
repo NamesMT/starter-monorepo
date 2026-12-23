@@ -6,7 +6,7 @@ import type { ActionCtx } from '../_generated/server'
 import RateLimiter, { MINUTE } from '@convex-dev/rate-limiter'
 import { zValidator } from '@hono/zod-validator'
 import { appendReasoningPart, appendTextPart, CHAT_ATTACHMENT_LIMITS, CHAT_INPUT_LIMITS, matchesAttachmentAccept, upsertToolPart, windowChatHistory } from '@local/common/src/chat'
-import { randomStr, sleep } from '@namesmt/utils'
+import { randomStr } from '@namesmt/utils'
 import { createUIMessageStreamResponse, stepCountIs, streamText, toUIMessageStream } from 'ai'
 import { ConvexError } from 'convex/values'
 import { Hono } from 'hono'
@@ -572,7 +572,6 @@ function respondWithAiStream({
   // their order instead of being flattened into one string plus a side array.
   const parts: ChatPart[] = []
 
-  let pendingSave = false
   /** Set once the reply is finalized; stops the throttled save from overwriting it. */
   let settled = false
   /** The model said something, as opposed to a provider failure reported as text. */
@@ -589,37 +588,26 @@ function respondWithAiStream({
     if (settled || (replaces && !hasOutput))
       return
 
-    pendingSave = true
     throttle(
       500,
       async () => {
-        await ctx.runMutation(internal.messages.updateStreamingMessage, {
+        // Queued before the end: the closing mutation has the final content.
+        if (settled)
+          return
+
+        isStored = await ctx.runMutation(internal.messages.updateStreamingMessage, {
           messageId: streamingMessageId,
           streamId,
           // Deep-copied so a later mutation of `parts` cannot race the in-flight save.
           parts: jsonClone(parts),
           lockerKey,
-        }).then((stored) => {
-          isStored ||= stored
-        }).finally(() => {
-          pendingSave = false
-        })
+        }) || isStored
       },
       // Kontroll keys on `fn.toString()` by default, and every stream builds an identical
       // closure — so concurrent streams in one isolate shared a slot and only the first
-      // callback survived: the other stream's text was never saved and its `pendingSave`
-      // stayed set, making `waitForSave` log "Save was stuck". Key it per message.
+      // callback survived: the other stream's text was not saved. Key it per message.
       { trailing: true, key: streamingMessageId },
     )
-  }
-
-  async function waitForSave() {
-    if (pendingSave)
-      await sleep(1000)
-    if (pendingSave)
-      await sleep(5000)
-    if (pendingSave)
-      console.error('Save was stuck')
   }
 
   // Convex actions get no abort signal, so a `stop` request is polled and turned into a
@@ -765,18 +753,25 @@ function respondWithAiStream({
     onEnd: async () => {
       stopCancelWatch()
 
-      // No final parts write for a new turn: the throttled saves already hold the newest text, and whether a
-      // reply is still streaming lives on `isStreaming` alone. Persisting a per-part `state`
-      // needed a write to win a race against Convex tearing this action down as the response
-      // ended, which it did not reliably do.
+      // The final content goes with the closing mutation: a throttled save may be dropped or still
+      // in flight, and closing clears `streamId`, which makes a late one a no-op. A replacement
+      // without output sends none, so it is abandoned.
       settled = true
-      await waitForSave()
-      // A replacement does send them: without any it is abandoned, so a lost save must not look empty.
-      const finished = await ctx.runMutation(internal.messages.finishStreaming, {
-        streamId,
-        parts: replaces && hasOutput ? jsonClone(parts) : undefined,
-      })
+      const finalParts = replaces && !hasOutput ? undefined : jsonClone(parts)
+      const finished = await ctx.runMutation(internal.messages.finishStreaming, { streamId, parts: finalParts })
       isStored ||= finished
+
+      // Already closed, by a stop: its last text is still wanted, unless nothing had been stored
+      // or a newer reply took the row, which the mutation checks.
+      if (!finished && finalParts) {
+        const kept = await ctx.runMutation(internal.messages.updateStreamingMessage, {
+          messageId: streamingMessageId,
+          streamId,
+          parts: finalParts,
+          isStreaming: false,
+        })
+        isStored ||= kept
+      }
       await ctx.runMutation(internal.threads.updateThreadInfo, { threadId, timestamp: Date.now() })
     },
   })
