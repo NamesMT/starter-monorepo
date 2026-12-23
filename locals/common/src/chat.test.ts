@@ -1,6 +1,6 @@
 import type { ChatPart } from './chat'
 import { describe, expect, it } from 'vitest'
-import { appendReasoningPart, appendTextPart, getHostedFreeModel, getHostedProvider, getMessageReasoning, getMessageText, HOSTED_AUTO_MODEL, HOSTED_DEFAULT_MODEL, HOSTED_FREE_CHAIN, HOSTED_MODELS, matchesAttachmentAccept, upsertToolPart, windowChatHistory } from './chat'
+import { appendReasoningPart, appendTextPart, attachmentCountError, getHostedFreeModel, getHostedProvider, getMessageReasoning, getMessageText, HOSTED_AUTO_MODEL, HOSTED_DEFAULT_MODEL, HOSTED_FREE_CHAIN, HOSTED_MODELS, matchesAttachmentAccept, upsertToolPart, windowChatHistory } from './chat'
 
 describe('matchesAttachmentAccept', () => {
   it('accepts nothing when the list is empty, which means the model takes no files', () => {
@@ -212,5 +212,12 @@ describe('chat parts', () => {
     expect(getMessageReasoning(parts)).toBe('think')
     expect(getMessageText(parts)).toBe('answer')
     expect(parts.map(p => p.type)).toEqual(['reasoning', 'text'])
+  })
+})
+
+describe('attachmentCountError', () => {
+  it('allows up to the limit and explains going over it', () => {
+    expect(attachmentCountError(5)).toBeUndefined()
+    expect(attachmentCountError(6)).toMatch(/at most 5/)
   })
 })

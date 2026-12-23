@@ -1,7 +1,7 @@
 import type { ChatAttachment } from '@local/common/src/chat'
 import type { Id } from 'backend-convex/convex/_generated/dataModel'
 import type { ConvexClient } from 'convex/browser'
-import { CHAT_ATTACHMENT_LIMITS, formatFileSize, matchesAttachmentAccept } from '@local/common/src/chat'
+import { attachmentCountError, CHAT_ATTACHMENT_LIMITS, formatFileSize, matchesAttachmentAccept } from '@local/common/src/chat'
 import { randomStr } from '@namesmt/utils'
 import { api } from 'backend-convex/convex/_generated/api'
 
@@ -58,7 +58,7 @@ export function useChatAttachments() {
 
     for (const file of files) {
       if (slots <= 0) {
-        errors.push(`You can attach at most ${CHAT_ATTACHMENT_LIMITS.maxCount} files`)
+        errors.push(attachmentCountError(CHAT_ATTACHMENT_LIMITS.maxCount + 1)!)
         break
       }
 
@@ -120,7 +120,10 @@ export function useChatAttachments() {
     return taken
   }
 
-  /** Stages taken items again. They keep their storage id, so a retry does not re-upload them. */
+  /**
+   * Stages taken items again. They keep their storage id, so a retry does not re-upload them. Can
+   * exceed the limit when files were added since: none is dropped, sending waits for a removal.
+   */
   function restore(taken: ChatAttachmentItem[]) {
     items.value = [...taken, ...items.value]
   }

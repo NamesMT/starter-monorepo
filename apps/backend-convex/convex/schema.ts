@@ -60,6 +60,8 @@ const aiChatTables = {
      * cooperative (the pattern Convex documents for stopping a generation across clients).
      */
     cancelRequested: v.optional(v.boolean()),
+    /** The stream a stop closed: the only one whose last save is still accepted. */
+    stoppedStreamId: v.optional(v.string()),
     /**
      * Set while a regenerate or edit has produced nothing yet. The content it will replace is only
      * discarded by the save that clears this, so a failure, stop or crash before that loses nothing.

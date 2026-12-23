@@ -230,6 +230,13 @@ export const CHAT_ATTACHMENT_LIMITS = {
   maxFileSize: 10 * 1024 * 1024,
 } as const
 
+/** Why this many files cannot be sent, or `undefined` when they can. */
+export function attachmentCountError(count: number) {
+  return count > CHAT_ATTACHMENT_LIMITS.maxCount
+    ? `You can attach at most ${CHAT_ATTACHMENT_LIMITS.maxCount} files`
+    : undefined
+}
+
 /**
  * Upper bounds on what a single turn may put into the prompt.
  *

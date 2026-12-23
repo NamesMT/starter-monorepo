@@ -129,8 +129,7 @@ export const updateStreamingMessage = internalMutation({
       return false
 
     // A stop clears `streamId`, and the text produced up to it is still wanted.
-    const isStopped = message.streamId === undefined && message.cancelRequested
-    if (message.streamId !== args.streamId && !isStopped)
+    if (message.streamId !== args.streamId && message.stoppedStreamId !== args.streamId)
       return false
 
     if (message.awaitingOutput) {
@@ -224,6 +223,7 @@ export const restartStreamingMessage = internalMutation({
       streamId: args.streamId,
       awaitingOutput: {},
       cancelRequested: undefined,
+      stoppedStreamId: undefined,
       lastActivityAt: Date.now(),
     })
   },
