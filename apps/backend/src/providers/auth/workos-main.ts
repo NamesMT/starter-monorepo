@@ -1,3 +1,4 @@
+import type { WorkOSOptions } from '@workos-inc/node'
 import type { HonoJsonWebKey } from 'hono/utils/jwt/jws'
 import { DetailedError } from '@namesmt/utils'
 import { WorkOS } from '@workos-inc/node'
@@ -27,7 +28,16 @@ export async function getWorkOS() {
   return getCachedWorkOS() ?? await initWorkOS()
 }
 
-async function initWorkOS() {
+/**
+ * For session refreshes, which a request waits on: one 3 s attempt instead of the SDK's retries,
+ * which also sleep for as long as `Retry-After` asks.
+ */
+export async function getRefreshWorkOS(): Promise<WorkOS> {
+  return getCachedProvider('workos-main--workos-refresh')
+    ?? await initWorkOS('workos-main--workos-refresh', { timeout: 3000, maxRetries: 0 })
+}
+
+async function initWorkOS(cacheKey = 'workos-main--workos', options: WorkOSOptions = {}) {
   const missingEnvs = missingWorkOSEnvs()
   if (missingEnvs.length) {
     throw new DetailedError(`Authentication is not configured, missing env: ${missingEnvs.join(', ')}`, {
@@ -38,9 +48,10 @@ async function initWorkOS() {
 
   const workos = new WorkOS(env.WORKOS_API_KEY!, {
     clientId: env.WORKOS_CLIENT_ID!,
+    ...options,
   })
 
-  cacheProvider('workos-main--workos', workos)
+  cacheProvider(cacheKey, workos)
 
   return workos
 }

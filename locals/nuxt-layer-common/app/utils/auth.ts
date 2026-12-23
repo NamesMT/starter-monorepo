@@ -1,4 +1,24 @@
+import { tokenRefreshAt } from '@local/common/src/utils/authToken'
+import { decode } from 'hono/jwt'
 import { withQuery } from 'ufo'
+
+/**
+ * How long to wait before asking the backend for the auth state again: when it would refresh the
+ * token, at most 15 minutes, at least 30 seconds.
+ */
+export function authRefreshDelay(token: string | null, now = Date.now()) {
+  const max = 15 * 60_000
+  if (!token)
+    return max
+
+  try {
+    const { iat, exp } = decode(token).payload
+    return exp === undefined ? max : Math.min(max, Math.max(30_000, tokenRefreshAt({ iat, exp }) - now))
+  }
+  catch {
+    return max
+  }
+}
 
 export interface getSignInUrlParams {
   query?: Record<string, string>

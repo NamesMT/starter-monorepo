@@ -7,7 +7,7 @@ export const apiRoute = appFactory.createApp()
     '',
     describeRoute({
       summary: 'Check API health',
-      description: 'Returns the plain-text body `OK` as a liveness check for the `/api` prefix. Public, no session needed: the handler reads no input and touches no stored data. The only side effect comes from the app-wide session middleware, which refreshes a near-expiry `backend-auth` cookie and clears it when that refresh fails, so a caller may receive `Set-Cookie`.',
+      description: 'Returns the plain-text body `OK` as a liveness check for the `/api` prefix. Public, no session needed: the handler reads no input and touches no stored data. It never contacts WorkOS and does not refresh the session.',
       responses: {
         200: {
           description: 'Service is up',

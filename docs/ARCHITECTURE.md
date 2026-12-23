@@ -31,7 +31,7 @@
 
 ## Backend composition
 
-- `src/app.ts` is the root app: `providersInit` → notFound → errorHandler → logger → trigger routes → CORS → cookie sessions → `keepAuthFresh` → `.route('/api', apiApp)`.
+- `src/app.ts` is the root app: `providersInit` → notFound → errorHandler → logger → trigger routes → CORS → cookie sessions → `.route('/api', apiApp)`. `checkAuth` refreshes a session's token when it is due, so routes without it never wait on WorkOS.
 - `src/dev.ts` serves the app on `srvx` with TLS from `@local/common/dev/cert`; `src/aws.ts` adapts it to Lambda, using `streamHandle` when `STREAMING_ENABLED` and not `SST_LIVE`.
 - `api/` mirrors the URL path; app entries (`app.ts`, `$.ts`) only `.use` middlewares and `.route` routes.
 - `$$.ts` is the index route for its folder (`src/api/$$.ts`); `$.routes.ts` holds several routes in one file.

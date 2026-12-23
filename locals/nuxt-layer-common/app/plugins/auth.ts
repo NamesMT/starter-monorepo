@@ -27,22 +27,22 @@ export default defineNuxtPlugin({
     }) as Reactive<AuthState>
 
     async function refreshAuth() {
-      const authState = await hcParse(authApi.authState.$get()).catch(() => null)
+      // `undefined` means the backend could not tell, which is not the same as signed out.
+      const authState = await hcParse(authApi.authState.$get()).catch(() => undefined)
 
       if (authState?.userAuth) {
         auth.loggedIn = true
         auth.user = authState.userAuth
         auth.token = authState.tokens!.accessToken!
       }
-      else {
+      else if (authState) {
         auth.loggedIn = false
         auth.user = null
         auth.token = null
       }
 
-      // Refresh every 15 minutes
       if (import.meta.client)
-        setTimeout(refreshAuth, 1000 * 60 * 15)
+        setTimeout(refreshAuth, authState ? authRefreshDelay(auth.token) : 60_000)
     }
 
     await refreshAuth()
