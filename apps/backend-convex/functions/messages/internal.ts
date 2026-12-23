@@ -74,7 +74,11 @@ export const updateStreamingMessage = internalMutation({
 })
 
 export const finishStreaming = internalMutation({
-  args: { streamId: v.string() },
+  args: {
+    streamId: v.string(),
+    /** Replaces the content, for a reply that never started. */
+    parts: v.optional(v.array(partValidator)),
+  },
   handler: async (ctx, args) => {
     const message = await ctx.db
       .query('messages')
@@ -90,6 +94,7 @@ export const finishStreaming = internalMutation({
       streamId: undefined,
       isStreaming: false,
       cancelRequested: undefined,
+      ...(args.parts ? { parts: args.parts } : {}),
     })
   },
 })
