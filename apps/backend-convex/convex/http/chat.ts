@@ -1,7 +1,7 @@
 import type { ChatAttachment, ChatPart, ChatStreamMetadata, PersonalContext } from '@local/common/src/chat'
-import type { ModelMessage, UserContent } from 'ai'
+import type { LanguageModel, ModelMessage, UserContent } from 'ai'
 import type { HonoWithConvex } from 'convex-helpers/server/hono'
-import type { Id } from '../_generated/dataModel'
+import type { Doc, Id } from '../_generated/dataModel'
 import type { ActionCtx } from '../_generated/server'
 import RateLimiter, { MINUTE } from '@convex-dev/rate-limiter'
 import { zValidator } from '@hono/zod-validator'
@@ -324,6 +324,16 @@ chatApp
         if (target.isStreaming)
           throw new ConvexError('Message is still streaming')
 
+        // Everything that can fail runs before the mutation, which discards the old reply.
+        const languageModel = getAgentModel({ provider: target.provider, model: target.model, apiKey })
+
+        // Only the turns before this reply: it is answering the message that prompted it, so
+        // including later messages would make the model reply to the newest one instead.
+        const history = await c.env.runQuery(api.messages.listByThread, { threadId, lockerKey })
+        const messagesContext = await buildModelMessages(
+          windowChatHistory(historyBeforeMessage(history, target._id)),
+        )
+
         streamId = `stream-${Date.now()}_${randomStr(4)}`
         streamingMessageId = target._id
         await c.env.runMutation(internal.messages.restartStreamingMessage, {
@@ -331,27 +341,20 @@ chatApp
           streamId,
         })
 
-        // Only the turns before this reply: it is answering the message that prompted it, so
-        // including later messages would make the model reply to the newest one instead.
-        const history = await c.env.runQuery(api.messages.listByThread, { threadId, lockerKey })
-        const messagesContext = await buildModelMessages(
-          windowChatHistory(historyBeforeMessage(history, streamingMessageId)),
-        )
-
-        return respondWithAiStream({
+        return startReply({
           ctx: c.env,
           threadId,
           lockerKey,
           provider: target.provider,
           model: target.model,
-          apiKey,
+          languageModel,
           modelOptions,
           personalContext,
           messagesContext,
           streamId,
           streamingMessageId,
           userMessageId: undefined,
-        })
+        }, target.parts)
       }
 
       // Edit: rewrite a user message, drop the replies that answered the old text, and
@@ -374,27 +377,29 @@ chatApp
         if (current.some(message => message.isStreaming))
           throw new ConvexError('Another message is still streaming')
 
+        // Everything that can fail runs before the mutation, which deletes the later messages.
+        const languageModel = getAgentModel({ provider, model, apiKey })
+        const parts = [{ type: 'text' as const, text: content }]
+        const messagesContext = await buildModelMessages(
+          windowChatHistory([...historyBeforeMessage(current, target._id), { ...target, parts }]),
+        )
+
         streamId = `stream-${Date.now()}_${randomStr(4)}`
         streamingMessageId = await c.env.runMutation(internal.messages.editUserMessageAndRestart, {
           messageId: target._id,
-          parts: [{ type: 'text', text: content }],
+          parts,
           streamId,
           provider,
           model,
         })
 
-        const history = await c.env.runQuery(api.messages.listByThread, { threadId, lockerKey })
-        const messagesContext = await buildModelMessages(
-          windowChatHistory(history.filter(message => message._id !== streamingMessageId)),
-        )
-
-        return respondWithAiStream({
+        return startReply({
           ctx: c.env,
           threadId,
           lockerKey,
           provider,
           model,
-          apiKey,
+          languageModel,
           modelOptions,
           personalContext,
           messagesContext,
@@ -420,6 +425,7 @@ chatApp
         const accept = provider === 'hosted'
           ? getModelAttachmentAccept({ provider, model })
           : (attachmentAccept.length ? attachmentAccept : getModelAttachmentAccept({ provider, model }))
+        const languageModel = getAgentModel({ provider, model, apiKey })
         const resolvedAttachments = await resolveAttachments(c.env, attachmentReferences, accept)
 
         // Add user message to thread
@@ -434,27 +440,13 @@ chatApp
           attachments: resolvedAttachments.map(attachment => attachment.meta),
         })
 
-        // Add assistant message to thread
-        streamingMessageId = await c.env.runMutation(internal.messages.internalAdd, {
-          threadId,
-          role: 'assistant',
-          parts: [],
-          isStreaming: true,
-          streamId,
-          provider,
-          model,
-          lockerKey,
-        })
-
         // Get conversation history
         const messages = await c.env.runQuery(api.messages.listByThread, { threadId, lockerKey })
 
         // Prepare messages for AI API, capped to a recent window so a long thread cannot
         // grow the prompt (and its cost) without bound. One stored message can expand into
         // several prompt messages (an assistant turn plus its tool results).
-        const messagesContext = await buildModelMessages(
-          windowChatHistory(messages.filter(msg => msg._id !== streamingMessageId)),
-        )
+        const messagesContext = await buildModelMessages(windowChatHistory(messages))
 
         // Attach the files to the last (just persisted) user message.
         if (resolvedAttachments.length > 0) {
@@ -478,13 +470,25 @@ chatApp
           }
         }
 
-        return respondWithAiStream({
+        // Opened last, so nothing above can fail and leave it streaming.
+        streamingMessageId = await c.env.runMutation(internal.messages.internalAdd, {
+          threadId,
+          role: 'assistant',
+          parts: [],
+          isStreaming: true,
+          streamId,
+          provider,
+          model,
+          lockerKey,
+        })
+
+        return startReply({
           ctx: c.env,
           threadId,
           lockerKey,
           provider,
           model,
-          apiKey,
+          languageModel,
           modelOptions,
           personalContext,
           messagesContext,
@@ -505,7 +509,7 @@ interface RespondWithAiStreamArgs {
   lockerKey?: string
   provider: string
   model: string
-  apiKey?: string
+  languageModel: LanguageModel
   /** Generation profile + persona traits configured for the model (issues #43/#44). */
   modelOptions?: {
     temperature?: number
@@ -523,6 +527,23 @@ interface RespondWithAiStreamArgs {
 }
 
 /**
+ * Starts the reply, or closes its row when the start itself throws: a row left streaming blocks
+ * the thread until the stuck-stream sweep. `previousParts` is the content to put back.
+ */
+async function startReply(args: RespondWithAiStreamArgs, previousParts?: Doc<'messages'>['parts']) {
+  try {
+    return respondWithAiStream(args)
+  }
+  catch (error) {
+    await args.ctx.runMutation(internal.messages.finishStreaming, {
+      streamId: args.streamId,
+      parts: previousParts ?? [{ type: 'text', text: 'Error encountered, the reply could not be started' }],
+    })
+    throw error
+  }
+}
+
+/**
  * Runs the model call and returns the AI SDK UI message stream response.
  *
  * We consume the full `result.stream` (not `textStream`): in AI SDK v7 `textStream`
@@ -536,7 +557,7 @@ function respondWithAiStream({
   lockerKey,
   provider,
   model,
-  apiKey,
+  languageModel,
   modelOptions = {},
   personalContext = {},
   messagesContext,
@@ -606,7 +627,6 @@ function respondWithAiStream({
       cancelTimer = undefined
     }
   }
-  startCancelWatch()
 
   // Prompt caching. Without markers every turn of a thread re-sends the whole window at full
   // input price, even though each turn's text is a superset of the previous one.
@@ -622,7 +642,7 @@ function respondWithAiStream({
 
   const result = streamText({
     // Provider failures are converted to normal text output, see `withProviderErrorAsText`.
-    model: withProviderErrorAsText(getAgentModel({ provider, model, apiKey })),
+    model: withProviderErrorAsText(languageModel),
     instructions: cacheable.instructions,
     messages: cacheable.messages,
     ...(cacheProviderOptions ? { providerOptions: cacheProviderOptions } : {}),
@@ -739,6 +759,9 @@ function respondWithAiStream({
       await ctx.runMutation(internal.threads.updateThreadInfo, { threadId, timestamp: Date.now() })
     },
   })
+
+  // Last, so a throw above cannot leave the poll running.
+  startCancelWatch()
 
   return createUIMessageStreamResponse({
     stream: uiStream,
