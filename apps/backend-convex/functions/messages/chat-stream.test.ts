@@ -517,6 +517,25 @@ describe('the end of a reply', () => {
     expect(texts().at(-1)).toBe('XY')
   })
 
+  it('stops the provider even when the last save hangs', async () => {
+    let isAborted = false
+    ctx.runMutation = async (reference: any, args: any) =>
+      await (args.isStreaming === false ? new Promise(() => {}) : runMutation(reference, args))
+    respond = signal => new Response(new ReadableStream({
+      start: (controller) => {
+        signal?.addEventListener('abort', () => {
+          isAborted = true
+          controller.error(signal.reason)
+        })
+      },
+    }), { headers: { 'content-type': 'text/event-stream' } })
+    void post(turn)
+    await vi.waitFor(() => expect(rows.at(-1)!.isStreaming).toBe(true))
+    await (messageFunctions as any).requestStop._handler(ctx, { messageId: rows.at(-1)!._id, lockerKey: 'k' })
+
+    await vi.waitFor(() => expect(isAborted).toBe(true), { timeout: 7000 })
+  }, 10_000)
+
   it('keeps the end of a reply that finished by itself right after a stop', async () => {
     slowSaves(700)
     respond = () => pacedStream(['start', ' end'], 100)
