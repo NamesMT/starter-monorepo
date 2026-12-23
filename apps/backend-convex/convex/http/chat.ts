@@ -65,6 +65,9 @@ function assertOwnsThread(
 /** How often a generating action checks whether the user asked it to stop. */
 const CANCEL_POLL_MS = 1000
 
+/** How long a stop waits for its last save before it ends the model call anyway. */
+const STOP_SAVE_TIMEOUT_MS = 5000
+
 /** Attachment reference as sent by the client after uploading to Convex file storage. */
 const attachmentReferenceSchema = z.object({
   storageId: z.string(),
@@ -639,7 +642,9 @@ function respondWithAiStream({
 
           stopCancelWatch()
           // First, because Convex kills the action over the abort's uncaught error.
+          const timeout = setTimeout(() => cancelController.abort(), STOP_SAVE_TIMEOUT_MS)
           await saveStopped().catch(error => console.error('[chat] could not save a stopped reply:', error))
+          clearTimeout(timeout)
           cancelController.abort()
         })
         .catch(() => {})
