@@ -160,7 +160,7 @@ To build all apps and packages, run the following command:
 
 ### Develop
 
-If you just want a quick check out, without having to set up anything, you can use `pnpm run dev:noConvex`, this will skips `backend-convex`, which is the only component that have initial set ups, though, this of course means related features are disabled (AI Chat).
+If you just want a quick check out, without having to set up anything, you can use `pnpm run dev:noConvex`, this will skips `backend-convex`, which is the only component that have initial set ups, though, this of course means related features are disabled (AI Chat). Sign-in stays unavailable (its routes answer 503 `AUTH_NOT_CONFIGURED`) until you set the `WORKOS_*` keys in `apps/backend/.env.dev.local`.
 
 To develop all apps and packages, run the following command:  
 `pnpm run dev`

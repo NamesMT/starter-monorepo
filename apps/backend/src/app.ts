@@ -8,6 +8,7 @@ import { apiApp } from './api/$'
 import { keepAuthFresh } from './api/auth/$.middleware'
 import { setupOpenAPI } from './openAPI'
 import { providersInit } from './providers'
+import { reportPartialWorkOSConfig } from './providers/auth/workos-main'
 
 function cookieSecret(name: 'COOKIE_STATE_SECRET' | 'AUTH_COOKIE_SECRET') {
   return (bindings: Record<string, string | undefined>) => {
@@ -17,6 +18,8 @@ function cookieSecret(name: 'COOKIE_STATE_SECRET' | 'AUTH_COOKIE_SECRET') {
     return secret
   }
 }
+
+reportPartialWorkOSConfig()
 
 export const app = appFactory.createApp()
   // Initialize providers

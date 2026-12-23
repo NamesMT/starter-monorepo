@@ -4,8 +4,11 @@ import { describeRoute, resolver } from 'hono-openapi'
 import { decode } from 'hono/jwt'
 import { env } from 'std-env'
 import { appFactory } from '#src/helpers/factory.js'
+import { errorResponse } from '#src/helpers/openapi.js'
 import { getWorkOS } from '#src/providers/auth/workos-main.js'
 import { checkAuth } from './$.middleware'
+
+const notConfiguredResponse = errorResponse('WorkOS is not configured (`AUTH_NOT_CONFIGURED`).')
 
 export const authRoutesApp = appFactory.createApp()
   .get(
@@ -72,6 +75,7 @@ export const authRoutesApp = appFactory.createApp()
             'set-cookie': { description: 'Sealed `backend-auth` cookie holding `backToPath`.', schema: { type: 'string' } },
           },
         },
+        503: notConfiguredResponse,
       },
     }),
     async (c) => {
@@ -116,6 +120,7 @@ export const authRoutesApp = appFactory.createApp()
           description: 'Missing `code`, or a missing or mismatched `state`.',
           content: { 'text/plain': { schema: resolver(type('string')) } },
         },
+        503: notConfiguredResponse,
       },
     }),
     async (c) => {
@@ -173,6 +178,7 @@ export const authRoutesApp = appFactory.createApp()
             'set-cookie': { description: 'Sealed `backend-auth` cookie with the session cleared.', schema: { type: 'string' } },
           },
         },
+        503: notConfiguredResponse,
       },
     }),
     async (c) => {
