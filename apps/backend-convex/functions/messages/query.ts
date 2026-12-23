@@ -22,7 +22,9 @@ export const listByThread = query({
       .order('asc')
       .collect()
 
-    return await Promise.all(messages.map(message => resolveMessageAttachments(ctx, message)))
+    return await Promise.all(messages
+      .filter(message => !message.awaitingOutput?.edit)
+      .map(message => resolveMessageAttachments(ctx, message)))
   },
 })
 

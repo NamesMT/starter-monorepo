@@ -96,9 +96,9 @@ export const branchThreadFromMessage = mutation({
 
     await assertThreadAccess(ctx, { thread, lockerKey: args.lockerKey, userIdentity })
 
-    const messages = await ctx.db.query('messages')
+    const messages = (await ctx.db.query('messages')
       .withIndex('by_thread_and_timestamp', q => q.eq('threadId', thread._id).lte('timestamp', message.timestamp))
-      .collect()
+      .collect()).filter(m => !m.awaitingOutput?.edit)
 
     const lockerKey = userIdentity?.subject ? args.lockerKey : generateLockerKey()
 
@@ -115,6 +115,7 @@ export const branchThreadFromMessage = mutation({
       await ctx.db.insert('messages', {
         ...{ ...m, _id: undefined, _creationTime: undefined },
         isStreaming: false,
+        awaitingOutput: undefined,
         threadId: newThreadId,
       })
     }))

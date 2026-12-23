@@ -1,7 +1,7 @@
 import type { ChatAttachment, ChatPart, ChatStreamMetadata, PersonalContext } from '@local/common/src/chat'
 import type { LanguageModel, ModelMessage, UserContent } from 'ai'
 import type { HonoWithConvex } from 'convex-helpers/server/hono'
-import type { Doc, Id } from '../_generated/dataModel'
+import type { Id } from '../_generated/dataModel'
 import type { ActionCtx } from '../_generated/server'
 import RateLimiter, { MINUTE } from '@convex-dev/rate-limiter'
 import { zValidator } from '@hono/zod-validator'
@@ -321,15 +321,12 @@ chatApp
         if (!target || target.role !== 'assistant' || target.threadId !== threadId)
           throw new ConvexError('Message to regenerate not found')
 
-        if (target.isStreaming)
-          throw new ConvexError('Message is still streaming')
-
         // The reply keeps its own provider, so a key for any other one must not reach it. The
         // hosted chain never uses the caller's key.
         if (target.provider !== 'hosted' && target.provider !== provider)
           throw new ConvexError({ status: 400, msg: `This reply can only be regenerated with "${target.provider}" and its API key` })
 
-        // Everything that can fail runs before the mutation, which discards the old reply.
+        // Built before the mutation, so an unusable request changes nothing.
         const languageModel = getAgentModel({ provider: target.provider, model: target.model, apiKey })
 
         // Only the turns before this reply: it is answering the message that prompted it, so
@@ -359,7 +356,8 @@ chatApp
           streamId,
           streamingMessageId,
           userMessageId: undefined,
-        }, target.parts)
+          replaces: true,
+        })
       }
 
       // Edit: rewrite a user message, drop the replies that answered the old text, and
@@ -376,13 +374,9 @@ chatApp
         if (!target || target.role !== 'user' || target.threadId !== threadId)
           throw new ConvexError('Message to edit not found')
 
-        // Another reply is already in flight in this thread, so rewriting the history under it
-        // would let it finish against a transcript it was not generated from.
         const current = await c.env.runQuery(api.messages.listByThread, { threadId, lockerKey })
-        if (current.some(message => message.isStreaming))
-          throw new ConvexError('Another message is still streaming')
 
-        // Everything that can fail runs before the mutation, which deletes the later messages.
+        // Built before the mutation, so an unusable request changes nothing.
         const languageModel = getAgentModel({ provider, model, apiKey })
         const parts = [{ type: 'text' as const, text: content }]
         const messagesContext = await buildModelMessages(
@@ -411,6 +405,7 @@ chatApp
           streamId,
           streamingMessageId,
           userMessageId: target._id,
+          replaces: true,
         })
       }
 
@@ -529,20 +524,22 @@ interface RespondWithAiStreamArgs {
   streamId: string
   streamingMessageId: Id<'messages'>
   userMessageId?: Id<'messages'>
+  /** The reply replaces existing messages, which must survive until it has something to show. */
+  replaces?: boolean
 }
 
 /**
  * Starts the reply, or closes its row when the start itself throws: a row left streaming blocks
- * the thread until the stuck-stream sweep. `previousParts` is the content to put back.
+ * the thread until the stuck-stream sweep.
  */
-async function startReply(args: RespondWithAiStreamArgs, previousParts?: Doc<'messages'>['parts']) {
+async function startReply(args: RespondWithAiStreamArgs) {
   try {
     return respondWithAiStream(args)
   }
   catch (error) {
     await args.ctx.runMutation(internal.messages.finishStreaming, {
       streamId: args.streamId,
-      parts: previousParts ?? [{ type: 'text', text: 'Error encountered, the reply could not be started' }],
+      parts: args.replaces ? undefined : [{ type: 'text', text: 'Error encountered, the reply could not be started' }],
     })
     throw error
   }
@@ -569,6 +566,7 @@ function respondWithAiStream({
   streamId,
   streamingMessageId,
   userMessageId,
+  replaces = false,
 }: RespondWithAiStreamArgs) {
   // Parts accumulate in place and are persisted as-is, so text, reasoning and tool calls keep
   // their order instead of being flattened into one string plus a side array.
@@ -577,8 +575,16 @@ function respondWithAiStream({
   let pendingSave = false
   /** Set once the reply is finalized; stops the throttled save from overwriting it. */
   let settled = false
+  /** The model said something, as opposed to a provider failure reported as text. */
+  let hasOutput = false
+  let providerFailed = false
+  function saveOutput() {
+    hasOutput ||= !providerFailed
+    doSave()
+  }
   function doSave() {
-    if (settled)
+    // The first save discards what this reply replaces, so it has to carry real output.
+    if (settled || (replaces && !hasOutput))
       return
 
     pendingSave = true
@@ -587,6 +593,7 @@ function respondWithAiStream({
       async () => {
         await ctx.runMutation(internal.messages.updateStreamingMessage, {
           messageId: streamingMessageId,
+          streamId,
           // Deep-copied so a later mutation of `parts` cannot race the in-flight save.
           parts: jsonClone(parts),
           lockerKey,
@@ -618,7 +625,7 @@ function respondWithAiStream({
   let cancelTimer: ReturnType<typeof setInterval> | undefined
   function startCancelWatch() {
     cancelTimer ??= setInterval(() => {
-      ctx.runQuery(internal.messages.isCancelRequested, { messageId: streamingMessageId })
+      ctx.runQuery(internal.messages.isCancelRequested, { messageId: streamingMessageId, streamId })
         .then((requested) => {
           if (requested)
             cancelController.abort()
@@ -647,7 +654,7 @@ function respondWithAiStream({
 
   const result = streamText({
     // Provider failures are converted to normal text output, see `withProviderErrorAsText`.
-    model: withProviderErrorAsText(languageModel),
+    model: withProviderErrorAsText(languageModel, () => { providerFailed = true }),
     instructions: cacheable.instructions,
     messages: cacheable.messages,
     ...(cacheProviderOptions ? { providerOptions: cacheProviderOptions } : {}),
@@ -661,13 +668,13 @@ function respondWithAiStream({
     onChunk: ({ chunk }) => {
       if (chunk.type === 'text-delta' && chunk.text) {
         appendTextPart(parts, chunk.text)
-        doSave()
+        saveOutput()
         return
       }
 
       if (chunk.type === 'reasoning-delta' && chunk.text) {
         appendReasoningPart(parts, chunk.text)
-        doSave()
+        saveOutput()
         return
       }
 
@@ -685,7 +692,7 @@ function respondWithAiStream({
           input: chunk.input,
           state: 'input-available',
         })
-        doSave()
+        saveOutput()
         return
       }
 
@@ -697,7 +704,7 @@ function respondWithAiStream({
           output: chunk.output,
           state: 'output-available',
         })
-        doSave()
+        saveOutput()
         return
       }
 
@@ -709,7 +716,7 @@ function respondWithAiStream({
           errorText: getErrorMessage(chunk.error as Error) ?? 'Tool call failed',
           state: 'output-error',
         })
-        doSave()
+        saveOutput()
         return
       }
 
@@ -737,6 +744,7 @@ function respondWithAiStream({
         userMessageId,
         streamId,
         resuming: false,
+        ...(part.type === 'finish' && replaces && !hasOutput ? { discarded: true } : {}),
       } satisfies ChatStreamMetadata
       : undefined,
     onError: (error) => {
@@ -754,13 +762,17 @@ function respondWithAiStream({
     onEnd: async () => {
       stopCancelWatch()
 
-      // No final parts write: the throttled saves already hold the newest text, and whether a
+      // No final parts write for a new turn: the throttled saves already hold the newest text, and whether a
       // reply is still streaming lives on `isStreaming` alone. Persisting a per-part `state`
       // needed a write to win a race against Convex tearing this action down as the response
       // ended, which it did not reliably do.
       settled = true
       await waitForSave()
-      await ctx.runMutation(internal.messages.finishStreaming, { streamId })
+      // A replacement does send them: without any it is abandoned, so a lost save must not look empty.
+      await ctx.runMutation(internal.messages.finishStreaming, {
+        streamId,
+        parts: replaces && hasOutput ? jsonClone(parts) : undefined,
+      })
       await ctx.runMutation(internal.threads.updateThreadInfo, { threadId, timestamp: Date.now() })
     },
   })

@@ -54,7 +54,11 @@ export const requestStop = mutation({
     if (!patch)
       return false
 
-    await ctx.db.patch(args.messageId, patch)
+    // An edit stopped before its first output changed nothing yet, so its hidden reply just goes.
+    if (message.awaitingOutput?.edit)
+      await ctx.db.delete(args.messageId)
+    else
+      await ctx.db.patch(args.messageId, patch)
 
     return true
   },

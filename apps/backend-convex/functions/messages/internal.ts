@@ -1,3 +1,5 @@
+import type { Doc } from '../../convex/_generated/dataModel'
+import type { MutationCtx } from '../../convex/_generated/server'
 import { clearUndefined, objectPick } from '@namesmt/utils'
 import { ConvexError, v } from 'convex/values'
 import { internal } from '../../convex/_generated/api'
@@ -53,17 +55,74 @@ export const internalAdd = internalMutation({
   },
 })
 
+/** Discards what a regenerate or edit replaces. Runs in the same mutation as its first save. */
+async function commitReplacement(ctx: MutationCtx, reply: Doc<'messages'>) {
+  await ctx.db.patch(reply._id, { awaitingOutput: undefined })
+
+  const edit = reply.awaitingOutput?.edit
+  if (!edit)
+    return
+
+  const threadMessages = await ctx.db
+    .query('messages')
+    .withIndex('by_thread_and_timestamp', q => q.eq('threadId', reply.threadId))
+    .collect()
+
+  // Only up to the reply: anything sent after the edit started is not part of what it replaces.
+  const later = threadMessages.slice(
+    threadMessages.findIndex(message => message._id === edit.messageId) + 1,
+    threadMessages.findIndex(message => message._id === reply._id),
+  )
+  for (const message of later)
+    await ctx.db.delete(message._id)
+
+  await ctx.db.patch(edit.messageId, { parts: edit.parts })
+
+  await singleShardCounter.add(ctx, `messages-in-thread_${reply.threadId}`, 1 - later.length)
+}
+
+/**
+ * Closes a regenerate or edit that produced nothing, leaving the thread as it was. A regenerated
+ * reply keeps `awaitingOutput`, which makes a late save from its action a no-op.
+ */
+async function abandonReplacement(ctx: MutationCtx, reply: Doc<'messages'>) {
+  if (reply.awaitingOutput?.edit)
+    return await ctx.db.delete(reply._id)
+
+  await ctx.db.patch(reply._id, {
+    isStreaming: false,
+    streamId: undefined,
+    cancelRequested: undefined,
+    lastActivityAt: undefined,
+  })
+}
+
 export const updateStreamingMessage = internalMutation({
   args: {
     messageId: v.id('messages'),
+    /** The stream the caller is writing, so a stopped one cannot write into its successor. */
+    streamId: v.string(),
     parts: v.array(partValidator),
     isStreaming: v.optional(v.boolean()),
     lockerKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const message = await ctx.db.get(args.messageId)
+    // Deleted while streaming, or an edit stopped before its first output.
     if (!message)
-      throw new ConvexError('Message not found')
+      return
+
+    // A stop clears `streamId`, and the text produced up to it is still wanted.
+    const isStopped = message.streamId === undefined && message.cancelRequested
+    if (message.streamId !== args.streamId && !isStopped)
+      return
+
+    if (message.awaitingOutput) {
+      // Stopped or given up before its first output: the old content stays.
+      if (!message.isStreaming)
+        return
+      await commitReplacement(ctx, message)
+    }
 
     await ctx.db.patch(args.messageId, clearUndefined({
       parts: args.parts,
@@ -76,7 +135,7 @@ export const updateStreamingMessage = internalMutation({
 export const finishStreaming = internalMutation({
   args: {
     streamId: v.string(),
-    /** Replaces the content, for a reply that never started. */
+    /** The final content. A regenerate or edit that finishes without any is abandoned. */
     parts: v.optional(v.array(partValidator)),
   },
   handler: async (ctx, args) => {
@@ -89,6 +148,12 @@ export const finishStreaming = internalMutation({
 
     if (!message)
       return
+
+    if (message.awaitingOutput) {
+      if (!args.parts)
+        return await abandonReplacement(ctx, message)
+      await commitReplacement(ctx, message)
+    }
 
     await ctx.db.patch(message._id, {
       streamId: undefined,
@@ -105,17 +170,36 @@ export const getById = internalQuery({
   handler: async (ctx, args) => await ctx.db.get(args.messageId),
 })
 
-/** Resets an assistant reply so it can be generated again in place. */
+function assertNotStreaming(messages: readonly Doc<'messages'>[]) {
+  if (messages.some(message => message.isStreaming))
+    throw new ConvexError({ status: 400, msg: 'A previous reply is still streaming or still closing. If nothing is streaming, try again in up to 20 minutes' })
+}
+
+/**
+ * Marks an assistant reply as being generated again in place, keeping its text until the new one
+ * starts. Checked here, not by the caller, so of two simultaneous requests only one goes ahead.
+ */
 export const restartStreamingMessage = internalMutation({
   args: {
     messageId: v.id('messages'),
     streamId: v.string(),
   },
   handler: async (ctx, args) => {
+    const message = await ctx.db.get(args.messageId)
+    if (!message)
+      throw new ConvexError('Message not found')
+
+    const threadMessages = await ctx.db
+      .query('messages')
+      .withIndex('by_thread_and_timestamp', q => q.eq('threadId', message.threadId))
+      .collect()
+    // Someone else's new turn may stream beside this, but a pending edit may delete this reply.
+    assertNotStreaming(threadMessages.filter(other => other._id === message._id || other.awaitingOutput?.edit))
+
     await ctx.db.patch(args.messageId, {
-      parts: [],
       isStreaming: true,
       streamId: args.streamId,
+      awaitingOutput: {},
       cancelRequested: undefined,
       lastActivityAt: Date.now(),
     })
@@ -123,15 +207,16 @@ export const restartStreamingMessage = internalMutation({
 })
 
 /**
- * Polled by the running action. Looks the message up by id, not by `streamId`: a stop
- * clears `streamId` so the client stops polling too, and the action must still see the flag.
+ * Polled by the running action. Looks the message up by id, because a stop clears `streamId`. Any
+ * other `streamId` than the action's own means it was stopped or closed, or that a newer
+ * generation took over the row; a deleted row has nobody left to generate for.
  */
 export const isCancelRequested = internalQuery({
-  args: { messageId: v.id('messages') },
+  args: { messageId: v.id('messages'), streamId: v.string() },
   handler: async (ctx, args) => {
     const message = await ctx.db.get(args.messageId)
 
-    return message?.cancelRequested === true
+    return message?.streamId !== args.streamId
   },
 })
 
@@ -152,6 +237,11 @@ export const resolveStuckStreamMessages = internalMutation({
       return
 
     for (const message of messages) {
+      if (message.awaitingOutput) {
+        await abandonReplacement(ctx, message)
+        continue
+      }
+
       await ctx.db.patch(message._id, {
         isStreaming: false,
         streamId: undefined,
@@ -164,11 +254,8 @@ export const resolveStuckStreamMessages = internalMutation({
 })
 
 /**
- * Rewrites a sent user message and drops every reply that followed it, then opens a fresh
- * assistant message to answer the new text.
- *
- * Editing changes what the following turns were answering, so keeping them would leave the
- * thread contradicting itself; they are deleted rather than orphaned. Done in one mutation so
+ * Opens the reply to a rewritten user message. The rewrite itself, and dropping every message that
+ * answered the old text, wait for the reply's first output (`commitReplacement`): one mutation, so
  * a reader never observes the rewritten question next to the old answer.
  */
 export const editUserMessageAndRestart = internalMutation({
@@ -186,39 +273,24 @@ export const editUserMessageAndRestart = internalMutation({
     if (target.role !== 'user')
       throw new ConvexError('Only a user message can be edited')
 
-    // Ordered ascending by timestamp, so everything after the target is exactly the part of
-    // the thread that answered the old text.
-    const threadMessages = await ctx.db
+    // A reply in flight would otherwise finish against a transcript it was not generated from.
+    assertNotStreaming(await ctx.db
       .query('messages')
       .withIndex('by_thread_and_timestamp', q => q.eq('threadId', target.threadId))
-      .collect()
+      .collect())
 
-    const targetIndex = threadMessages.findIndex(message => message._id === args.messageId)
-    if (targetIndex === -1)
-      throw new ConvexError('Message not found in its thread')
-
-    const later = threadMessages.slice(targetIndex + 1)
-
-    for (const message of later)
-      await ctx.db.delete(message._id)
-
-    await ctx.db.patch(args.messageId, { parts: args.parts })
-
-    const assistantMessageId = await ctx.db.insert('messages', {
+    // Not counted yet: clients refetch when the counter grows, and nothing they can see changed.
+    return await ctx.db.insert('messages', {
       threadId: target.threadId,
       role: 'assistant',
       parts: [],
       isStreaming: true,
       streamId: args.streamId,
+      awaitingOutput: { edit: { messageId: target._id, parts: args.parts } },
       provider: args.provider,
       model: args.model,
       timestamp: Date.now(),
     })
-
-    // The deleted replies are replaced by the single one being generated.
-    await singleShardCounter.add(ctx, `messages-in-thread_${target.threadId}`, 1 - later.length)
-
-    return assistantMessageId
   },
 })
 
