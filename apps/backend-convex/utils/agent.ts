@@ -125,7 +125,7 @@ export function getModelAttachmentAccept({ provider, model }: Pick<AgentObject, 
  * Only the model call itself is wrapped: errors raised *after* the provider starts
  * streaming already leave partial output behind, which the AI SDK handles gracefully.
  */
-export function withProviderErrorAsText(model: LanguageModel): LanguageModel {
+export function withProviderErrorAsText(model: LanguageModel, onFailure?: () => void): LanguageModel {
   if (typeof model === 'string')
     return model
 
@@ -143,6 +143,7 @@ export function withProviderErrorAsText(model: LanguageModel): LanguageModel {
     }
     catch (error) {
       console.error('[chat] model call failed before producing output:', error)
+      onFailure?.()
       return createErrorTextStream(error)
     }
   }

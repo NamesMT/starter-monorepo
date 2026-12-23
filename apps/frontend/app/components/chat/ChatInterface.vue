@@ -4,7 +4,7 @@ import type { AgentObject, ChatAttachment, ChatPart } from '@local/common/src/ch
 import type { Doc, Id } from 'backend-convex/convex/_generated/dataModel'
 import type Lenis from 'lenis'
 import { appendTextPart, getMessageText } from '@local/common/src/chat'
-import { applyStreamChunk, readStreamMetadata } from '@local/common/src/chatStream'
+import { applyStreamChunk, isStreamDiscarded, readStreamMetadata } from '@local/common/src/chatStream'
 import { objectPick, randomStr, sleep, uniquePromise } from '@namesmt/utils'
 import { parseJsonEventStream, uiMessageChunkSchema } from 'ai'
 import { api } from 'backend-convex/convex/_generated/api'
@@ -405,8 +405,8 @@ interface StreamToMessageArgs {
   regenerateMessageId?: string
   /** User message to rewrite; the server drops the replies that followed it. */
   editMessageId?: string
-  /** Undoes the optimistic changes when the server refuses the request, instead of showing the error as the reply. */
-  onRefused?: () => void
+  /** Undoes the optimistic changes when the server kept the old content, instead of showing the error as the reply. */
+  onDiscarded?: () => void
 }
 
 /**
@@ -446,15 +446,29 @@ async function stopStreaming() {
   await Promise.all(handles.map(handle => handle.abort()))
 }
 
-async function streamToMessage({ message, agent, userMessage, content, attachments, streamId, resumeStreamId, regenerateMessageId, editMessageId, onRefused }: StreamToMessageArgs) {
+async function streamToMessage({ message, agent, userMessage, content, attachments, streamId, resumeStreamId, regenerateMessageId, editMessageId, onDiscarded }: StreamToMessageArgs) {
   const streamKey = (streamId ?? resumeStreamId ?? regenerateMessageId ?? editMessageId)!
   /** Pending throttled render timer, cleared once the stream settles. */
   let flushTimer: ReturnType<typeof setTimeout> | undefined
 
   // Declared outside the try so the catch/finally paths can still settle the parts.
   let parts: ChatPart[] = []
-  let accepted = false
+  /** Nothing has been produced yet, so a regenerate or edit has not replaced anything either. */
+  let discarded = true
   const currentThreadId = threadIdRef.value
+
+  function putBack(reason: string) {
+    const text = reason.trim()
+    // `Stopped` is the user's own doing.
+    if (text && text !== 'Error: Stopped')
+      toast.error(text)
+
+    // After switching thread, `messages` belongs to another one; coming back refetches this one.
+    if (currentThreadId === threadIdRef.value) {
+      onDiscarded?.()
+      ++fetchKey.value
+    }
+  }
 
   try {
     streamingMessagesMap[streamKey] = true
@@ -503,8 +517,6 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
     if (!response.body) {
       throw new Error('Response body is null')
     }
-
-    accepted = true
 
     message.isStreaming = true
 
@@ -573,6 +585,7 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
         userMessage._id = userMessageId as Id<'messages'>
 
       applyStreamChunk(parts, chunk)
+      discarded = isStreamDiscarded(discarded, chunk)
 
       scheduleStreamFlush()
     }
@@ -581,6 +594,11 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
     if (flushTimer) {
       clearTimeout(flushTimer)
       flushTimer = undefined
+    }
+
+    if (discarded && onDiscarded) {
+      putBack(getMessageText(parts))
+      return
     }
 
     const target = resolveStreamingMessage(message)
@@ -595,13 +613,8 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
       flushTimer = undefined
     }
 
-    if (!accepted && onRefused) {
-      toast.error((error as Error).message)
-      // After switching thread, `messages` belongs to another one; coming back refetches this one.
-      if (currentThreadId === threadIdRef.value) {
-        onRefused()
-        ++fetchKey.value
-      }
+    if (discarded && onDiscarded) {
+      putBack((error as Error).message)
       return
     }
 
@@ -667,7 +680,7 @@ async function _regenerateMessage({ messageId }: { messageId: string }) {
     message,
     agent,
     regenerateMessageId: messageId,
-    onRefused: () => { Object.assign(message, previous) },
+    onDiscarded: () => { Object.assign(message, previous) },
   })
 }
 
@@ -722,7 +735,7 @@ async function _editMessage({ messageId, content }: { messageId: string, content
     content,
     streamId,
     editMessageId: messageId,
-    onRefused: () => {
+    onDiscarded: () => {
       message.parts = previousParts
       messages.value = previousMessages
     },

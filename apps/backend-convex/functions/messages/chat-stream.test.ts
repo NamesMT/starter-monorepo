@@ -4,6 +4,7 @@ import { Hono } from 'hono'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { chatApp } from '../../convex/http/chat'
 import { chatErrorHandler } from '../../convex/http/errors'
+import * as messageFunctions from '../../convex/messages'
 
 /**
  * Drives the real HTTP handler against an in-memory `messages` table, so what is asserted is the
@@ -17,69 +18,92 @@ function message(id: string, role: Message['role'], text: string, provider = 'op
 }
 
 let rows: Message[]
-/** Names of mutations that wrote to `messages`. */
+/** Net change to the thread's message counter. */
+let counted: number
+/** Names of mutations that changed a message. */
 let writes: string[]
 
-const functions: Record<string, (args: any) => unknown> = {
-  'threads:get': () => ({ _id: 't1', lockerKey: 'k' }),
-  'messages:getById': ({ messageId }) => structuredClone(rows.find(row => row._id === messageId)) ?? null,
-  'messages:listByThread': () => structuredClone(rows),
-  'messages:isCancelRequested': () => false,
-  'messages:internalAdd': (args) => {
-    const row = { ...args, _id: `new${rows.length}` }
-    rows.push(row)
-    return row._id
+/** The slice of `ctx.db` the message functions use, over `rows`. */
+const db = {
+  get: async (id: string) => structuredClone(rows.find(row => row._id === id)) ?? null,
+  insert: async (_table: string, row: any) => {
+    const _id = `new${rows.length}`
+    rows.push({ ...row, _id })
+    return _id
   },
-  'messages:restartStreamingMessage': ({ messageId, streamId }) => {
-    Object.assign(rows.find(row => row._id === messageId)!, { parts: [], isStreaming: true, streamId })
+  patch: async (id: string, patch: any) => {
+    const row: any = rows.find(row => row._id === id)
+    for (const [key, value] of Object.entries(patch)) {
+      if (value === undefined)
+        delete row[key]
+      else
+        row[key] = value
+    }
   },
-  'messages:editUserMessageAndRestart': ({ messageId, parts, ...rest }) => {
-    rows = rows.slice(0, rows.findIndex(row => row._id === messageId) + 1)
-    rows.at(-1)!.parts = parts
-    rows.push({ ...rest, _id: 'edited', threadId: 't1', role: 'assistant', parts: [], isStreaming: true } as unknown as Message)
-    return 'edited'
+  delete: async (id: string) => {
+    rows = rows.filter(row => row._id !== id)
   },
-  'messages:updateStreamingMessage': ({ messageId, parts }) => {
-    rows.find(row => row._id === messageId)!.parts = parts
+  query: () => {
+    let found = rows
+    const compare = (test: (a: any, b: any) => boolean) => function (this: unknown, field: string, value: unknown) {
+      found = found.filter((row: any) => row[field] !== undefined && test(row[field], value))
+      return this
+    }
+    const range = { eq: compare((a, b) => a === b), gte: compare((a, b) => a >= b) }
+    const query = {
+      withIndex: (_name: string, build: (q: any) => unknown) => {
+        build(range)
+        return query
+      },
+      filter: () => query,
+      order: () => query,
+      collect: async () => structuredClone(found),
+      first: async () => structuredClone(found[0]) ?? null,
+    }
+    return query
   },
-  'messages:finishStreaming': ({ streamId, parts }) => {
-    const row = rows.find(row => row.streamId === streamId && row.isStreaming)
-    if (row)
-      Object.assign(row, { isStreaming: false, streamId: undefined, ...(parts ? { parts } : {}) })
-  },
-  'threads:updateThreadInfo': () => {},
 }
 
-function run(reference: any, args: any) {
+let functionCtx: any
+let lastMutation: Promise<unknown> = Promise.resolve()
+
+async function run(reference: any, args: any): Promise<any> {
   let name: string
   try {
     name = getFunctionName(reference)
   }
   catch {
-    return { ok: true } // The rate limiter component.
+    // Components: the rate limiter and the sharded counter.
+    counted += args.count ?? 0
+    return { ok: true }
   }
-  const fn = functions[name]
-  return fn ? fn(args) : { ok: true }
+  if (name === 'threads:get')
+    return { _id: 't1', lockerKey: 'k' }
+  if (!name.startsWith('messages:'))
+    return undefined
+  return await (messageFunctions as any)[name.slice('messages:'.length)]._handler(functionCtx, args)
 }
 
-const ctx = {
+const ctx: any = {
   auth: { getUserIdentity: async () => null },
-  runQuery: async (reference: any, args: any) => run(reference, args),
-  runMutation: async (reference: any, args: any) => {
-    const result = run(reference, args)
-    const name = (() => {
-      try {
-        return getFunctionName(reference)
-      }
-      catch {
-        return ''
-      }
-    })()
-    if (name.startsWith('messages:'))
-      writes.push(name)
+  db: { ...db, get: async (id: string) => id === 't1' ? { _id: 't1', lockerKey: 'k' } : await db.get(id) },
+  runQuery: run,
+  // One at a time: Convex mutations are serialisable.
+  runMutation: (reference: any, args: any) => {
+    const result = lastMutation.then(async () => {
+      const before = JSON.stringify(rows)
+      const value = await run(reference, args)
+      if (JSON.stringify(rows) !== before)
+        writes.push(getFunctionName(reference))
+      return value
+    })
+    lastMutation = result.catch(() => {})
     return result
   },
 }
+
+// Inside a mutation, component calls join its transaction.
+functionCtx = { ...ctx, runMutation: run }
 
 const app = new Hono()
 app.onError(chatErrorHandler)
@@ -93,8 +117,27 @@ async function post(fields: Record<string, string>) {
   return { status: response.status, text: await response.text() }
 }
 
+/** What the provider answers. */
+let respond: () => Response | Promise<Response>
+
+/** An OpenAI Responses API stream saying `text`, or failing before it says anything. */
+function openAiStream(text: string | { error: string }) {
+  const events = typeof text === 'string'
+    ? [
+        { type: 'response.created', response: { id: 'r', created_at: 0, model: 'gpt-4o' } },
+        { type: 'response.output_item.added', output_index: 0, item: { type: 'message', id: 'm', phase: null } },
+        { type: 'response.output_text.delta', item_id: 'm', delta: text, logprobs: null },
+        { type: 'response.output_item.done', output_index: 0, item: { type: 'message', id: 'm', phase: null } },
+        { type: 'response.completed', response: { usage: { input_tokens: 1, output_tokens: 1 } } },
+      ]
+    : [{ type: 'error', sequence_number: 0, error: { type: 'server_error', code: 'x', message: text.error, param: null } }]
+  return new Response(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join(''), { headers: { 'content-type': 'text/event-stream' } })
+}
+
 /** Requests that would have left for a provider. */
 let outbound: { url: string, auth: string | null, body: any }[]
+
+const texts = () => rows.map(row => row.parts.map((part: any) => part.text ?? '').join(''))
 
 beforeEach(() => {
   rows = [
@@ -104,13 +147,15 @@ beforeEach(() => {
     message('a2', 'assistant', 'A2 precious', 'hosted', 'auto/free'),
   ]
   writes = []
+  counted = 0
+  respond = () => Response.json({ error: { message: 'captured' } }, { status: 400 })
   outbound = []
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.stubGlobal('fetch', async (input: any, init: any) => {
     const headers = new Headers(init?.headers)
     outbound.push({ url: String(input?.url ?? input), auth: headers.get('authorization') ?? headers.get('x-api-key'), body: JSON.parse(init.body) })
-    return Response.json({ error: { message: 'captured' } }, { status: 400 })
+    return respond()
   })
 })
 afterEach(() => {
@@ -168,13 +213,161 @@ describe('regenerate key ownership', () => {
 })
 
 it('edit answers the new text and none of the dropped turns', async () => {
+  respond = () => openAiStream('A2 new')
   expect((await post({ provider: 'openai', model: 'gpt-4o', apiKey: 'OPENAI-KEY', editMessageId: 'u2', content: 'Q2 edited' })).status).toBe(200)
 
   const prompt = JSON.stringify(outbound[0]!.body)
   expect(prompt).toContain('A1 precious')
   expect(prompt).toContain('Q2 edited')
   expect(prompt).not.toContain('A2 precious')
-  expect(rows.map(row => row._id)).toEqual(['u1', 'a1', 'u2', 'edited'])
+  expect(texts()).toEqual(['Q1', 'A1 precious', 'Q2 edited', 'A2 new'])
+  expect(rows.some(row => row.isStreaming)).toBe(false)
+  expect(counted).toBe(0)
+})
+
+const regenerate = { provider: 'openai', model: 'gpt-4o', apiKey: 'K', regenerateMessageId: 'a1' }
+const edit = { provider: 'openai', model: 'gpt-4o', apiKey: 'K', editMessageId: 'u1', content: 'Q1 edited' }
+
+describe('a provider that fails before any output', () => {
+  const failures: [string, () => Response][] = [
+    ['rejects the key', () => Response.json({ error: { message: 'Incorrect API key' } }, { status: 401 })],
+    ['errors in the stream', () => openAiStream({ error: 'Incorrect API key' })],
+  ]
+
+  it.each(failures.flatMap(([name, fail]) => [
+    [`regenerate, ${name}`, regenerate, fail] as const,
+    [`edit, ${name}`, edit, fail] as const,
+  ]))('changes nothing in the thread but tells the user: %s', async (_name, fields, fail) => {
+    respond = fail
+    const before = texts()
+
+    const { status, text } = await post(fields)
+
+    expect(status).toBe(200)
+    expect(text).toContain('Incorrect API key')
+    expect(texts()).toEqual(before)
+    expect(rows.some(row => row.isStreaming)).toBe(false)
+    expect(counted).toBe(0)
+  })
+
+  it('still records the error for a new turn, which replaces nothing', async () => {
+    respond = failures[0]![1]
+    await post({ provider: 'openai', model: 'gpt-4o', apiKey: 'K', content: 'Q3' })
+
+    expect(texts().at(-1)).toContain('Incorrect API key')
+  })
+})
+
+describe('while the provider has not answered yet', () => {
+  let answer: (response: Response) => void
+  beforeEach(() => {
+    respond = () => new Promise<Response>((resolve) => { answer = resolve })
+  })
+  const listed = async () => (await (messageFunctions as any).listByThread._handler(ctx, { threadId: 't1', lockerKey: 'k' })).map((row: Message) => (row.parts[0] as any)?.text)
+  const original = ['Q1', 'A1 precious', 'Q2', 'A2 precious']
+
+  it.each([['regenerate', regenerate], ['edit', edit]] as const)('%s keeps showing the old thread, then swaps it in one step', async (name, fields) => {
+    const done = post(fields)
+    await vi.waitFor(() => expect(outbound).toHaveLength(1))
+    expect(await listed()).toEqual(original)
+
+    answer(openAiStream('A1 new'))
+    await done
+
+    expect(texts()).toEqual(name === 'edit' ? ['Q1 edited', 'A1 new'] : ['Q1', 'A1 new', 'Q2', 'A2 precious'])
+    expect(counted).toBe(name === 'edit' ? -2 : 0)
+  })
+
+  it.each([['regenerate', regenerate], ['edit', edit]] as const)('%s leaves the old thread when the action dies', async (_name, fields) => {
+    const done = post(fields)
+    await vi.waitFor(() => expect(outbound).toHaveLength(1))
+
+    const now = Date.now()
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 11 * 60_000)
+    await (messageFunctions as any).resolveStuckStreamMessages._handler(ctx, {})
+    clock.mockRestore()
+
+    expect(texts()).toEqual(original)
+    expect(rows.some(row => row.isStreaming)).toBe(false)
+    answer(openAiStream('late'))
+    await done
+    expect(texts()).toEqual(original)
+  })
+
+  it.each([['regenerate', regenerate], ['edit', edit]] as const)('%s leaves the old thread when stopped', async (_name, fields) => {
+    const done = post(fields)
+    await vi.waitFor(() => expect(outbound).toHaveLength(1))
+    await (messageFunctions as any).requestStop._handler(ctx, { messageId: rows.find(row => row.isStreaming)!._id, lockerKey: 'k' })
+    answer(openAiStream('late'))
+    await done
+
+    expect(texts()).toEqual(original)
+    expect(counted).toBe(0)
+  })
+
+  it('a stopped regenerate cannot write into the next one', async () => {
+    const first = post(regenerate)
+    await vi.waitFor(() => expect(outbound).toHaveLength(1))
+    const answerFirst = answer
+    await (messageFunctions as any).requestStop._handler(ctx, { messageId: 'a1', lockerKey: 'k' })
+
+    const second = post(regenerate)
+    await vi.waitFor(() => expect(outbound).toHaveLength(2))
+    const { streamId } = rows[1]!
+    // The first action's poll must still see that it was stopped, though the row streams again.
+    expect(await (messageFunctions as any).isCancelRequested._handler(ctx, { messageId: 'a1', streamId: 'stream-first' })).toBe(true)
+    expect(await (messageFunctions as any).isCancelRequested._handler(ctx, { messageId: 'a1', streamId })).toBe(false)
+
+    answerFirst(openAiStream('late'))
+    await first
+    expect(texts()).toEqual(original)
+
+    answer(Response.json({ error: { message: 'down' } }, { status: 401 }))
+    await second
+    expect(texts()).toEqual(original)
+  })
+
+  it('a stopped reply still keeps the text produced before the stop', async () => {
+    rows = [{ ...message('a1', 'assistant', 'par'), isStreaming: true, streamId: 's1' } as Message]
+    await (messageFunctions as any).requestStop._handler(ctx, { messageId: 'a1', lockerKey: 'k' })
+    await (messageFunctions as any).updateStreamingMessage._handler(ctx, { messageId: 'a1', streamId: 's1', parts: [{ type: 'text', text: 'partial' }] })
+
+    expect(texts()).toEqual(['partial'])
+  })
+
+  it.each([['regenerate', regenerate], ['edit', edit]] as const)('after a crash, %s says when to retry', async (_name, fields) => {
+    void post(fields)
+    await vi.waitFor(() => expect(outbound).toHaveLength(1))
+
+    const { status, text } = await post(fields)
+    expect(status).toBe(400)
+    expect(text).toMatch(/still closing.*minutes/)
+    answer(openAiStream('x'))
+  })
+
+  it('an edit does not delete a message sent meanwhile', async () => {
+    const done = post(edit)
+    await vi.waitFor(() => expect(outbound).toHaveLength(1))
+    rows.push(message('u3', 'user', 'sent meanwhile'))
+    answer(openAiStream('A1 new'))
+    await done
+
+    expect(texts()).toEqual(['Q1 edited', 'A1 new', 'sent meanwhile'])
+  })
+})
+
+describe('two requests at once', () => {
+  it.each([
+    ['regenerate twice', regenerate, regenerate],
+    ['edit twice', edit, edit],
+    ['edit and regenerate', edit, regenerate],
+  ])('lets one through to the provider: %s', async (_name, first, second) => {
+    respond = () => openAiStream('new')
+    const statuses = (await Promise.all([post(first), post(second)])).map(result => result.status)
+
+    expect(statuses.sort()).toEqual([200, 400])
+    expect(outbound).toHaveLength(1)
+  })
 })
 
 describe('a start that fails after the row was opened', () => {

@@ -60,6 +60,14 @@ const aiChatTables = {
      * cooperative (the pattern Convex documents for stopping a generation across clients).
      */
     cancelRequested: v.optional(v.boolean()),
+    /**
+     * Set while a regenerate or edit has produced nothing yet. The content it will replace is only
+     * discarded by the save that clears this, so a failure, stop or crash before that loses nothing.
+     * An edit's reply also carries the change it will make, and stays hidden until then.
+     */
+    awaitingOutput: v.optional(v.object({
+      edit: v.optional(v.object({ messageId: v.id('messages'), parts: v.array(partValidator) })),
+    })),
     provider: v.string(),
     model: v.string(),
     /**

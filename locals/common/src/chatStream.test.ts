@@ -1,7 +1,7 @@
 import type { ChatPart } from './chat'
 import { describe, expect, it } from 'vitest'
 import { getMessageText } from './chat'
-import { applyStreamChunk, readStreamMetadata } from './chatStream'
+import { applyStreamChunk, isStreamDiscarded, readStreamMetadata } from './chatStream'
 
 /** Feeds a list of chunks into a fresh parts array, returning it. */
 function accumulate(...chunks: Parameters<typeof applyStreamChunk>[1][]): ChatPart[] {
@@ -146,5 +146,24 @@ describe('applyStreamChunk', () => {
     const parts = accumulate({ type: 'text-delta', delta: '' }, { type: 'reasoning-delta' })
 
     expect(parts).toEqual([])
+  })
+})
+
+describe('isStreamDiscarded', () => {
+  const outcome = (...chunks: Parameters<typeof isStreamDiscarded>[1][]) => chunks.reduce(isStreamDiscarded, true)
+  const text = { type: 'text-delta', delta: 'x' }
+
+  it('keeps the original when nothing was produced', () => {
+    expect(outcome()).toBe(true)
+    expect(outcome({ type: 'start' }, { type: 'start-step' }, { type: 'error', errorText: 'x' })).toBe(true)
+  })
+
+  it('replaces it once the model said something, even if it failed later', () => {
+    expect(outcome({ type: 'start' }, text, { type: 'finish' })).toBe(false)
+    expect(outcome({ type: 'tool-input-available' }, { type: 'error', errorText: 'x' })).toBe(false)
+  })
+
+  it('believes the server when a provider failure arrives as text', () => {
+    expect(outcome({ type: 'start' }, text, { type: 'finish', messageMetadata: { discarded: true } })).toBe(true)
   })
 })
