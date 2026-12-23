@@ -117,7 +117,8 @@ function mergeServerMessages(serverMessages: Doc<'messages'>[]) {
           URL.revokeObjectURL(attachment.url)
       }
 
-      Object.assign(existing, customMessageTransform(serverMessage))
+      // The list is keyed by `id`, so keeping it keeps the card mounted.
+      Object.assign(existing, customMessageTransform(serverMessage), { id: existing.id })
       continue
     }
 
@@ -184,6 +185,9 @@ const { ignoreUpdates: ignorePathUpdate } = watchIgnorable(
         ) {
           console.log('Attempting to resume stream for session:', message.streamId)
           nextTick(() => { uniquePromise(message.streamId!, () => resumeStreamToMessage(message.streamId!, message.id)) })
+        }
+        else if (message.stoppedStreamId) {
+          followLastSave(message._id, threadId)
         }
       }
 
@@ -454,9 +458,27 @@ async function pollToMessage({ message, resumeStreamId, threadId = threadIdRef.v
     console.log(`Poll completed: ${message.id}`)
     delete streamingMessagesMap[resumeStreamId]
     delete activeStreams[resumeStreamId]
+    if (messageFromConvex.stoppedStreamId)
+      followLastSave(message._id, threadId)
   }
 
   nextTick(() => { doScrollBottom({ maybe: true }) })
+}
+
+/** A stop closes a reply before its last save, which clears `stoppedStreamId`. */
+function followLastSave(messageId: Id<'messages'>, threadId: string) {
+  const { unsubscribe } = convex.onUpdate(
+    api.messages.get,
+    { messageId, lockerKey: getLockerKey(threadId) },
+    (stored) => {
+      const message = findMessageById(messageId)
+      if (message && !message.isStreaming && !stored.isStreaming && !stored.stoppedStreamId)
+        Object.assign(message, { parts: stored.parts, stoppedStreamId: undefined })
+    },
+    () => {},
+  )
+  // The save may never come, when its action died.
+  setTimeout(unsubscribe, 10_000)
 }
 
 interface StreamToMessageArgs {
@@ -520,6 +542,7 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
   let parts: ChatPart[] = []
   let verdict: ReturnType<typeof readStreamVerdict>
   let stopped = false
+  let isFinished = false
   const currentThreadId = threadIdRef.value
 
   /** Undoes the optimistic changes of a regenerate or edit, then lets the server's version win. */
@@ -665,6 +688,7 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
 
       applyStreamChunk(parts, chunk)
       verdict = readStreamVerdict(chunk) ?? verdict
+      isFinished ||= chunk.type === 'finish'
 
       scheduleStreamFlush()
     }
@@ -685,8 +709,8 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
     target.parts = [...parts]
     target.isStreaming = false
 
-    // A stop keeps what was saved by then, which can be less than what was streamed here.
-    if (onDiscarded && stopped)
+    // Stopped, here or in another tab: less can be stored than was streamed.
+    if (!isFinished)
       refetch()
   }
   catch (error) {
