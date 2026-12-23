@@ -5,7 +5,6 @@ import { env, isWorkerd } from 'std-env'
 import { errorHandler } from '#src/helpers/error.js'
 import { appFactory, triggerFactory } from '#src/helpers/factory.js'
 import { apiApp } from './api/$'
-import { keepAuthFresh } from './api/auth/$.middleware'
 import { setupOpenAPI } from './openAPI'
 import { providersInit } from './providers'
 import { reportPartialWorkOSConfig } from './providers/auth/workos-main'
@@ -75,8 +74,6 @@ export const app = appFactory.createApp()
       httpOnly: true,
     },
   }))
-  // Automatically keeps the auth session fresh (refresh when near-expired)
-  .use(keepAuthFresh())
 
   // Register API routes
   .route('/api', apiApp)

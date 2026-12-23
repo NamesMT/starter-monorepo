@@ -19,7 +19,7 @@ export const authRoutesApp = appFactory.createApp()
     }),
     describeRoute({
       summary: 'Read the current auth state',
-      description: `Returns the caller's auth state: the profile without its \`private\` block plus an access/refresh token pair, or \`{ userAuth: null, tokens: null }\` when there is no session. Public, no session needed: a missing, expired or revoked session token is reported as signed-out instead of an error. Reads the sealed \`backend-auth\` cookie only — never WorkOS — and rewrites that cookie when a bad token is dropped. The tokens are handed to page JavaScript, so a frontend XSS inherits the refresh token.`,
+      description: `Returns the caller's auth state: the profile without its \`private\` block plus an access/refresh token pair, or \`{ userAuth: null, tokens: null }\` when there is no session. Public, no session needed: a missing, expired or revoked session token is reported as signed-out instead of an error. Answers 503 and keeps the session when an expired token could not be refreshed because WorkOS is unreachable. Reads the sealed \`backend-auth\` cookie, asks WorkOS only when the token is due for a refresh, and rewrites the cookie when the token changes or is dropped. The tokens are handed to page JavaScript, so a frontend XSS inherits the refresh token.`,
       responses: {
         200: {
           description: 'The current session, or nulls when signed out.',

@@ -1,12 +1,14 @@
 import type { UserAuthState } from '@local/common/src/types/user'
 import type { MiddlewareHandler } from 'hono'
+import type { HonoEnv } from '#src/types.js'
+import { tokenRefreshAt } from '@local/common/src/utils/authToken'
 import { DetailedError } from '@namesmt/utils'
 import { describeRoute } from 'hono-openapi'
 import { decode, verifyWithJwks } from 'hono/jwt'
 import { env } from 'std-env'
 import { appFactory } from '#src/helpers/factory.js'
 import { BACKEND_AUTH_SCHEME, errorResponse } from '#src/helpers/openapi.js'
-import { getWorkOS, getWorkOSJwks } from '#src/providers/auth/workos-main.js'
+import { getRefreshWorkOS, getWorkOSJwks } from '#src/providers/auth/workos-main.js'
 
 /**
  * Documents the middleware itself as requiring the session cookie and able to answer 401, so every
@@ -18,63 +20,115 @@ function documentedAuth<T extends MiddlewareHandler<any, any, any>>(middleware: 
     middleware,
     describeRoute({
       security,
-      responses: { 401: errorResponse('No session, or its token is expired/revoked.') },
+      responses: {
+        401: errorResponse('No session, or its token is expired/revoked.'),
+        503: errorResponse('The session could not be checked or refreshed right now (`AUTH_REFRESH_UNAVAILABLE`, `AUTH_NOT_CONFIGURED`). It is kept; retry later.'),
+      },
     }),
   )
 }
 
-export function keepAuthFresh() {
-  return appFactory.createMiddleware(async (c, next) => {
-    const auth = c.get('backend-auth')
-    const userAuth = auth.data.userAuth
+/** WorkOS is asked again this long after a failed refresh; sooner once the session is unusable. */
+const REFRESH_PAUSE_MS = 30_000
+const EXPIRED_REFRESH_PAUSE_MS = 5_000
+/** Last failed refresh per session id. Process-local: it only spares requests a pointless wait. */
+const refreshFailedAt = new Map<string, number>()
 
-    // Most requests carry no session; resolving the provider first made every anonymous request
-    // pay for it.
-    if (!userAuth)
-      return await next()
+/**
+ * Whether a failed refresh says nothing about the session. WorkOS documents network errors, 408,
+ * 429 and 5xx as transient and everything else as terminal; 401 and a missing configuration are
+ * added because they are about this deployment's own key.
+ *
+ * @see https://workos.com/docs/authkit/session-resilience
+ */
+function isTransientRefreshError(e: any) {
+  const status = e?.status ?? e?.statusCode
+  return typeof status !== 'number' || status >= 500 || [401, 408, 429].includes(status)
+}
 
-    // A token we cannot decode is a session we cannot use. Unguarded, `decode` threw here — for
-    // every route, before any handler — so one malformed cookie 500'd the whole API.
-    const expiresAt = tokenExpiry(userAuth.private.accessToken)
-    if (expiresAt === undefined) {
-      auth.data.userAuth = undefined
-      return await next()
-    }
+/** One short attempt, plus one more when another request is refreshing the same session (429). */
+async function requestRefresh(refreshToken: string) {
+  const workos = await getRefreshWorkOS()
+  const attempt = () => workos.userManagement.authenticateWithRefreshToken({ clientId: workos.clientId!, refreshToken })
 
-    // Refresh when the token has under 20 minutes left.
-    if (expiresAt * 1000 < Date.now() + 1000 * 60 * 20) {
-      const workos = await getWorkOS()
-
-      await workos.userManagement.authenticateWithRefreshToken({
-        clientId: workos.clientId!,
-        refreshToken: userAuth.private.refreshToken,
-      })
-        .then(({ accessToken, refreshToken }) => {
-          const sessionId = tokenSessionId(accessToken)
-          if (!sessionId)
-            throw new Error('refreshed token carries no session id')
-
-          auth.data.userAuth = {
-            ...userAuth,
-            private: { accessToken, refreshToken, sessionId },
-          }
-        })
-        .catch((e) => {
-          console.error(e)
-          // Clears `userAuth` if there is trouble refreshing
-          auth.data.userAuth = undefined
-        })
-    }
-
-    await next()
+  return await attempt().catch(async (e) => {
+    if (e?.status !== 429)
+      throw e
+    await new Promise(resolve => setTimeout(resolve, 500))
+    return await attempt()
   })
 }
 
-/** The token's `exp`, or `undefined` when it cannot be decoded at all. */
-function tokenExpiry(token: string): number | undefined {
+/**
+ * Refreshes the session's token when it is due, ending the session only when WorkOS refuses it.
+ *
+ * Runs from `checkAuth`, not on every route, so public routes never wait on WorkOS.
+ */
+async function refreshSession(auth: HonoEnv['Variables']['backend-auth'], userAuth: UserAuthState) {
+  // A token we cannot decode is a session we cannot use.
+  const times = tokenTimes(userAuth.private.accessToken)
+  if (times === undefined) {
+    auth.data.userAuth = undefined
+    return
+  }
+
+  const now = Date.now()
+  if (now < tokenRefreshAt(times))
+    return
+
+  const { sessionId } = userAuth.private
+  const isExpired = () => times.exp * 1000 <= Date.now()
+  const failedAt = refreshFailedAt.get(sessionId)
+  const isPaused = failedAt !== undefined && now < failedAt + (isExpired() ? EXPIRED_REFRESH_PAUSE_MS : REFRESH_PAUSE_MS)
+
+  if (!isPaused) {
+    try {
+      const { accessToken, refreshToken } = await requestRefresh(userAuth.private.refreshToken)
+      refreshFailedAt.delete(sessionId)
+
+      const newSessionId = tokenSessionId(accessToken)
+      if (!newSessionId)
+        console.error('refreshed token carries no session id')
+
+      auth.data.userAuth = newSessionId
+        ? { ...userAuth, private: { accessToken, refreshToken, sessionId: newSessionId } }
+        : undefined
+      return
+    }
+    catch (e) {
+      console.error(e)
+
+      if (!isTransientRefreshError(e)) {
+        auth.data.userAuth = undefined
+        return
+      }
+
+      for (const [id, at] of refreshFailedAt) {
+        if (at + REFRESH_PAUSE_MS <= now)
+          refreshFailedAt.delete(id)
+      }
+      refreshFailedAt.set(sessionId, Date.now())
+    }
+  }
+
+  // Not signed out, but not provably signed in either: keep the cookie and say so.
+  // Checked again: the token may have expired while the attempt timed out.
+  if (isExpired())
+    throw refreshUnavailable()
+}
+
+function refreshUnavailable() {
+  return new DetailedError('The session could not be refreshed, try again later', {
+    statusCode: 503,
+    code: 'AUTH_REFRESH_UNAVAILABLE',
+  })
+}
+
+/** The token's `exp` and `iat`, or `undefined` when it carries no usable expiry. */
+function tokenTimes(token: string): { exp: number, iat?: number } | undefined {
   try {
-    const exp = decode(token).payload.exp
-    return typeof exp === 'number' ? exp : undefined
+    const { exp, iat } = decode(token).payload
+    return typeof exp === 'number' ? { exp, iat: typeof iat === 'number' ? iat : undefined } : undefined
   }
   catch {
     return undefined
@@ -100,7 +154,8 @@ export type checkAuthParams = {
   throwOnUnauthenticated?: boolean
 
   /**
-   * Throws when user is authenticated but the token fails to verify (including expired/revoked, etc).
+   * Throws when user is authenticated but the token fails to verify (including revoked, etc).
+   * An expired token whose refresh failed temporarily always answers 503 and keeps the session.
    *
    * @default true
    */
@@ -109,8 +164,10 @@ export type checkAuthParams = {
 export function checkAuth({ throwOnUnauthenticated = true, throwOnBadToken = true }: checkAuthParams = {}) {
   const middleware = appFactory.createMiddleware(async (c, next) => {
     const auth = c.get('backend-auth')
-    const userAuth = auth.data.userAuth
+    if (auth.data.userAuth)
+      await refreshSession(auth, auth.data.userAuth)
 
+    const userAuth = auth.data.userAuth
     if (!userAuth) {
       if (throwOnUnauthenticated)
         throw new DetailedError('user is not authenticated', { statusCode: 401 })
@@ -120,6 +177,10 @@ export function checkAuth({ throwOnUnauthenticated = true, throwOnBadToken = tru
 
     const payload = await verifyWithJwks(userAuth.private.accessToken, { ...await getWorkOSJwks(), allowedAlgorithms: ['RS256'] })
       .catch((e) => {
+        // Expired since `refreshSession` looked, e.g. while the JWKS loaded: due, not bad.
+        if (e?.name === 'JwtTokenExpired')
+          throw refreshUnavailable()
+
         // Clears `userAuth` if token is bad
         auth.data.userAuth = undefined
 
