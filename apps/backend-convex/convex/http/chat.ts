@@ -610,6 +610,21 @@ function respondWithAiStream({
     )
   }
 
+  /** The last save of a stopped reply. */
+  async function saveStopped() {
+    settled = true
+    if (replaces && !hasOutput)
+      return
+
+    const kept = await ctx.runMutation(internal.messages.updateStreamingMessage, {
+      messageId: streamingMessageId,
+      streamId,
+      parts: jsonClone(parts),
+      isStreaming: false,
+    })
+    isStored ||= kept
+  }
+
   // Convex actions get no abort signal, so a `stop` request is polled and turned into a
   // local abort. The interval is a floor: each poll is a Convex query, and a stop that
   // lands within it costs at most this long.
@@ -618,9 +633,14 @@ function respondWithAiStream({
   function startCancelWatch() {
     cancelTimer ??= setInterval(() => {
       ctx.runQuery(internal.messages.isCancelRequested, { messageId: streamingMessageId, streamId })
-        .then((requested) => {
-          if (requested)
-            cancelController.abort()
+        .then(async (requested) => {
+          if (!requested)
+            return
+
+          stopCancelWatch()
+          // First, because Convex kills the action over the abort's uncaught error.
+          await saveStopped().catch(error => console.error('[chat] could not save a stopped reply:', error))
+          cancelController.abort()
         })
         .catch(() => {})
     }, CANCEL_POLL_MS)
@@ -761,17 +781,9 @@ function respondWithAiStream({
       const finished = await ctx.runMutation(internal.messages.finishStreaming, { streamId, parts: finalParts })
       isStored ||= finished
 
-      // Already closed, by a stop: its last text is still wanted, unless nothing had been stored
-      // or a newer reply took the row, which the mutation checks.
-      if (!finished && finalParts) {
-        const kept = await ctx.runMutation(internal.messages.updateStreamingMessage, {
-          messageId: streamingMessageId,
-          streamId,
-          parts: finalParts,
-          isStreaming: false,
-        })
-        isStored ||= kept
-      }
+      // Stopped, and ended by itself before the poll noticed.
+      if (!finished)
+        await saveStopped()
       await ctx.runMutation(internal.threads.updateThreadInfo, { threadId, timestamp: Date.now() })
     },
   })
