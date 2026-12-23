@@ -488,14 +488,19 @@ describe('the end of a reply', () => {
   })
 
   it.each([['fast saves', 0], ['a slow save in flight', 700]])('keeps what was streamed up to a stop: %s', async (_name, ms) => {
+    // Convex kills the action on the abort's uncaught error, so nothing runs after it.
+    let isDead = false
     ctx.runMutation = async (reference: any, args: any) => {
       if (args.messageId && args.parts && args.isStreaming === undefined)
         await new Promise(resolve => setTimeout(resolve, ms))
-      return await runMutation(reference, args)
+      return isDead ? undefined : await runMutation(reference, args)
     }
     respond = signal => new Response(new ReadableStream({
       async start(controller) {
-        signal?.addEventListener('abort', () => controller.error(signal.reason))
+        signal?.addEventListener('abort', () => {
+          isDead = true
+          controller.error(signal.reason)
+        })
         const events = (await openAiStream('X').text()).split('\n\n').filter(Boolean)
         const send = (event: string) => controller.enqueue(new TextEncoder().encode(`${event}\n\n`))
         events.slice(0, 3).forEach(send)
@@ -510,6 +515,17 @@ describe('the end of a reply', () => {
     await done
     await new Promise(resolve => setTimeout(resolve, ms))
     expect(texts().at(-1)).toBe('XY')
+  })
+
+  it('keeps the end of a reply that finished by itself right after a stop', async () => {
+    slowSaves(700)
+    respond = () => pacedStream(['start', ' end'], 100)
+    const done = post(turn)
+    await vi.waitFor(() => expect(rows.at(-1)!.isStreaming).toBe(true))
+    await new Promise(resolve => setTimeout(resolve, 120))
+    await (messageFunctions as any).requestStop._handler(ctx, { messageId: rows.at(-1)!._id, lockerKey: 'k' })
+    await done
+    expect(texts().at(-1)).toBe('start end')
   })
 })
 
