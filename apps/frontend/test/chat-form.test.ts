@@ -1,6 +1,6 @@
 import type { PostChatStreamArgs } from '../app/utils/chat/chat'
 import { describe, expect, it } from 'vitest'
-import { buildChatStreamForm, displayActiveAgent } from '../app/utils/chat/chat'
+import { buildChatStreamForm, displayActiveAgent, isMissingApiKey, resolveAgent } from '../app/utils/chat/chat'
 
 /**
  * These run in happy-dom, which provides `FormData`. They cover the parts of a chat turn that
@@ -18,6 +18,41 @@ describe('displayActiveAgent', () => {
 
   it('shows provider and model for BYOK', () => {
     expect(displayActiveAgent({ provider: 'openai', model: 'gpt-4o' } as any)).toBe('openai/gpt-4o')
+  })
+})
+
+describe('resolveAgent', () => {
+  const settings = {
+    selectedAgent: 'anthropic/claude',
+    providers: {
+      anthropic: { enabled: true, apiKey: 'ANTHROPIC-KEY', models: { claude: { enabled: true } } },
+      openai: { enabled: true, apiKey: 'OPENAI-KEY', models: { 'gpt-4o': { enabled: true, temperature: 0.2 } } },
+      groq: { enabled: true, apiKey: ' ', models: {} },
+    },
+  }
+  const hosted = { enabled: true, default: 'auto/free', models: { 'auto/free': { enabled: true } } } as const
+
+  it('uses the key and settings of the provider being called, not the selected one', () => {
+    expect(resolveAgent({ provider: 'openai', model: 'gpt-4o' }, settings, hosted)).toEqual({
+      provider: 'openai',
+      model: 'gpt-4o',
+      apiKey: 'OPENAI-KEY',
+      modelSettings: { enabled: true, temperature: 0.2 },
+    })
+  })
+
+  it('has no key to send for the hosted provider or one the user never configured', () => {
+    expect(resolveAgent({ provider: 'hosted', model: 'auto/free' }, settings, hosted).apiKey).toBeUndefined()
+    expect(resolveAgent({ provider: 'google', model: 'gemini' }, settings, hosted).apiKey).toBeUndefined()
+  })
+
+  it('reports a missing key before the chat changes anything', () => {
+    const missing = (provider: string, model: string) => isMissingApiKey(resolveAgent({ provider, model }, settings, hosted))
+
+    expect(missing('openai', 'gpt-4o')).toBe(false)
+    expect(missing('hosted', 'auto/free')).toBe(false)
+    expect(missing('google', 'gemini')).toBe(true)
+    expect(missing('groq', 'llama')).toBe(true)
   })
 })
 

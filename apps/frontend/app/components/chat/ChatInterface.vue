@@ -1,6 +1,6 @@
 <!-- eslint-disable no-console -->
 <script setup lang="ts">
-import type { ChatAttachment, ChatPart } from '@local/common/src/chat'
+import type { AgentObject, ChatAttachment, ChatPart } from '@local/common/src/chat'
 import type { Doc, Id } from 'backend-convex/convex/_generated/dataModel'
 import type Lenis from 'lenis'
 import { appendTextPart, getMessageText } from '@local/common/src/chat'
@@ -301,10 +301,12 @@ async function handleSubmit({ input }: HandleSubmitArgs) {
       context: { from: getChatNickname() },
       attachments: optimisticAttachments,
     } as any as CustomMessage
+    const agent = chatContext.activeAgent.value
     const targetMessage = {
       id: `assistant-${Date.now()}_${randomStr(4)}`,
       role: 'assistant',
-      model: chatContext.activeAgent.value.model,
+      provider: agent.provider,
+      model: agent.model,
       parts: [],
       isStreaming: true,
       streamId,
@@ -324,6 +326,7 @@ async function handleSubmit({ input }: HandleSubmitArgs) {
       1,
       () => streamToMessage({
         message: targetMessage,
+        agent,
         userMessage,
         content: userInput,
         attachments: uploadedAttachments,
@@ -391,6 +394,7 @@ async function pollToMessage({ message, resumeStreamId, threadId = threadIdRef.v
 
 interface StreamToMessageArgs {
   message: CustomMessage
+  agent: AgentObject
   /** The optimistic user message, reconciled with its server id from stream metadata. */
   userMessage?: CustomMessage
   content?: string
@@ -401,6 +405,8 @@ interface StreamToMessageArgs {
   regenerateMessageId?: string
   /** User message to rewrite; the server drops the replies that followed it. */
   editMessageId?: string
+  /** Undoes the optimistic changes when the server refuses the request, instead of showing the error as the reply. */
+  onRefused?: () => void
 }
 
 /**
@@ -440,22 +446,23 @@ async function stopStreaming() {
   await Promise.all(handles.map(handle => handle.abort()))
 }
 
-async function streamToMessage({ message, userMessage, content, attachments, streamId, resumeStreamId, regenerateMessageId, editMessageId }: StreamToMessageArgs) {
+async function streamToMessage({ message, agent, userMessage, content, attachments, streamId, resumeStreamId, regenerateMessageId, editMessageId, onRefused }: StreamToMessageArgs) {
   const streamKey = (streamId ?? resumeStreamId ?? regenerateMessageId ?? editMessageId)!
   /** Pending throttled render timer, cleared once the stream settles. */
   let flushTimer: ReturnType<typeof setTimeout> | undefined
 
   // Declared outside the try so the catch/finally paths can still settle the parts.
   let parts: ChatPart[] = []
+  let accepted = false
+  const currentThreadId = threadIdRef.value
 
   try {
     streamingMessagesMap[streamKey] = true
 
-    const currentThreadId = threadIdRef.value
     const { response, abortController } = await postChatStream({
       threadId: currentThreadId as Id<'threads'>,
-      ...chatContext.activeAgent.value,
-      attachmentAccept: chatContext.activeAgent.value.modelSettings?.attachments,
+      ...agent,
+      attachmentAccept: agent.modelSettings?.attachments,
       personalContext: chatContext.agentsSettings.value.personalContext,
       content,
       attachments,
@@ -496,6 +503,8 @@ async function streamToMessage({ message, userMessage, content, attachments, str
     if (!response.body) {
       throw new Error('Response body is null')
     }
+
+    accepted = true
 
     message.isStreaming = true
 
@@ -586,6 +595,16 @@ async function streamToMessage({ message, userMessage, content, attachments, str
       flushTimer = undefined
     }
 
+    if (!accepted && onRefused) {
+      toast.error((error as Error).message)
+      // After switching thread, `messages` belongs to another one; coming back refetches this one.
+      if (currentThreadId === threadIdRef.value) {
+        onRefused()
+        ++fetchKey.value
+      }
+      return
+    }
+
     const target = resolveStreamingMessage(message)
     appendTextPart(parts, `\nError: ${(error as Error).message}`)
     target.parts = [...parts]
@@ -632,6 +651,13 @@ async function _regenerateMessage({ messageId }: { messageId: string }) {
   if (!message)
     return
 
+  // The server reruns the reply's own provider, whatever is selected now.
+  const agent = resolveAgent(message, chatContext.agentsSettings.value, chatContext.hostedProvider.value)
+  if (isMissingApiKey(agent))
+    return toast.error(ts('chat.toast.missingApiKey', { provider: agent.provider }))
+
+  const previous = { parts: message.parts, isStreaming: message.isStreaming }
+
   // The reply stays in the list and is cleared in place: removing it would orphan the object
   // the stream writes into (the stream resolves its target by id through `messages`), so the
   // regenerated text would never render.
@@ -639,7 +665,9 @@ async function _regenerateMessage({ messageId }: { messageId: string }) {
 
   await streamToMessage({
     message,
+    agent,
     regenerateMessageId: messageId,
+    onRefused: () => { Object.assign(message, previous) },
   })
 }
 
@@ -665,11 +693,19 @@ async function _editMessage({ messageId, content }: { messageId: string, content
   if (index === -1)
     return
 
+  const agent = chatContext.activeAgent.value
+  if (isMissingApiKey(agent))
+    return toast.error(ts('chat.toast.missingApiKey', { provider: agent.provider }))
+
+  const previousMessages = messages.value
+  const previousParts = message.parts
+
   const streamId = `stream-${Date.now()}_${randomStr(4)}`
   const targetMessage = {
     id: `assistant-${Date.now()}_${randomStr(4)}`,
     role: 'assistant',
-    model: chatContext.activeAgent.value.model,
+    provider: agent.provider,
+    model: agent.model,
     parts: [],
     isStreaming: true,
     streamId,
@@ -682,9 +718,14 @@ async function _editMessage({ messageId, content }: { messageId: string, content
 
   await streamToMessage({
     message: targetMessage,
+    agent,
     content,
     streamId,
     editMessageId: messageId,
+    onRefused: () => {
+      message.parts = previousParts
+      messages.value = previousMessages
+    },
   })
 }
 
