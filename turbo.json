@@ -6,7 +6,6 @@
     "**/.env.*"
   ],
   "globalPassThroughEnv": [
-    "NODE_TLS_REJECT_UNAUTHORIZED", // Needed to dev and build with self-signed certificates
     "AWS_*", // AWS variables
     "SST_*" // SST variables
   ],
@@ -26,12 +25,16 @@
     "test:types": {},
     "quickcheck": {},
     "check": {},
+    // `NODE_TLS_REJECT_UNAUTHORIZED` is for the local HTTPS servers (`locals/common/dev/tls.env`).
+    // Passed to dev tasks only, so `build` and `deploy` verify TLS even if the shell sets it.
     "dev": {
       "cache": false,
+      "passThroughEnv": ["NODE_TLS_REJECT_UNAUTHORIZED"],
       "persistent": true
     },
     "dev:prepare": {
-      "cache": false
+      "cache": false,
+      "passThroughEnv": ["NODE_TLS_REJECT_UNAUTHORIZED"]
     },
     "deploy": {
       "cache": false,
