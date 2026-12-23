@@ -7,15 +7,15 @@
 - Root tasks go through Turbo: `lint`, `test`, `test:types`, `quickcheck`, `check`, `build`, `deploy`.
 - `pnpm run quickcheck` = per-package `lint && test:types` (fast; no tests). `pnpm run check` adds each package's tests — the gate CI, `deploy` and `release` use. `pnpm run lint` / `pnpm run test:types` / `pnpm run test` run one piece each.
 - `pnpm run dev` = `dev:prepare` then `dev`; `pnpm run dev:noConvex` adds `--filter=!backend-convex`.
-- Env loading: root `dev`/`build`/`deploy` wrap Turbo in `dotenvx run`; `backend`/`backend-convex` scripts layer `.env.<mode>.local` → `.env.<mode>` → `.env` through `dotenvx`; each frontend's `nuxt.config.ts` loads `.env.<mode>.local` → `.env.<mode>` with `dotenv` (never the root `.env`), plus `.env.workerd.dev*` when `TARGET=workerdLocal`.
-- `pnpm run devSST` runs `sst dev` with `.env.sst` + `.env` for the frontend dev server.
+- Env loading: root `dev`/`build`/`deploy` wrap Turbo in `dotenvx run`; only the `dev*` scripts add `locals/common/dev/tls.env`, which turns off Node's TLS verification for the local certificates, and Turbo hides that variable from every other task; `backend`/`backend-convex` scripts layer `.env.<mode>.local` → `.env.<mode>` → `.env` through `dotenvx`; each frontend's `nuxt.config.ts` loads `.env.<mode>.local` → `.env.<mode>` with `dotenv` (never the root `.env`), plus `.env.workerd.dev*` when `TARGET=workerdLocal`.
+- `pnpm run devSST` runs `sst dev` with `.env.sst` + `tls.env` + `.env` for the frontend dev server.
 - `pnpm run i18n` = `pnpm dlx lingo.dev run`, using the root `i18n.json` CSV buckets.
 - `pnpm run release:check <package> [version]` validates a release target locally.
 - Backend tests: `pnpm test` (Turbo, workspace) / `pnpm -F=backend test` (runs once) / `pnpm -F=backend test:watch` (watch) / `pnpm -F=backend check` (lint + types + coverage) / `pnpm -F=backend-convex check`.
 - Backend tests hit the real app with `app.request()` and set `FRONTEND_URL` and the cookie secrets (plus `WORKOS_*` where auth is under test) before importing `#src/app.js`.
 - `@local/common`, `@local/nuxt-layer-common`, `@local/common-vue`, `apps/frontend` and the backends all have vitest (`test`/`test:watch`); the layer's `test/` dir is outside `app/`, so Nuxt never auto-imports test files as utils. `@local/common-vue` and `apps/frontend` add `happy-dom` and `@vitejs/plugin-vue` so SFCs compile.
 - Frontend unit tests can't reach Nuxt's auto-imports or `useRuntimeConfig`, so they cover plain helpers and composables; `apps/frontend` therefore keeps its request building in pure functions (e.g. `buildChatStreamForm`) rather than inside the fetch call.
-- Frontend E2E is Playwright, outside `quickcheck` because it needs a browser and a server: `pnpm -F=frontend test:e2e` reuses a running dev server or starts one, and loads the root `.env` for `NODE_TLS_REJECT_UNAUTHORIZED` (without it the dev proxy's outbound TLS call fails and every `/api` request 500s).
+- Frontend E2E is Playwright, outside `quickcheck` because it needs a browser and a server: `pnpm -F=frontend test:e2e` reuses a running dev server or starts one with `locals/common/dev/tls.env` (without it the dev proxy's outbound TLS call fails and every `/api` request 500s).
 - `apps/frontend` extras: `build:workerdLocal` (sets `TARGET=workerdLocal`) and `preview`; `deploy` runs the build itself.
 - Turbo outputs cached for `build`: `.nuxt/**`, `.output/**`, `dist/**`; `globalDependencies` are `**/.env` and `**/.env.*`.
 - After changing a dependency, restart the dev server — Vite/HMR does not pick up new deps.

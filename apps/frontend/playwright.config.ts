@@ -26,10 +26,10 @@ export default defineConfig({
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
   ],
   // Reuse a dev server that is already up; start one only when there is none. The command
-  // carries the root `.env`, because `NODE_TLS_REJECT_UNAUTHORIZED` lives there and without it
+  // carries `NODE_TLS_REJECT_UNAUTHORIZED`, like the root `dev` scripts: without it
   // the dev proxy fails its own outbound call — every `/api` request would 500.
   webServer: {
-    command: 'dotenvx run -f ../../.env -- pnpm run dev',
+    command: 'dotenvx run -f ../../locals/common/dev/tls.env -f ../../.env -- pnpm run dev',
     cwd: '.',
     url: baseURL,
     reuseExistingServer: true,
