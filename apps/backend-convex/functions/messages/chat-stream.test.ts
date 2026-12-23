@@ -56,7 +56,12 @@ const db = {
         return query
       },
       filter: () => query,
-      order: () => query,
+      order: (direction: string) => {
+        if (direction === 'desc')
+          found = [...found].reverse()
+        return query
+      },
+      take: async (count: number) => structuredClone(found.slice(0, count)),
       collect: async () => structuredClone(found),
       first: async () => structuredClone(found[0]) ?? null,
     }
@@ -264,12 +269,14 @@ describe('while the provider has not answered yet', () => {
     respond = () => new Promise<Response>((resolve) => { answer = resolve })
   })
   const listed = async () => (await (messageFunctions as any).listByThread._handler(ctx, { threadId: 't1', lockerKey: 'k' })).map((row: Message) => (row.parts[0] as any)?.text)
+  const latest = async () => await (messageFunctions as any).latestIdByThread._handler(ctx, { threadId: 't1', lockerKey: 'k' })
   const original = ['Q1', 'A1 precious', 'Q2', 'A2 precious']
 
   it.each([['regenerate', regenerate], ['edit', edit]] as const)('%s keeps showing the old thread, then swaps it in one step', async (name, fields) => {
     const done = post(fields)
     await vi.waitFor(() => expect(outbound).toHaveLength(1))
     expect(await listed()).toEqual(original)
+    expect(await latest()).toBe('a2')
 
     answer(openAiStream('A1 new'))
     await done
@@ -303,6 +310,19 @@ describe('while the provider has not answered yet', () => {
 
     expect(texts()).toEqual(original)
     expect(counted).toBe(0)
+  })
+
+  it('committing an edit changes the latest id even when the count stays the same', async () => {
+    const done = post({ ...edit, editMessageId: 'u2', content: 'Q2 edited' })
+    await vi.waitFor(() => expect(outbound).toHaveLength(1))
+    expect(await latest()).toBe('a2')
+
+    answer(openAiStream('A2 new'))
+    await done
+
+    expect(counted).toBe(0)
+    expect(await latest()).toBe(rows.at(-1)!._id)
+    expect(await latest()).not.toBe('a2')
   })
 
   it('a stopped regenerate cannot write into the next one', async () => {
