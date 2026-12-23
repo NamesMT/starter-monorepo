@@ -206,9 +206,23 @@ watchImmediate(threadIdRef, (threadId) => {
     return
 
   console.log(`Subscribing to: ${threadId}`)
+  const args = { threadId: threadId as Id<'threads'>, lockerKey: getLockerKey(threadId) }
+  const { unsubscribe: unsubscribeLatest } = convex.onUpdate(
+    api.messages.latestIdByThread,
+    args,
+    // Waits a moment, so a message sent from here has its id by then.
+    latestId => debounce(100, () => {
+      if (threadIdRef.value !== threadId || isStreaming.value || !latestId || findMessageById(latestId))
+        return
+      dropMissingNext = true
+      ++fetchKey.value
+    }, { key: 'latestMessage' }),
+    // Functions deployed before this query: the count alone still works.
+    error => console.warn('Cannot follow the latest message:', error),
+  )
   const { unsubscribe } = convex.onUpdate(
     api.messages.countByThread,
-    { threadId: threadId as Id<'threads'>, lockerKey: getLockerKey(threadId) },
+    args,
     (count) => {
       // Fewer than stored here: an edit dropped the messages that followed it.
       const isShrunk = !isStreaming.value && count < messages.value.filter(message => message._id).length
@@ -219,6 +233,7 @@ watchImmediate(threadIdRef, (threadId) => {
   )
   unsubscribeMessagesCount = () => {
     unsubscribe()
+    unsubscribeLatest()
     console.log(`Unsubscribed from: ${threadId}`)
   }
 })
@@ -808,13 +823,15 @@ async function _editMessage({ messageId, content }: { messageId: string, content
   })
 }
 
-// Last, because it submits at once and `handleSubmit` needs everything above.
+// Last, because `handleSubmit` needs everything above. The query is gone before sending: opening the
+// new thread also navigates, and would otherwise carry it along to be sent again on reload.
+const router = useRouter()
 const sendMessageRef = useRouteQuery<string | undefined>('sendMessage')
 whenever(
   sendMessageRef,
-  (v) => {
-    handleSubmit({ input: v })
-    sendMessageRef.value = undefined
+  async (input) => {
+    await router.replace({ query: { ...router.currentRoute.value.query, sendMessage: undefined } })
+    await handleSubmit({ input })
   },
   { immediate: true },
 )
