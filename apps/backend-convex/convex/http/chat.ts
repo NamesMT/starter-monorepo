@@ -324,6 +324,11 @@ chatApp
         if (target.isStreaming)
           throw new ConvexError('Message is still streaming')
 
+        // The reply keeps its own provider, so a key for any other one must not reach it. The
+        // hosted chain never uses the caller's key.
+        if (target.provider !== 'hosted' && target.provider !== provider)
+          throw new ConvexError({ status: 400, msg: `This reply can only be regenerated with "${target.provider}" and its API key` })
+
         // Everything that can fail runs before the mutation, which discards the old reply.
         const languageModel = getAgentModel({ provider: target.provider, model: target.model, apiKey })
 

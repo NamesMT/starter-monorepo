@@ -48,14 +48,7 @@ const activeAgent = computed(() => {
     [provider, model] = ['hosted', hostedProvider.value.default!]
   }
 
-  return {
-    provider,
-    model,
-    modelSettings: provider === 'hosted'
-      ? hostedProvider.value.models[model]
-      : agentsSettings.value.providers[provider]?.models[model],
-    apiKey: agentsSettings.value.providers[provider]?.apiKey,
-  }
+  return resolveAgent({ provider, model }, agentsSettings.value, hostedProvider.value)
 })
 
 provideChatContext({

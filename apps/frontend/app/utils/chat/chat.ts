@@ -29,6 +29,29 @@ export function displayActiveAgent(agent: AgentObject) {
     return `${agent.provider}/${agent.model}`
 }
 
+/**
+ * The agent for a provider/model pair, with that provider's own key.
+ *
+ * Regenerating calls the provider that wrote the reply, not the selected one, so the key has to be
+ * looked up by the pair being called.
+ */
+export function resolveAgent(
+  { provider, model }: Pick<AgentObject, 'provider' | 'model'>,
+  agentsSettings: AgentsSettings,
+  hostedProvider: HostedProvider,
+): AgentObject {
+  if (provider === 'hosted')
+    return { provider, model, modelSettings: hostedProvider.models[model] }
+
+  const settings = agentsSettings.providers[provider]
+  return { provider, model, modelSettings: settings?.models[model], apiKey: settings?.apiKey }
+}
+
+/** Whether the agent can be called at all; mirrors the server's bring-your-own-key rule. */
+export function isMissingApiKey({ provider, apiKey }: AgentObject) {
+  return provider !== 'hosted' && !apiKey?.trim()
+}
+
 export function useThreadIdRef() {
   // For [...all] routing the value is an array
   return useRouteParams<string>('all', undefined, { transform: { get: s => Array.isArray(s) ? s[0] : s } })

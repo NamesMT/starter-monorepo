@@ -138,6 +138,17 @@ describe('a request whose model cannot run', () => {
 })
 
 describe('regenerate key ownership', () => {
+  it('never sends one provider\'s key to another', async () => {
+    const before = structuredClone(rows)
+
+    const { status, text } = await post({ provider: 'anthropic', model: 'claude', apiKey: 'ANTHROPIC-KEY', regenerateMessageId: 'a1' })
+
+    expect(outbound).toEqual([])
+    expect(status).toBe(400)
+    expect(text).toContain('openai')
+    expect(rows).toEqual(before)
+  })
+
   it('calls the reply\'s provider with its own key, answering only the turns before it', async () => {
     expect((await post({ provider: 'openai', model: 'gpt-4o', apiKey: 'OPENAI-KEY', regenerateMessageId: 'a1' })).status).toBe(200)
 
