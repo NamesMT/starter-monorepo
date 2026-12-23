@@ -52,19 +52,48 @@ export function isMissingApiKey({ provider, apiKey }: AgentObject) {
   return provider !== 'hosted' && !apiKey?.trim()
 }
 
+/** The stored messages in a list. A live reply is left out: an edit's stays hidden on the server until it has output. */
+export function settledIds(local: readonly CustomMessage[]) {
+  return new Set(local.filter(message => message._id && !message.isStreaming).map(message => message._id as string))
+}
+
 /**
- * Local messages minus those the server no longer has. Messages without an `_id` were never
- * stored, such as a failed turn whose text the user may still want.
+ * Local messages minus those the server no longer has. Only messages already listed when the fetch
+ * began (`listed`) can be judged by its answer; anything newer may have been stored since.
  */
-export function withoutMissing(local: CustomMessage[], stored: readonly { _id: string }[]) {
+export function withoutMissing(local: CustomMessage[], stored: readonly { _id: string }[], listed: ReadonlySet<string>) {
   const ids = new Set(stored.map(message => message._id))
-  return local.filter(message => !message._id || ids.has(message._id))
+  return local.filter(message => !listed.has(message._id) || ids.has(message._id))
+}
+
+/**
+ * Gives a turn sent from here the ids of its stored rows when a fetch sees them before the stream
+ * reports them, so they are not listed twice. The question is stored right before its reply.
+ */
+export function adoptStoredTurn(local: CustomMessage[], stored: readonly Pick<Doc<'messages'>, '_id' | 'role' | 'streamId'>[]) {
+  for (const [index, reply] of stored.entries()) {
+    const localIndex = local.findIndex(message => !message._id && message.streamId && message.streamId === reply.streamId)
+    if (localIndex === -1)
+      continue
+
+    local[localIndex]!._id = reply._id
+    const question = local[localIndex - 1]
+    const storedQuestion = stored[index - 1]
+    if (question && !question._id && question.role === 'user' && storedQuestion?.role === 'user')
+      question._id = storedQuestion._id
+  }
 }
 
 /** The readable part of an error response from the chat endpoint. */
 export function chatErrorMessage(body: string): string {
   try {
-    return JSON.parse(body).message || body
+    const { message, error } = JSON.parse(body)
+    if (message)
+      return message
+
+    // The request validator answers with its issues serialized into `error.message`.
+    const [issue] = JSON.parse(error.message)
+    return [issue.path.join('.'), issue.message].filter(Boolean).join(': ')
   }
   catch {
     return body
