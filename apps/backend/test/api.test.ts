@@ -2,11 +2,6 @@ import process from 'node:process'
 import { localeCodes } from '@local/locales/src/index'
 import { describe, expect, it, vi } from 'vitest'
 
-// `providersInit` initializes WorkOS on the first request; placeholder values are enough
-// because constructing the client does not hit the network and nothing here uses auth.
-process.env.WORKOS_CLIENT_ID ||= 'client_test'
-process.env.WORKOS_API_KEY ||= 'sk_test'
-process.env.WORKOS_REDIRECT_URI ||= 'https://127.0.0.1:3300/api/auth/callback'
 process.env.FRONTEND_URL ||= 'https://127.0.0.1:3300'
 process.env.COOKIE_STATE_SECRET = crypto.randomUUID()
 process.env.AUTH_COOKIE_SECRET = crypto.randomUUID()

@@ -1,39 +1,43 @@
 import type { HonoJsonWebKey } from 'hono/utils/jwt/jws'
+import { DetailedError } from '@namesmt/utils'
 import { WorkOS } from '@workos-inc/node'
 import { env } from 'std-env'
-import { cacheProvider, getCachedProvider, isNonSharingPlatforms } from '..'
+import { cacheProvider, getCachedProvider } from '..'
+
+function missingWorkOSEnvs() {
+  return ['WORKOS_CLIENT_ID', 'WORKOS_API_KEY', 'WORKOS_REDIRECT_URI'].filter(key => !env[key])
+}
+
+/**
+ * Reports a half-finished setup at startup, since requests only fail once someone signs in.
+ * `WORKOS_REDIRECT_URI` alone does not count: the committed env files set it.
+ */
+export function reportPartialWorkOSConfig() {
+  const missingEnvs = missingWorkOSEnvs()
+  if (missingEnvs.length && (env.WORKOS_CLIENT_ID || env.WORKOS_API_KEY))
+    console.error(`WorkOS is only partly configured, sign-in will not work. Missing env: ${missingEnvs.join(', ')}`)
+}
 
 export function getCachedWorkOS(): Awaited<ReturnType<typeof initWorkOS>> | undefined {
   return getCachedProvider('workos-main--workos')
 }
 
+/** Initialized on first use, so only the routes that need WorkOS fail when it is not configured. */
 export async function getWorkOS() {
-  const cached = getCachedWorkOS()
-
-  if (!cached && !isNonSharingPlatforms)
-    throw new Error('Not initialized')
-
-  return cached ?? await initWorkOS()
+  return getCachedWorkOS() ?? await initWorkOS()
 }
 
-export async function initWorkOS() {
-  const cached = getCachedWorkOS()
-
-  if (!isNonSharingPlatforms && cached)
-    console.warn('Already initialized')
-
-  const requiredEnvs = {
-    clientId: env.WORKOS_CLIENT_ID!,
-    apiKey: env.WORKOS_API_KEY!,
-    redirectUri: env.WORKOS_REDIRECT_URI!,
+async function initWorkOS() {
+  const missingEnvs = missingWorkOSEnvs()
+  if (missingEnvs.length) {
+    throw new DetailedError(`Authentication is not configured, missing env: ${missingEnvs.join(', ')}`, {
+      statusCode: 503,
+      code: 'AUTH_NOT_CONFIGURED',
+    })
   }
 
-  const missingEnvs = Object.entries(requiredEnvs).flatMap(([key, value]) => value ? [] : key)
-  if (missingEnvs.length)
-    throw new Error(`Missing required env: ${missingEnvs.join(', ')}`)
-
-  const workos = new WorkOS(requiredEnvs.apiKey, {
-    clientId: requiredEnvs.clientId,
+  const workos = new WorkOS(env.WORKOS_API_KEY!, {
+    clientId: env.WORKOS_CLIENT_ID!,
   })
 
   cacheProvider('workos-main--workos', workos)

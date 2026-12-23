@@ -82,6 +82,7 @@ Failures return a JSON body matching \`#/components/schemas/Error\`:
 | \`403\` | Authenticated but not allowed (reserved; no route enforces roles yet). |
 | \`404\` | Unknown route. **Quirk:** \`/api/*\` misses are plain text \`four-o-four\`, not the JSON body. |
 | \`500\` | Unhandled failure; \`message\` can come from the underlying provider and is not always safe to display. |
+| \`503\` | Authentication is unavailable: \`AUTH_NOT_CONFIGURED\` when the WorkOS env is missing. |
 
 ## Quirks
 
