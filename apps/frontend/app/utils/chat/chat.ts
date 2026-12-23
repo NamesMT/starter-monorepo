@@ -52,6 +52,21 @@ export function isMissingApiKey({ provider, apiKey }: AgentObject) {
   return provider !== 'hosted' && !apiKey?.trim()
 }
 
+/** The readable part of an error response from the chat endpoint. */
+export function chatErrorMessage(body: string): string {
+  try {
+    return JSON.parse(body).message || body
+  }
+  catch {
+    return body
+  }
+}
+
+/** The composer text after a refused message returns to it, ahead of anything typed meanwhile. */
+export function restoreDraft(refused: string, current: string) {
+  return [refused, current].filter(Boolean).join('\n')
+}
+
 export function useThreadIdRef() {
   // For [...all] routing the value is an array
   return useRouteParams<string>('all', undefined, { transform: { get: s => Array.isArray(s) ? s[0] : s } })

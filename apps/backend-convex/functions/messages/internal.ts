@@ -9,49 +9,64 @@ import { resolveMessageParts } from '../../utils/message'
 import { partValidator } from '../../utils/validators'
 import { deleteInBatches } from '../shared/batch-delete'
 
-export const internalAdd = internalMutation({
+/**
+ * Stores a new turn: the user's message and the reply being generated for it.
+ *
+ * One mutation, so an edit can neither start between the two rows nor leave half a turn when it
+ * wins. While an edit awaits its first output the turn is refused, because its prompt would be
+ * built from the text the edit is about to replace.
+ */
+export const internalAddTurn = internalMutation({
   args: {
     threadId: v.id('threads'),
-    role: v.union(v.literal('user'), v.literal('assistant')),
     parts: v.array(partValidator),
     context: v.optional(v.object({
       from: v.optional(v.string()),
       uid: v.optional(v.string()),
     })),
-    isStreaming: v.optional(v.boolean()),
-    streamId: v.optional(v.string()),
-    provider: v.string(),
-    model: v.string(),
-    lockerKey: v.optional(v.string()),
     attachments: v.optional(v.array(v.object({
       storageId: v.id('_storage'),
       name: v.string(),
       type: v.string(),
       size: v.number(),
     }))),
+    streamId: v.string(),
+    provider: v.string(),
+    model: v.string(),
   },
-  handler: async (ctx, args) => {
+  handler: async (ctx, { streamId, ...args }) => {
     // Claimed here, not by the caller: a mutation is serialisable, so this read and the insert
     // below cannot interleave with another claim.
-    if (args.streamId) {
-      const claimed = await ctx.db
-        .query('messages')
-        .withIndex('by_stream_id', q => q.eq('streamId', args.streamId))
-        .first()
+    const claimed = await ctx.db
+      .query('messages')
+      .withIndex('by_stream_id', q => q.eq('streamId', streamId))
+      .first()
 
-      if (claimed)
-        throw new ConvexError('streamId is already in use')
-    }
+    if (claimed)
+      throw new ConvexError('streamId is already in use')
 
-    await singleShardCounter.inc(ctx, `messages-in-thread_${args.threadId}`)
+    const threadMessages = await ctx.db
+      .query('messages')
+      .withIndex('by_thread_and_timestamp', q => q.eq('threadId', args.threadId))
+      .collect()
+    assertNotStreaming(threadMessages.filter(message => message.awaitingOutput?.edit))
+
+    await singleShardCounter.add(ctx, `messages-in-thread_${args.threadId}`, 2)
 
     const now = Date.now()
-
-    return await ctx.db.insert('messages', {
-      ...objectPick(args, ['threadId', 'role', 'parts', 'context', 'isStreaming', 'streamId', 'provider', 'model', 'attachments']),
-      timestamp: now,
-      ...(args.isStreaming ? { lastActivityAt: now } : {}),
+    const userMessageId = await ctx.db.insert('messages', { ...args, role: 'user', timestamp: now })
+    const replyId = await ctx.db.insert('messages', {
+      ...objectPick(args, ['threadId', 'provider', 'model']),
+      role: 'assistant',
+      parts: [],
+      isStreaming: true,
+      streamId,
+      // Later than the question, so branching from that one does not include this.
+      timestamp: now + 1,
+      lastActivityAt: now,
     })
+
+    return { userMessageId, replyId }
   },
 })
 
@@ -97,6 +112,7 @@ async function abandonReplacement(ctx: MutationCtx, reply: Doc<'messages'>) {
   })
 }
 
+/** Saves the reply so far. Returns whether it was stored, which a stop can prevent. */
 export const updateStreamingMessage = internalMutation({
   args: {
     messageId: v.id('messages'),
@@ -110,17 +126,17 @@ export const updateStreamingMessage = internalMutation({
     const message = await ctx.db.get(args.messageId)
     // Deleted while streaming, or an edit stopped before its first output.
     if (!message)
-      return
+      return false
 
     // A stop clears `streamId`, and the text produced up to it is still wanted.
     const isStopped = message.streamId === undefined && message.cancelRequested
     if (message.streamId !== args.streamId && !isStopped)
-      return
+      return false
 
     if (message.awaitingOutput) {
       // Stopped or given up before its first output: the old content stays.
       if (!message.isStreaming)
-        return
+        return false
       await commitReplacement(ctx, message)
     }
 
@@ -129,9 +145,12 @@ export const updateStreamingMessage = internalMutation({
       isStreaming: args.isStreaming,
       lastActivityAt: livenessFor(args.isStreaming),
     }))
+
+    return true
   },
 })
 
+/** Closes the stream. Returns whether the row holds its reply, as opposed to being stopped or abandoned. */
 export const finishStreaming = internalMutation({
   args: {
     streamId: v.string(),
@@ -147,11 +166,13 @@ export const finishStreaming = internalMutation({
       .first()
 
     if (!message)
-      return
+      return false
 
     if (message.awaitingOutput) {
-      if (!args.parts)
-        return await abandonReplacement(ctx, message)
+      if (!args.parts) {
+        await abandonReplacement(ctx, message)
+        return false
+      }
       await commitReplacement(ctx, message)
     }
 
@@ -161,6 +182,8 @@ export const finishStreaming = internalMutation({
       cancelRequested: undefined,
       ...(args.parts ? { parts: args.parts } : {}),
     })
+
+    return true
   },
 })
 

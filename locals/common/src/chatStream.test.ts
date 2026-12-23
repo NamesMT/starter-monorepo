@@ -166,4 +166,11 @@ describe('isStreamDiscarded', () => {
   it('believes the server when a provider failure arrives as text', () => {
     expect(outcome({ type: 'start' }, text, { type: 'finish', messageMetadata: { discarded: true } })).toBe(true)
   })
+
+  it('believes the server when it says output was never saved, or that it was', () => {
+    const verdict = (discarded: boolean) => ({ type: 'message-metadata', messageMetadata: { discarded } })
+
+    expect(outcome(text, { type: 'abort' }, verdict(true))).toBe(true)
+    expect(outcome({ type: 'start' }, verdict(false))).toBe(false)
+  })
 })

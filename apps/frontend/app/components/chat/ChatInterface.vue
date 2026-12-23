@@ -283,7 +283,8 @@ async function handleSubmit({ input }: HandleSubmitArgs) {
     // Hand the staged items to the optimistic message. `takeAll` deliberately keeps the
     // local preview object URLs alive (they are revoked later, once the server-provided
     // URLs replace them) instead of revoking them here.
-    const optimisticAttachments = attachments.takeAll().map(item => ({
+    const takenAttachments = attachments.takeAll()
+    const optimisticAttachments = takenAttachments.map(item => ({
       storageId: item.storageId!,
       name: item.name,
       type: item.type,
@@ -331,6 +332,11 @@ async function handleSubmit({ input }: HandleSubmitArgs) {
         content: userInput,
         attachments: uploadedAttachments,
         streamId,
+        onRefused: () => {
+          messages.value = messages.value.filter(m => m.id !== userMessage.id && m.id !== targetMessage.id)
+          chatInput.value = restoreDraft(userInput, chatInput.value)
+          attachments.restore(takenAttachments)
+        },
       }),
       { key: `messageStream-${streamId}` },
     )
@@ -407,6 +413,8 @@ interface StreamToMessageArgs {
   editMessageId?: string
   /** Undoes the optimistic changes when the server kept the old content, instead of showing the error as the reply. */
   onDiscarded?: () => void
+  /** Takes back a new turn the server refused (4xx), which stored nothing. */
+  onRefused?: () => void
 }
 
 /**
@@ -446,7 +454,7 @@ async function stopStreaming() {
   await Promise.all(handles.map(handle => handle.abort()))
 }
 
-async function streamToMessage({ message, agent, userMessage, content, attachments, streamId, resumeStreamId, regenerateMessageId, editMessageId, onDiscarded }: StreamToMessageArgs) {
+async function streamToMessage({ message, agent, userMessage, content, attachments, streamId, resumeStreamId, regenerateMessageId, editMessageId, onDiscarded, onRefused }: StreamToMessageArgs) {
   const streamKey = (streamId ?? resumeStreamId ?? regenerateMessageId ?? editMessageId)!
   /** Pending throttled render timer, cleared once the stream settles. */
   let flushTimer: ReturnType<typeof setTimeout> | undefined
@@ -455,6 +463,7 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
   let parts: ChatPart[] = []
   /** Nothing has been produced yet, so a regenerate or edit has not replaced anything either. */
   let discarded = true
+  let stopped = false
   const currentThreadId = threadIdRef.value
 
   function putBack(reason: string) {
@@ -511,6 +520,13 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
 
     if (!response.ok) {
       const errorText = await response.text()
+
+      if (onRefused && response.status < 500) {
+        toast.error(chatErrorMessage(errorText))
+        onRefused()
+        return
+      }
+
       throw new Error(`API Error: ${response.status} ${response.statusText} - ${errorText}`)
     }
 
@@ -586,6 +602,7 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
 
       applyStreamChunk(parts, chunk)
       discarded = isStreamDiscarded(discarded, chunk)
+      stopped ||= chunk.type === 'abort'
 
       scheduleStreamFlush()
     }
@@ -604,6 +621,10 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
     const target = resolveStreamingMessage(message)
     target.parts = [...parts]
     target.isStreaming = false
+
+    // A stop keeps what was saved by then, which can be less than what was streamed here.
+    if (onDiscarded && stopped)
+      ++fetchKey.value
   }
   catch (error) {
     console.error('Failed to send message:', error)

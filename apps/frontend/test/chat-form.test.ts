@@ -1,6 +1,6 @@
 import type { PostChatStreamArgs } from '../app/utils/chat/chat'
 import { describe, expect, it } from 'vitest'
-import { buildChatStreamForm, displayActiveAgent, isMissingApiKey, resolveAgent } from '../app/utils/chat/chat'
+import { buildChatStreamForm, chatErrorMessage, displayActiveAgent, isMissingApiKey, resolveAgent, restoreDraft } from '../app/utils/chat/chat'
 
 /**
  * These run in happy-dom, which provides `FormData`. They cover the parts of a chat turn that
@@ -53,6 +53,21 @@ describe('resolveAgent', () => {
     expect(missing('hosted', 'auto/free')).toBe(false)
     expect(missing('google', 'gemini')).toBe(true)
     expect(missing('groq', 'llama')).toBe(true)
+  })
+})
+
+describe('chatErrorMessage', () => {
+  it('reads the server\'s message, or shows an unexpected body as is', () => {
+    expect(chatErrorMessage('{"message":"try again"}')).toBe('try again')
+    expect(chatErrorMessage('<html>')).toBe('<html>')
+  })
+})
+
+describe('restoreDraft', () => {
+  it('puts a refused message back without losing what was typed since', () => {
+    expect(restoreDraft('refused', '')).toBe('refused')
+    expect(restoreDraft('refused', 'typed since')).toBe('refused\ntyped since')
+    expect(restoreDraft('', 'typed since')).toBe('typed since')
   })
 })
 

@@ -1,5 +1,5 @@
 import type { ChatAttachment, ChatPart, ChatStreamMetadata, PersonalContext } from '@local/common/src/chat'
-import type { LanguageModel, ModelMessage, UserContent } from 'ai'
+import type { LanguageModel, ModelMessage, UIMessageChunk, UserContent } from 'ai'
 import type { HonoWithConvex } from 'convex-helpers/server/hono'
 import type { Id } from '../_generated/dataModel'
 import type { ActionCtx } from '../_generated/server'
@@ -135,6 +135,38 @@ async function resolveAttachments(
   }
 
   return resolved
+}
+
+/** The prompt for a new turn: the thread up to the just stored user message, with its files. */
+async function buildTurnContext(
+  ctx: ActionCtx,
+  { threadId, lockerKey, replyId, attachments }: { threadId: Id<'threads'>, lockerKey?: string, replyId: Id<'messages'>, attachments: ResolvedAttachment[] },
+) {
+  const messages = await ctx.runQuery(api.messages.listByThread, { threadId, lockerKey })
+
+  // Capped to a recent window so a long thread cannot grow the prompt (and its cost) without
+  // bound. One stored message can expand into several prompt messages (an assistant turn plus its
+  // tool results).
+  const messagesContext = await buildModelMessages(windowChatHistory(historyBeforeMessage(messages, replyId)))
+
+  const lastMessage = messagesContext.at(-1)
+  if (attachments.length > 0 && lastMessage?.role === 'user') {
+    const text = typeof lastMessage.content === 'string'
+      ? lastMessage.content
+      : (lastMessage.content.find(part => part.type === 'text') as { text?: string } | undefined)?.text ?? ''
+
+    const userContent: UserContent = [{ type: 'text', text }]
+    for (const attachment of attachments) {
+      userContent.push({
+        type: 'file',
+        data: attachment.data,
+        mediaType: attachment.meta.type,
+      })
+    }
+    lastMessage.content = userContent
+  }
+
+  return messagesContext
 }
 
 export const chatApp: HonoWithConvex<ActionCtx> = new Hono()
@@ -304,7 +336,6 @@ chatApp
       const thread = await c.env.runQuery(api.threads.get, { threadId, lockerKey })
 
       let streamingMessageId: Id<'messages'>
-      let userMessageId: Id<'messages'> | undefined
 
       // Disable SSE resume, if you want SSE resume, implement a pub-sub.
       if (resumeStreamId)
@@ -414,7 +445,7 @@ chatApp
         if (thread.frozen)
           throw new ConvexError(`Can't send new messages to frozen thread`)
 
-        // A client-supplied `streamId` is claimed atomically inside `internalAdd`, where the
+        // A client-supplied `streamId` is claimed atomically inside `internalAddTurn`, where the
         // check and the insert share one serialisable mutation. Checking here instead would
         // let two concurrent requests both pass.
         streamId = streamId ?? `stream-${Date.now()}_${randomStr(4)}`
@@ -428,59 +459,24 @@ chatApp
         const languageModel = getAgentModel({ provider, model, apiKey })
         const resolvedAttachments = await resolveAttachments(c.env, attachmentReferences, accept)
 
-        // Add user message to thread
-        userMessageId = await c.env.runMutation(internal.messages.internalAdd, {
+        const turn = await c.env.runMutation(internal.messages.internalAddTurn, {
           threadId,
-          role: 'user',
           parts: [{ type: 'text', text: content ?? '' }],
           context: { ...context, uid: userIdentity?.subject ?? 'N/A' },
           provider,
           model,
-          lockerKey,
           attachments: resolvedAttachments.map(attachment => attachment.meta),
-        })
-
-        // Get conversation history
-        const messages = await c.env.runQuery(api.messages.listByThread, { threadId, lockerKey })
-
-        // Prepare messages for AI API, capped to a recent window so a long thread cannot
-        // grow the prompt (and its cost) without bound. One stored message can expand into
-        // several prompt messages (an assistant turn plus its tool results).
-        const messagesContext = await buildModelMessages(windowChatHistory(messages))
-
-        // Attach the files to the last (just persisted) user message.
-        if (resolvedAttachments.length > 0) {
-          const lastMessage = messagesContext.at(-1)
-
-          if (lastMessage?.role === 'user') {
-            const text = typeof lastMessage.content === 'string'
-              ? lastMessage.content
-              : (lastMessage.content.find(part => part.type === 'text') as { text?: string } | undefined)?.text ?? ''
-
-            const userContent: UserContent = [{ type: 'text', text }]
-
-            for (const attachment of resolvedAttachments) {
-              userContent.push({
-                type: 'file',
-                data: attachment.data,
-                mediaType: attachment.meta.type,
-              })
-            }
-            lastMessage.content = userContent
-          }
-        }
-
-        // Opened last, so nothing above can fail and leave it streaming.
-        streamingMessageId = await c.env.runMutation(internal.messages.internalAdd, {
-          threadId,
-          role: 'assistant',
-          parts: [],
-          isStreaming: true,
           streamId,
-          provider,
-          model,
-          lockerKey,
         })
+
+        let messagesContext: ModelMessage[]
+        try {
+          messagesContext = await buildTurnContext(c.env, { threadId, lockerKey, replyId: turn.replyId, attachments: resolvedAttachments })
+        }
+        catch (error) {
+          await closeFailedStart(c.env, streamId)
+          throw error
+        }
 
         return startReply({
           ctx: c.env,
@@ -493,8 +489,8 @@ chatApp
           personalContext,
           messagesContext,
           streamId,
-          streamingMessageId,
-          userMessageId,
+          streamingMessageId: turn.replyId,
+          userMessageId: turn.userMessageId,
         })
       }
       else {
@@ -537,12 +533,16 @@ async function startReply(args: RespondWithAiStreamArgs) {
     return respondWithAiStream(args)
   }
   catch (error) {
-    await args.ctx.runMutation(internal.messages.finishStreaming, {
-      streamId: args.streamId,
-      parts: args.replaces ? undefined : [{ type: 'text', text: 'Error encountered, the reply could not be started' }],
-    })
+    await closeFailedStart(args.ctx, args.streamId, args.replaces)
     throw error
   }
+}
+
+async function closeFailedStart(ctx: ActionCtx, streamId: string, replaces = false) {
+  await ctx.runMutation(internal.messages.finishStreaming, {
+    streamId,
+    parts: replaces ? undefined : [{ type: 'text', text: 'Error encountered, the reply could not be started' }],
+  })
 }
 
 /**
@@ -578,6 +578,8 @@ function respondWithAiStream({
   /** The model said something, as opposed to a provider failure reported as text. */
   let hasOutput = false
   let providerFailed = false
+  /** Output reached the database, so what this reply replaces is gone. */
+  let isStored = false
   function saveOutput() {
     hasOutput ||= !providerFailed
     doSave()
@@ -597,6 +599,8 @@ function respondWithAiStream({
           // Deep-copied so a later mutation of `parts` cannot race the in-flight save.
           parts: jsonClone(parts),
           lockerKey,
+        }).then((stored) => {
+          isStored ||= stored
         }).finally(() => {
           pendingSave = false
         })
@@ -744,7 +748,6 @@ function respondWithAiStream({
         userMessageId,
         streamId,
         resuming: false,
-        ...(part.type === 'finish' && replaces && !hasOutput ? { discarded: true } : {}),
       } satisfies ChatStreamMetadata
       : undefined,
     onError: (error) => {
@@ -769,19 +772,30 @@ function respondWithAiStream({
       settled = true
       await waitForSave()
       // A replacement does send them: without any it is abandoned, so a lost save must not look empty.
-      await ctx.runMutation(internal.messages.finishStreaming, {
+      const finished = await ctx.runMutation(internal.messages.finishStreaming, {
         streamId,
         parts: replaces && hasOutput ? jsonClone(parts) : undefined,
       })
+      isStored ||= finished
       await ctx.runMutation(internal.threads.updateThreadInfo, { threadId, timestamp: Date.now() })
     },
   })
+
+  // Reported once everything is saved, in a chunk of its own: a stop can win against output already
+  // streamed, and an aborted stream carries no `finish`.
+  const reportedStream = replaces
+    ? uiStream.pipeThrough(new TransformStream<UIMessageChunk, UIMessageChunk>({
+        flush: (controller) => {
+          controller.enqueue({ type: 'message-metadata', messageMetadata: { discarded: !isStored } satisfies Partial<ChatStreamMetadata> })
+        },
+      }))
+    : uiStream
 
   // Last, so a throw above cannot leave the poll running.
   startCancelWatch()
 
   return createUIMessageStreamResponse({
-    stream: uiStream,
+    stream: reportedStream,
     headers: {
       'Cache-Control': 'no-cache',
       'Connection': 'keep-alive',
