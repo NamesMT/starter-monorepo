@@ -1,6 +1,6 @@
 import type { PostChatStreamArgs } from '../app/utils/chat/chat'
 import { describe, expect, it } from 'vitest'
-import { buildChatStreamForm, chatErrorMessage, displayActiveAgent, isMissingApiKey, resolveAgent, restoreDraft, withoutMissing } from '../app/utils/chat/chat'
+import { adoptStoredTurn, buildChatStreamForm, chatErrorMessage, displayActiveAgent, isMissingApiKey, resolveAgent, restoreDraft, settledIds, withoutMissing } from '../app/utils/chat/chat'
 
 /**
  * These run in happy-dom, which provides `FormData`. They cover the parts of a chat turn that
@@ -57,10 +57,38 @@ describe('resolveAgent', () => {
 })
 
 describe('withoutMissing', () => {
-  it('drops what storage no longer has and keeps what was never stored', () => {
-    const local = [{ _id: 'u1' }, { _id: 'gone' }, { id: 'local-only' }] as any[]
+  const local = [
+    { _id: 'u1' },
+    { _id: 'gone' },
+    { id: 'local-only' },
+    { _id: 'sent-since' },
+  ] as any[]
+  const stored = [{ _id: 'u1' }, { _id: 'e1' }] as any[]
 
-    expect(withoutMissing(local, [{ _id: 'u1' }, { _id: 'e1' }] as any[])).toEqual([{ _id: 'u1' }, { id: 'local-only' }])
+  it('drops what was listed when the fetch began and storage no longer has', () => {
+    expect(withoutMissing(local, stored, new Set(['u1', 'gone']))).toEqual([{ _id: 'u1' }, { id: 'local-only' }, { _id: 'sent-since' }])
+  })
+})
+
+describe('settledIds', () => {
+  it('leaves out live replies, which the server may hide, and what was never stored', () => {
+    expect(settledIds([{ _id: 'u1' }, { _id: 'e1', isStreaming: true }, { id: 'local-only' }] as any[])).toEqual(new Set(['u1']))
+  })
+})
+
+describe('adoptStoredTurn', () => {
+  const stored = [{ _id: 'u1', role: 'user' }, { _id: 'u3', role: 'user' }, { _id: 'a3', role: 'assistant', streamId: 's3' }] as any[]
+
+  it('binds a turn sent from here to its stored rows before the stream names them', () => {
+    const local = [{ _id: 'u1', role: 'user' }, { id: 'x', role: 'user' }, { id: 'y', role: 'assistant', streamId: 's3' }] as any[]
+    adoptStoredTurn(local, stored)
+    expect(local.map(message => message._id)).toEqual(['u1', 'u3', 'a3'])
+  })
+
+  it('leaves other local messages alone', () => {
+    const local = [{ id: 'x', role: 'user' }, { id: 'y', role: 'assistant', streamId: 'other' }] as any[]
+    adoptStoredTurn(local, stored)
+    expect(local.map(message => message._id)).toEqual([undefined, undefined])
   })
 })
 
@@ -68,6 +96,13 @@ describe('chatErrorMessage', () => {
   it('reads the server\'s message, or shows an unexpected body as is', () => {
     expect(chatErrorMessage('{"message":"try again"}')).toBe('try again')
     expect(chatErrorMessage('<html>')).toBe('<html>')
+  })
+
+  it('names the field of a validation refusal', () => {
+    const issues = [{ code: 'too_big', path: ['content'], message: 'Too big: expected string to have <=32000 characters' }]
+
+    expect(chatErrorMessage(JSON.stringify({ success: false, error: { name: 'ZodError', message: JSON.stringify(issues) } })))
+      .toBe('content: Too big: expected string to have <=32000 characters')
   })
 })
 

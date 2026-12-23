@@ -58,16 +58,6 @@ const fetchKey = ref(0)
 /** Makes the next fetch also remove messages the server no longer has. */
 let dropMissingNext = false
 
-const sendMessageRef = useRouteQuery<string | undefined>('sendMessage')
-whenever(
-  sendMessageRef,
-  (v) => {
-    handleSubmit({ input: v })
-    sendMessageRef.value = undefined
-  },
-  { immediate: true },
-)
-
 const cachedThreadsMessages: {
   [threadId: string]: Array<CustomMessage>
 } = {}
@@ -75,6 +65,11 @@ const messages = ref<Array<CustomMessage>>([])
 const streamingMessagesMap = reactive<Record<string, true>>({ })
 /** True while the thread's assistant reply is still streaming. */
 const isStreaming = computed(() => Object.keys(streamingMessagesMap).length > 0)
+
+/**
+ * Stop handle per live stream, so the composer's stop button can reach the one it belongs to.
+ */
+const activeStreams = reactive<Record<string, { message: CustomMessage, abort: () => Promise<void> }>>({})
 
 /**
  * Finds a message by either identifier.
@@ -141,8 +136,7 @@ const { ignoreUpdates: ignorePathUpdate } = watchIgnorable(
 
     messages.value = cachedThreadsMessages[threadId as string] ?? []
 
-    // Not under a live stream, whose optimistic messages may be newer than the answer.
-    const dropMissing = dropMissingNext && !isStreaming.value
+    const droppable = dropMissingNext ? settledIds(messages.value) : new Set<string>()
     dropMissingNext = false
 
     nextTick(() => { doScrollBottom({ smooth: false, maybe: true }) })
@@ -153,8 +147,8 @@ const { ignoreUpdates: ignorePathUpdate } = watchIgnorable(
         .then((messagesFromConvex) => {
           if (threadIdRef.value === threadId) {
             if (threadId === oldThreadId) {
-              if (dropMissing)
-                messages.value = withoutMissing(messages.value, messagesFromConvex)
+              messages.value = withoutMissing(messages.value, messagesFromConvex, droppable)
+              adoptStoredTurn(messages.value, messagesFromConvex)
               mergeServerMessages(messagesFromConvex)
             }
             else {
@@ -233,24 +227,21 @@ onScopeDispose(() => {
   unsubscribeMessagesCount = undefined
 })
 
-/** Refused turns whose thread was no longer open, put back into the composer when it is. */
+/** Refused turns waiting to go back into the composer, by thread. */
 const refusedDrafts: { [threadId: string]: { text: string, files: ChatAttachmentItem[] }[] } = {}
 
-function returnToComposer(threadId: string, draft: { text: string, files: ChatAttachmentItem[] }) {
-  if (threadIdRef.value !== threadId) {
-    (refusedDrafts[threadId] ??= []).push(draft)
+/** Not while its thread is closed, nor during a submit, which would send or clear them. */
+function returnRefusedDrafts() {
+  if (isSubmitting.value)
     return
-  }
 
-  chatInput.value = restoreDraft(draft.text, chatInput.value)
-  attachments.restore(draft.files)
+  for (const draft of refusedDrafts[threadIdRef.value] ?? []) {
+    chatInput.value = restoreDraft(draft.text, chatInput.value)
+    attachments.restore(draft.files)
+  }
+  delete refusedDrafts[threadIdRef.value]
 }
-watch(threadIdRef, (threadId) => {
-  const drafts = refusedDrafts[threadId] ?? []
-  delete refusedDrafts[threadId]
-  for (const draft of drafts)
-    returnToComposer(threadId, draft)
-})
+watch([threadIdRef, isSubmitting], returnRefusedDrafts)
 
 interface HandleSubmitArgs {
   input: string
@@ -374,9 +365,12 @@ async function handleSubmit({ input }: HandleSubmitArgs) {
         attachments: uploadedAttachments,
         streamId,
         onRefused: () => {
-          // Another thread's messages do not contain these; coming back refetches this one.
-          messages.value = messages.value.filter(m => m.id !== userMessage.id && m.id !== targetMessage.id)
-          returnToComposer(currentThreadId, { text: userInput, files: takenAttachments })
+          const withoutTurn = (list: CustomMessage[]) => list.filter(m => m.id !== userMessage.id && m.id !== targetMessage.id)
+          messages.value = withoutTurn(messages.value)
+          cachedThreadsMessages[currentThreadId] = withoutTurn(cachedThreadsMessages[currentThreadId] ?? []);
+
+          (refusedDrafts[currentThreadId] ??= []).push({ text: userInput, files: takenAttachments })
+          returnRefusedDrafts()
         },
       }),
       { key: `messageStream-${streamId}` },
@@ -412,10 +406,12 @@ async function pollToMessage({ message, resumeStreamId, threadId = threadIdRef.v
   if (threadId && threadId !== threadIdRef.value) {
     console.warn('User changed thread, poll stopped.')
     delete streamingMessagesMap[resumeStreamId]
+    delete activeStreams[resumeStreamId]
     return
   }
 
   streamingMessagesMap[resumeStreamId] = true
+  activeStreams[resumeStreamId] = { message, abort: () => requestStop(message._id, threadId).catch(error => console.warn('Stop request failed:', error)) }
   console.log(`Polling: ${message.id}`)
 
   const messageFromConvex = await convex.query(api.messages.get, {
@@ -435,6 +431,7 @@ async function pollToMessage({ message, resumeStreamId, threadId = threadIdRef.v
   else {
     console.log(`Poll completed: ${message.id}`)
     delete streamingMessagesMap[resumeStreamId]
+    delete activeStreams[resumeStreamId]
   }
 
   nextTick(() => { doScrollBottom({ maybe: true }) })
@@ -480,10 +477,9 @@ function resolveStreamingMessage(message: CustomMessage) {
   return message
 }
 
-/**
- * Stop handle per live stream, so the composer's stop button can reach the one it belongs to.
- */
-const activeStreams = reactive<Record<string, { message: CustomMessage, abort: () => Promise<void> }>>({})
+async function requestStop(messageId: Id<'messages'>, threadId: string) {
+  await convex.mutation(api.messages.requestStop, { messageId, lockerKey: getLockerKey(threadId) })
+}
 
 async function stopStreaming() {
   const handles = Object.values(activeStreams)
@@ -516,7 +512,7 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
     }
   }
 
-  /** After this stream has settled, as a live one holds back the removal of missing messages. */
+  /** After this stream has settled: the merge skips a live one. */
   function refetch() {
     nextTick(() => {
       if (currentThreadId !== threadIdRef.value)
@@ -551,10 +547,7 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
         // response stream is left open so the partial text still arrives and is saved.
         const target = resolveStreamingMessage(message)
         if (target._id) {
-          await convex.mutation(api.messages.requestStop, {
-            messageId: target._id as Id<'messages'>,
-            lockerKey: getLockerKey(currentThreadId),
-          }).catch((error) => {
+          await requestStop(target._id, currentThreadId).catch((error) => {
             console.warn('Stop request failed:', error)
             // Fall back to dropping the connection so the UI is not stuck streaming.
             abortController.abort()
@@ -814,6 +807,17 @@ async function _editMessage({ messageId, content }: { messageId: string, content
     },
   })
 }
+
+// Last, because it submits at once and `handleSubmit` needs everything above.
+const sendMessageRef = useRouteQuery<string | undefined>('sendMessage')
+whenever(
+  sendMessageRef,
+  (v) => {
+    handleSubmit({ input: v })
+    sendMessageRef.value = undefined
+  },
+  { immediate: true },
+)
 
 function doScrollBottom({ smooth = true, maybe = false, tries = 0, lastScrollTop = 0 } = {}) {
   if (!lenisRef.value)
