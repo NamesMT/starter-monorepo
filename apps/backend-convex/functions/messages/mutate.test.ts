@@ -9,10 +9,11 @@ import { stopPatch } from './mutate'
  */
 describe('stopPatch', () => {
   it('finalizes a streaming reply so the client stops polling it', () => {
-    expect(stopPatch({ isStreaming: true })).toEqual({
+    expect(stopPatch({ isStreaming: true, streamId: 's1' })).toEqual({
       cancelRequested: true,
       isStreaming: false,
       streamId: undefined,
+      stoppedStreamId: 's1',
     })
   })
 

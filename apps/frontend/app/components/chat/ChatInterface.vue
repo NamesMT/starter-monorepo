@@ -3,8 +3,9 @@
 import type { AgentObject, ChatAttachment, ChatPart } from '@local/common/src/chat'
 import type { Doc, Id } from 'backend-convex/convex/_generated/dataModel'
 import type Lenis from 'lenis'
-import { appendTextPart, getMessageText } from '@local/common/src/chat'
-import { applyStreamChunk, isStreamDiscarded, readStreamMetadata } from '@local/common/src/chatStream'
+import type { ChatAttachmentItem } from '~/utils/chat/attachments'
+import { appendTextPart, attachmentCountError, getMessageText } from '@local/common/src/chat'
+import { applyStreamChunk, readStreamMetadata, readStreamVerdict } from '@local/common/src/chatStream'
 import { objectPick, randomStr, sleep, uniquePromise } from '@namesmt/utils'
 import { parseJsonEventStream, uiMessageChunkSchema } from 'ai'
 import { api } from 'backend-convex/convex/_generated/api'
@@ -54,6 +55,8 @@ const canRewriteThread = computed(() => {
   return thread.userId ? thread.userId === $auth.user?.id : true
 })
 const fetchKey = ref(0)
+/** Makes the next fetch also remove messages the server no longer has. */
+let dropMissingNext = false
 
 const sendMessageRef = useRouteQuery<string | undefined>('sendMessage')
 whenever(
@@ -70,6 +73,8 @@ const cachedThreadsMessages: {
 } = {}
 const messages = ref<Array<CustomMessage>>([])
 const streamingMessagesMap = reactive<Record<string, true>>({ })
+/** True while the thread's assistant reply is still streaming. */
+const isStreaming = computed(() => Object.keys(streamingMessagesMap).length > 0)
 
 /**
  * Finds a message by either identifier.
@@ -136,6 +141,10 @@ const { ignoreUpdates: ignorePathUpdate } = watchIgnorable(
 
     messages.value = cachedThreadsMessages[threadId as string] ?? []
 
+    // Not under a live stream, whose optimistic messages may be newer than the answer.
+    const dropMissing = dropMissingNext && !isStreaming.value
+    dropMissingNext = false
+
     nextTick(() => { doScrollBottom({ smooth: false, maybe: true }) })
 
     if (threadId) {
@@ -144,6 +153,8 @@ const { ignoreUpdates: ignorePathUpdate } = watchIgnorable(
         .then((messagesFromConvex) => {
           if (threadIdRef.value === threadId) {
             if (threadId === oldThreadId) {
+              if (dropMissing)
+                messages.value = withoutMissing(messages.value, messagesFromConvex)
               mergeServerMessages(messagesFromConvex)
             }
             else {
@@ -205,7 +216,10 @@ watchImmediate(threadIdRef, (threadId) => {
     api.messages.countByThread,
     { threadId: threadId as Id<'threads'>, lockerKey: getLockerKey(threadId) },
     (count) => {
-      if (count > messages.value.length)
+      // Fewer than stored here: an edit dropped the messages that followed it.
+      const isShrunk = !isStreaming.value && count < messages.value.filter(message => message._id).length
+      dropMissingNext ||= isShrunk
+      if (isShrunk || count > messages.value.length)
         debounce(100, () => { ++fetchKey.value })
     },
   )
@@ -219,6 +233,25 @@ onScopeDispose(() => {
   unsubscribeMessagesCount = undefined
 })
 
+/** Refused turns whose thread was no longer open, put back into the composer when it is. */
+const refusedDrafts: { [threadId: string]: { text: string, files: ChatAttachmentItem[] }[] } = {}
+
+function returnToComposer(threadId: string, draft: { text: string, files: ChatAttachmentItem[] }) {
+  if (threadIdRef.value !== threadId) {
+    (refusedDrafts[threadId] ??= []).push(draft)
+    return
+  }
+
+  chatInput.value = restoreDraft(draft.text, chatInput.value)
+  attachments.restore(draft.files)
+}
+watch(threadIdRef, (threadId) => {
+  const drafts = refusedDrafts[threadId] ?? []
+  delete refusedDrafts[threadId]
+  for (const draft of drafts)
+    returnToComposer(threadId, draft)
+})
+
 interface HandleSubmitArgs {
   input: string
 }
@@ -230,6 +263,10 @@ async function handleSubmit({ input }: HandleSubmitArgs) {
 
   if (isSubmitting.value)
     return
+
+  const countError = attachmentCountError(attachments.items.value.length)
+  if (countError)
+    return toast.error(countError)
 
   if (isThreadFrozen.value) {
     const lastMessage = messages.value.at(-1)
@@ -278,6 +315,10 @@ async function handleSubmit({ input }: HandleSubmitArgs) {
         console.error('Failed to upload attachments:', error)
         return
       }
+
+      // Another thread was opened during the upload. The message stays in the composer, unsent.
+      if (threadIdRef.value !== currentThreadId)
+        return
     }
 
     // Hand the staged items to the optimistic message. `takeAll` deliberately keeps the
@@ -333,9 +374,9 @@ async function handleSubmit({ input }: HandleSubmitArgs) {
         attachments: uploadedAttachments,
         streamId,
         onRefused: () => {
+          // Another thread's messages do not contain these; coming back refetches this one.
           messages.value = messages.value.filter(m => m.id !== userMessage.id && m.id !== targetMessage.id)
-          chatInput.value = restoreDraft(userInput, chatInput.value)
-          attachments.restore(takenAttachments)
+          returnToComposer(currentThreadId, { text: userInput, files: takenAttachments })
         },
       }),
       { key: `messageStream-${streamId}` },
@@ -370,6 +411,7 @@ interface PollToMessageArgs {
 async function pollToMessage({ message, resumeStreamId, threadId = threadIdRef.value }: PollToMessageArgs) {
   if (threadId && threadId !== threadIdRef.value) {
     console.warn('User changed thread, poll stopped.')
+    delete streamingMessagesMap[resumeStreamId]
     return
   }
 
@@ -443,9 +485,6 @@ function resolveStreamingMessage(message: CustomMessage) {
  */
 const activeStreams = reactive<Record<string, { message: CustomMessage, abort: () => Promise<void> }>>({})
 
-/** True while the thread's assistant reply is still streaming. */
-const isStreaming = computed(() => Object.keys(streamingMessagesMap).length > 0)
-
 async function stopStreaming() {
   const handles = Object.values(activeStreams)
   if (!handles.length)
@@ -461,22 +500,30 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
 
   // Declared outside the try so the catch/finally paths can still settle the parts.
   let parts: ChatPart[] = []
-  /** Nothing has been produced yet, so a regenerate or edit has not replaced anything either. */
-  let discarded = true
+  let verdict: ReturnType<typeof readStreamVerdict>
   let stopped = false
   const currentThreadId = threadIdRef.value
 
-  function putBack(reason: string) {
-    const text = reason.trim()
-    // `Stopped` is the user's own doing.
-    if (text && text !== 'Error: Stopped')
-      toast.error(text)
+  /** Undoes the optimistic changes of a regenerate or edit, then lets the server's version win. */
+  function putBack(reason?: string) {
+    if (reason?.trim() && !stopped)
+      toast.error(reason.trim())
 
     // After switching thread, `messages` belongs to another one; coming back refetches this one.
     if (currentThreadId === threadIdRef.value) {
       onDiscarded?.()
-      ++fetchKey.value
+      refetch()
     }
+  }
+
+  /** After this stream has settled, as a live one holds back the removal of missing messages. */
+  function refetch() {
+    nextTick(() => {
+      if (currentThreadId !== threadIdRef.value)
+        return
+      dropMissingNext = true
+      ++fetchKey.value
+    })
   }
 
   try {
@@ -499,6 +546,7 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
     activeStreams[streamKey] = {
       message,
       abort: async () => {
+        stopped = true
         // Cooperative: ask the server to stop, which the generating action polls. The
         // response stream is left open so the partial text still arrives and is saved.
         const target = resolveStreamingMessage(message)
@@ -601,8 +649,7 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
         userMessage._id = userMessageId as Id<'messages'>
 
       applyStreamChunk(parts, chunk)
-      discarded = isStreamDiscarded(discarded, chunk)
-      stopped ||= chunk.type === 'abort'
+      verdict = readStreamVerdict(chunk) ?? verdict
 
       scheduleStreamFlush()
     }
@@ -613,8 +660,9 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
       flushTimer = undefined
     }
 
-    if (discarded && onDiscarded) {
-      putBack(getMessageText(parts))
+    // Text the server did not store is a provider failure, unless the user stopped it.
+    if (onDiscarded && verdict !== 'stored') {
+      putBack(verdict === 'discarded' ? getMessageText(parts) : undefined)
       return
     }
 
@@ -624,7 +672,7 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
 
     // A stop keeps what was saved by then, which can be less than what was streamed here.
     if (onDiscarded && stopped)
-      ++fetchKey.value
+      refetch()
   }
   catch (error) {
     console.error('Failed to send message:', error)
@@ -634,7 +682,7 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
       flushTimer = undefined
     }
 
-    if (discarded && onDiscarded) {
+    if (onDiscarded && verdict !== 'stored') {
       putBack((error as Error).message)
       return
     }
@@ -643,6 +691,10 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
     appendTextPart(parts, `\nError: ${(error as Error).message}`)
     target.parts = [...parts]
     target.isStreaming = false
+
+    // The server took the turn, so it may still be answering, or have finished.
+    if (message._id)
+      refetch()
   }
   finally {
     delete streamingMessagesMap[streamKey]

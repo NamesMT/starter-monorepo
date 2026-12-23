@@ -5,6 +5,7 @@ import { assertThreadAccess } from '../threads/utils'
 /** A message as far as stopping cares about it. */
 export interface StoppableMessage {
   isStreaming?: boolean
+  streamId?: string
 }
 
 /**
@@ -13,11 +14,11 @@ export interface StoppableMessage {
  * Pure so it can be tested without a deployment, and so the "what does stopping write"
  * decision lives in one place.
  */
-export function stopPatch(message: StoppableMessage): { cancelRequested: true, isStreaming: false, streamId: undefined } | null {
+export function stopPatch(message: StoppableMessage): { cancelRequested: true, isStreaming: false, streamId: undefined, stoppedStreamId: string | undefined } | null {
   if (!message.isStreaming)
     return null
 
-  return { cancelRequested: true, isStreaming: false, streamId: undefined }
+  return { cancelRequested: true, isStreaming: false, streamId: undefined, stoppedStreamId: message.streamId }
 }
 
 /**
@@ -28,8 +29,8 @@ export function stopPatch(message: StoppableMessage): { cancelRequested: true, i
  * `onEnd` work is guaranteed to finish. Leaving `isStreaming` set made the client poll a
  * reply that no longer existed. The text produced so far is kept.
  *
- * `cancelRequested` is what the action polls to stop burning tokens; it reads it by message
- * id, so clearing `streamId` here does not hide the request.
+ * The action polls whether the row still carries its `streamId`, so clearing it here is also what
+ * stops it burning tokens.
  *
  * A late `updateStreamingMessage` from the action only patches the content, so it cannot
  * resurrect the streaming flag.

@@ -1,6 +1,6 @@
 import type { PostChatStreamArgs } from '../app/utils/chat/chat'
 import { describe, expect, it } from 'vitest'
-import { buildChatStreamForm, chatErrorMessage, displayActiveAgent, isMissingApiKey, resolveAgent, restoreDraft } from '../app/utils/chat/chat'
+import { buildChatStreamForm, chatErrorMessage, displayActiveAgent, isMissingApiKey, resolveAgent, restoreDraft, withoutMissing } from '../app/utils/chat/chat'
 
 /**
  * These run in happy-dom, which provides `FormData`. They cover the parts of a chat turn that
@@ -53,6 +53,14 @@ describe('resolveAgent', () => {
     expect(missing('hosted', 'auto/free')).toBe(false)
     expect(missing('google', 'gemini')).toBe(true)
     expect(missing('groq', 'llama')).toBe(true)
+  })
+})
+
+describe('withoutMissing', () => {
+  it('drops what storage no longer has and keeps what was never stored', () => {
+    const local = [{ _id: 'u1' }, { _id: 'gone' }, { id: 'local-only' }] as any[]
+
+    expect(withoutMissing(local, [{ _id: 'u1' }, { _id: 'e1' }] as any[])).toEqual([{ _id: 'u1' }, { id: 'local-only' }])
   })
 })
 

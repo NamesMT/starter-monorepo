@@ -50,18 +50,16 @@ export function readStreamMetadata(chunk: ChatStreamChunk): ChatStreamMetadataPa
   return patch
 }
 
-/** Chunks that show the model said something, as opposed to stream bookkeeping and errors. */
-const OUTPUT_CHUNKS = new Set(['text-delta', 'reasoning-delta', 'tool-input-available'])
-
 /**
- * Folds one chunk into whether a regenerate or edit left the thread as it was, in which case the
- * client puts back what it optimistically removed. Start from `true`: a stream that is stopped,
- * fails or drops before any output changed nothing. The server's `discarded` has the last word,
- * because a provider failure can also arrive as text, and a stop can win against streamed output.
+ * The server's word, sent last, on whether a regenerate or edit was stored. Without one the client
+ * cannot tell: streamed text may be a provider failure, or have lost to a stop.
  */
-export function isStreamDiscarded(discarded: boolean, chunk: ChatStreamChunk): boolean {
-  return (chunk.messageMetadata as Partial<ChatStreamMetadata> | undefined)?.discarded
-    ?? (discarded && !OUTPUT_CHUNKS.has(chunk.type))
+export function readStreamVerdict(chunk: ChatStreamChunk): 'stored' | 'discarded' | undefined {
+  const discarded = (chunk.messageMetadata as Partial<ChatStreamMetadata> | undefined)?.discarded
+  if (discarded === undefined)
+    return undefined
+
+  return discarded ? 'discarded' : 'stored'
 }
 
 /**

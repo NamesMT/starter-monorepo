@@ -327,6 +327,22 @@ describe('while the provider has not answered yet', () => {
     expect(texts()).toEqual(original)
   })
 
+  it('a stopped stream cannot overwrite what its stopped successor saved', async () => {
+    const save = async (streamId: string, text: string) => await (messageFunctions as any).updateStreamingMessage._handler(ctx, { messageId: 'a1', streamId, parts: [{ type: 'text', text }] })
+    const stop = async () => await (messageFunctions as any).requestStop._handler(ctx, { messageId: 'a1', lockerKey: 'k' })
+    rows = [{ ...message('a1', 'assistant', 'old'), isStreaming: true, streamId: 's1' } as Message]
+    await stop()
+    await (messageFunctions as any).restartStreamingMessage._handler(ctx, { messageId: 'a1', streamId: 's2' })
+    await save('s2', 'newer')
+    await stop()
+
+    expect(await save('s1', 'late')).toBe(false)
+    expect(texts()).toEqual(['newer'])
+    // The stream that was stopped last may still finish its text.
+    expect(await save('s2', 'newer text')).toBe(true)
+    expect(texts()).toEqual(['newer text'])
+  })
+
   it('a stopped reply still keeps the text produced before the stop', async () => {
     rows = [{ ...message('a1', 'assistant', 'par'), isStreaming: true, streamId: 's1' } as Message]
     await (messageFunctions as any).requestStop._handler(ctx, { messageId: 'a1', lockerKey: 'k' })

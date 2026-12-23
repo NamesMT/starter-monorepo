@@ -52,6 +52,15 @@ export function isMissingApiKey({ provider, apiKey }: AgentObject) {
   return provider !== 'hosted' && !apiKey?.trim()
 }
 
+/**
+ * Local messages minus those the server no longer has. Messages without an `_id` were never
+ * stored, such as a failed turn whose text the user may still want.
+ */
+export function withoutMissing(local: CustomMessage[], stored: readonly { _id: string }[]) {
+  const ids = new Set(stored.map(message => message._id))
+  return local.filter(message => !message._id || ids.has(message._id))
+}
+
 /** The readable part of an error response from the chat endpoint. */
 export function chatErrorMessage(body: string): string {
   try {

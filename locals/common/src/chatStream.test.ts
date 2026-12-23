@@ -1,7 +1,7 @@
 import type { ChatPart } from './chat'
 import { describe, expect, it } from 'vitest'
 import { getMessageText } from './chat'
-import { applyStreamChunk, isStreamDiscarded, readStreamMetadata } from './chatStream'
+import { applyStreamChunk, readStreamMetadata, readStreamVerdict } from './chatStream'
 
 /** Feeds a list of chunks into a fresh parts array, returning it. */
 function accumulate(...chunks: Parameters<typeof applyStreamChunk>[1][]): ChatPart[] {
@@ -149,28 +149,15 @@ describe('applyStreamChunk', () => {
   })
 })
 
-describe('isStreamDiscarded', () => {
-  const outcome = (...chunks: Parameters<typeof isStreamDiscarded>[1][]) => chunks.reduce(isStreamDiscarded, true)
-  const text = { type: 'text-delta', delta: 'x' }
-
-  it('keeps the original when nothing was produced', () => {
-    expect(outcome()).toBe(true)
-    expect(outcome({ type: 'start' }, { type: 'start-step' }, { type: 'error', errorText: 'x' })).toBe(true)
+describe('readStreamVerdict', () => {
+  it('takes only the server\'s word for whether a replacement was stored', () => {
+    expect(readStreamVerdict({ type: 'message-metadata', messageMetadata: { discarded: true } })).toBe('discarded')
+    expect(readStreamVerdict({ type: 'message-metadata', messageMetadata: { discarded: false } })).toBe('stored')
   })
 
-  it('replaces it once the model said something, even if it failed later', () => {
-    expect(outcome({ type: 'start' }, text, { type: 'finish' })).toBe(false)
-    expect(outcome({ type: 'tool-input-available' }, { type: 'error', errorText: 'x' })).toBe(false)
-  })
-
-  it('believes the server when a provider failure arrives as text', () => {
-    expect(outcome({ type: 'start' }, text, { type: 'finish', messageMetadata: { discarded: true } })).toBe(true)
-  })
-
-  it('believes the server when it says output was never saved, or that it was', () => {
-    const verdict = (discarded: boolean) => ({ type: 'message-metadata', messageMetadata: { discarded } })
-
-    expect(outcome(text, { type: 'abort' }, verdict(true))).toBe(true)
-    expect(outcome({ type: 'start' }, verdict(false))).toBe(false)
+  it('reads nothing into output or other metadata, which can precede a refusal to store it', () => {
+    expect(readStreamVerdict({ type: 'text-delta', delta: 'x' })).toBeUndefined()
+    expect(readStreamVerdict({ type: 'start', messageMetadata: { messageId: 'm' } })).toBeUndefined()
+    expect(readStreamVerdict({ type: 'abort' })).toBeUndefined()
   })
 })
