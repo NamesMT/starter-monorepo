@@ -194,6 +194,18 @@ const { ignoreUpdates: ignorePathUpdate } = watchIgnorable(
   { immediate: true },
 )
 
+// Also checked when a stream ends: one that outlived a thread switch no longer writes to the list.
+const latestMessageId = ref<string | null>(null)
+watch([latestMessageId, isStreaming], () => {
+  // Waits a moment, so a message sent from here has its id by then.
+  debounce(100, () => {
+    if (isStreaming.value || !latestMessageId.value || findMessageById(latestMessageId.value))
+      return
+    dropMissingNext = true
+    ++fetchKey.value
+  }, { key: 'latestMessage' })
+})
+
 // Efficient concurrent syncing support using counter Query.
 let unsubscribeMessagesCount: (() => void) | undefined
 watchImmediate(threadIdRef, (threadId) => {
@@ -201,6 +213,7 @@ watchImmediate(threadIdRef, (threadId) => {
   // otherwise the last one outlives the component.
   unsubscribeMessagesCount?.()
   unsubscribeMessagesCount = undefined
+  latestMessageId.value = null
 
   if (!threadId)
     return
@@ -210,13 +223,7 @@ watchImmediate(threadIdRef, (threadId) => {
   const { unsubscribe: unsubscribeLatest } = convex.onUpdate(
     api.messages.latestIdByThread,
     args,
-    // Waits a moment, so a message sent from here has its id by then.
-    latestId => debounce(100, () => {
-      if (threadIdRef.value !== threadId || isStreaming.value || !latestId || findMessageById(latestId))
-        return
-      dropMissingNext = true
-      ++fetchKey.value
-    }, { key: 'latestMessage' }),
+    (id) => { latestMessageId.value = id },
     // Functions deployed before this query: the count alone still works.
     error => console.warn('Cannot follow the latest message:', error),
   )
