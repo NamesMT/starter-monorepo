@@ -114,7 +114,6 @@ export default defineNuxtConfig({
   modules: [
     '@nuxt/eslint',
     '@vueuse/nuxt',
-    '@vueuse/motion/nuxt',
     '@peterbud/nuxt-query',
     'nuxt-i18n-micro',
     '@nuxtjs/seo',

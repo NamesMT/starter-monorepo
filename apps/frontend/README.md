@@ -21,7 +21,7 @@ This app keeps only what is specific to it, e.g.:
 Most features are inherited from the layer; the highlights it enables here:
 
 * Type-safe integration with [`backend`](../backend/README.md) via `hono/client`, with the layer's `rpcApi` plugin (Nuxt context, local dev proxy, cors, AWS Lambda OAC)
-* [VueUse](https://vueuse.org/) + [VueUse Motion](https://motion.vueuse.org/)
+* [VueUse](https://vueuse.org/)
 * Tanstack Query, configured client-side with IndexedDB persistence
 * [Shadcn/vue](https://www.shadcn-vue.com/) UI kit — shared from the layer; add components with `pnpm -F=@local/nuxt-layer-common shad-add <component>`
 * [UnoCSS](https://unocss.dev/guide/) — the layer provides tokens/rules; this app owns its colors ([`theme.css`](./app/assets/css/theme.css)) and can extend [`uno.config.ts`](./uno.config.ts)

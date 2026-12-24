@@ -93,7 +93,6 @@ catalog:
   '@vue/tsconfig': ^0.9.1
   '@vueuse/core': ^15.1.0
   '@vueuse/integrations': ^15.1.0
-  '@vueuse/motion': ^3.0.3
   '@vueuse/nuxt': ^15.1.0
   '@vueuse/router': ^15.1.0
   '@workos-inc/node': ^12.6.0
