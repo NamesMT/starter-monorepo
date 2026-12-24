@@ -99,9 +99,8 @@ const [DefineShortcutLi, ReuseShortcutLi] = createReusableTemplate<{ title: stri
                 {{
                   $t('pages.home.auth.signOutButton') }}
               </Button>
-              <Button v-else @click="navigateTo(getSignInUrl(), { external: true })">
-                {{ $t('pages.home.auth.signInButton')
-                }}
+              <Button v-else :disabled="!$auth.configured" @click="navigateTo(getSignInUrl(), { external: true })">
+                {{ $t($auth.configured ? 'pages.home.auth.signInButton' : 'signInNotConfigured') }}
               </Button>
             </div>
           </div>

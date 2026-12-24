@@ -1,7 +1,10 @@
 import type { UserAuthState } from '@local/common/src/types/user'
 import type { Reactive } from 'vue'
 
-export type AuthState = (
+export type AuthState = {
+  /** `false` when the backend says that its sign-in variables are not set: it can only answer errors then. */
+  configured: boolean
+} & (
   { loggedIn: true, user: Omit<UserAuthState, 'private'>, token: string }
   | { loggedIn: false, user: null, token: null }
 )
@@ -21,6 +24,7 @@ export default defineNuxtPlugin({
     const authApi = $apiClient.api.auth
 
     const auth = reactive({
+      configured: true,
       loggedIn: false,
       user: null,
       token: null,
@@ -29,6 +33,10 @@ export default defineNuxtPlugin({
     async function refreshAuth() {
       // `undefined` means the backend could not tell, which is not the same as signed out.
       const authState = await hcParse(authApi.authState.$get()).catch(() => undefined)
+
+      // A backend that is unreachable, or too old to tell, may well have sign-in.
+      if (authState)
+        auth.configured = authState.configured !== false
 
       if (authState?.userAuth) {
         auth.loggedIn = true

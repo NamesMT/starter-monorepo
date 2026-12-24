@@ -26,7 +26,7 @@ const nicknameRef = useChatNickname()
         <div class="truncate">
           <p>{{ $t('guest') }} <span aria-label="User nickname" class="text-xs">({{ nicknameRef || getChatFallbackNickname() }})</span></p>
           <p class="text-xs text-muted-foreground truncate">
-            {{ $t('loginToEnjoyMore') }}
+            {{ $t($auth.configured ? 'loginToEnjoyMore' : 'signInNotConfigured') }}
           </p>
         </div>
       </template>

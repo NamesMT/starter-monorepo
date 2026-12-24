@@ -62,6 +62,7 @@ pages.test.title,,Test,Prueba,Test,Тест,Kiểm tra,测试
 pinned,,Pinned,Fijados,Épinglé,Закреплено,Đã ghim,已固定
 recent,,Recent,Recientes,Récent,Недавние,Gần đây,最近
 settings,,Settings,Configuración,Paramètres,Настройки,Cài đặt,设置
+signInNotConfigured,Shown on the disabled sign-in button of a site without sign-in,Sign-in is not set up,El inicio de sesión no está configurado,La connexion n'est pas configurée,Вход не настроен,Đăng nhập chưa được thiết lập,尚未设置登录功能
 skipToContent,"First link of a page, shown on keyboard focus",Skip to content,Saltar al contenido,Aller au contenu,Перейти к содержимому,Bỏ qua đến nội dung,跳到内容
 tip.holdShift,,"Hold ""Shift"" to skip confirmation","Mantén presionado ""Shift"" para omitir la confirmación","Maintenez ""Maj"" pour ignorer la confirmation","Удерживайте ""Shift"", чтобы пропустить подтверждение","Giữ phím ""Shift"" để bỏ qua xác nhận","按住 ""Shift"" 跳过确认"
 nickname,,Nickname,Apodo,Pseudo,Никнейм,Biệt danh,昵称

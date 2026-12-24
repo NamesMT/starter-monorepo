@@ -177,8 +177,8 @@ const { isPending, isError, data, error } = useQuery({
           <Button v-if="$auth.loggedIn" variant="outline" class="mt-auto" @click="navigateTo(getSignOutUrl(), { external: true })">
             {{ $t('pages.home.auth.signOutButton') }}
           </Button>
-          <Button v-else-if="isAuthReady" class="mt-auto" @click="navigateTo(getSignInUrl(), { external: true })">
-            {{ $t('pages.home.auth.signInButton') }}
+          <Button v-else-if="isAuthReady" class="mt-auto" :disabled="!$auth.configured" @click="navigateTo(getSignInUrl(), { external: true })">
+            {{ $t($auth.configured ? 'pages.home.auth.signInButton' : 'signInNotConfigured') }}
           </Button>
         </ClientOnly>
       </section>
