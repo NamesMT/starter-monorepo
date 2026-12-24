@@ -94,7 +94,7 @@ So, if you use SSR, you should implement another auth solution.
   <summary>A simple & friendly LLM Chat system, but still packing some powers, featuring:</summary>
 
   * `hosted` provider that you can control the billing of.
-  * Supports other add-in **BYOK** providers, like `OpenAI`, `OpenRouter`,...
+  * Supports other add-in **BYOK** providers, like `OpenAI`, `OpenRouter`,... and any number of your own OpenAI- or Anthropic-compatible ones.
   * Seamless authentication integration with the main `backend`.
   * Beautiful syntax highlighting 🌈.
   * Thread branching, freezing, and sharing.
@@ -109,8 +109,8 @@ So, if you use SSR, you should implement another auth solution.
   * Mobile-friendly.
   * Fast ⚡ with local caching and optimistic updates.
 
-`*1`: new turns stream over HTTP, while the copy received when resuming or by other real-time users in the same thread is delivered by polling, not SSE. it is intentionally chosed to be this way for more minimal infrastructure setup and wider hosting support, so smaller user groups can host their own version easily, it is still very performant and efficient.
-  * To get SSE resume you add a pub-sub and drive `ChatInterface` from it instead of its polling loop.
+`*1`: new turns stream over HTTP, while the copy received when resuming or by other real-time users in the same thread comes through a Convex subscription, not SSE. it is intentionally chosed to be this way for more minimal infrastructure setup and wider hosting support, so smaller user groups can host their own version easily, it is still very performant and efficient.
+  * To get SSE resume you add a pub-sub and read from it in `useThreadMessages` instead of following the stored message.
 </details>
 
 ### Apps and Libraries

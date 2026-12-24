@@ -1,7 +1,10 @@
-import type { AgentObject, AgentsSettings, ChatAttachment, CommonModelSettings, HostedProvider, PersonalContext } from '@local/common/src/chat'
+import type { AgentObject, AgentsSettings, ChatAttachment, CommonModelSettings, CommonProviderAgentsSettings, CustomProvider, HostedProvider, PersonalContext } from '@local/common/src/chat'
 import type { UIMessage } from 'ai'
 import type { Doc, Id } from 'backend-convex/convex/_generated/dataModel'
+import { isCustomProviderId, parseProviderBaseUrl } from '@local/common/src/chat'
+import { randomStr } from '@namesmt/utils'
 import { createContext } from 'reka-ui'
+import { reactive } from 'vue'
 
 export interface ChatContext {
   threads: Ref<Doc<'threads'>[]>
@@ -22,11 +25,24 @@ export interface ChatContext {
 }
 export const [useChatContext, provideChatContext] = createContext<ChatContext>('chat/root')
 
-export function displayActiveAgent(agent: AgentObject) {
-  if (agent.provider === 'hosted')
-    return `H/${agent.model}`
-  else
-    return `${agent.provider}/${agent.model}`
+/** What to call a provider the user added: its name, or else its host. */
+export function customProviderName(custom: CustomProvider) {
+  const baseURL = parseProviderBaseUrl(custom)
+  return custom.name?.trim() || (baseURL && new URL(baseURL).host) || 'Custom'
+}
+
+export function displayActiveAgent({ provider, model, custom }: AgentObject) {
+  if (provider === 'hosted')
+    return `H/${model}`
+
+  return `${custom
+    ? customProviderName(custom)
+    : provider}/${model}`
+}
+
+/** Whether a provider has what it takes to be switched on. */
+export function isProviderUsable({ models, custom }: CommonProviderAgentsSettings) {
+  return Object.keys(models).length > 0 && (!custom || !!parseProviderBaseUrl(custom))
 }
 
 /**
@@ -49,12 +65,40 @@ export function resolveAgent(
     model,
     modelSettings: settings?.models[model],
     apiKey: settings?.apiKey,
+    custom: settings?.custom,
   }
 }
 
-/** Whether the agent can be called at all; mirrors the server's bring-your-own-key rule. */
-export function isMissingApiKey({ provider, apiKey }: AgentObject) {
-  return provider !== 'hosted' && !apiKey?.trim()
+/** Why the agent cannot be called from this browser; mirrors the server's rules. */
+export function agentProblem({ provider, apiKey, custom }: AgentObject): 'missingApiKey' | 'missingCustomProvider' | undefined {
+  if (provider === 'hosted')
+    return undefined
+
+  // Its key is optional, as many local servers have none.
+  if (isCustomProviderId(provider)) {
+    return custom
+      ? undefined
+      : 'missingCustomProvider'
+  }
+
+  return apiKey?.trim()
+    ? undefined
+    : 'missingApiKey'
+}
+
+/** The reply to a turn sent from here, listed before the server has stored it. */
+export function newReply({ provider, model }: AgentObject, threadId: string) {
+  // Reactive, as the stream writes to this object and the list renders it.
+  return reactive({
+    id: `assistant-${Date.now()}_${randomStr(4)}`,
+    role: 'assistant',
+    provider,
+    model,
+    parts: [],
+    isStreaming: true,
+    streamId: `stream-${Date.now()}_${randomStr(4)}`,
+    threadId,
+  }) as unknown as CustomMessage & { streamId: string }
 }
 
 /** The stored messages in a list. A live reply is left out: an edit's stays hidden on the server until it has output. */
@@ -139,6 +183,7 @@ export interface PostChatStreamArgs {
   provider: string
   model: string
   apiKey?: string
+  custom?: CustomProvider
   content?: string
   attachments?: ChatAttachment[]
   /**
@@ -151,88 +196,60 @@ export interface PostChatStreamArgs {
   /** Personal context about the user, injected into the system prompt. */
   personalContext?: PersonalContext
   streamId?: string
-  resumeStreamId?: string
   /** Assistant message to regenerate in place. */
   regenerateMessageId?: string
   /** User message to rewrite, replacing it and the replies that followed it. */
   editMessageId?: string
-  abortController?: AbortController
 }
 /**
- * The multipart body for a chat turn. Split out from the request so it is testable without a
+ * The JSON body for a chat turn. Split out from the request so it is testable without a
  * Nuxt instance — the caller supplies the nickname and key it looked up.
- *
- * Fields are listed explicitly rather than iterated: callers spread an `AgentObject` in, which
- * also carries `modelSettings`, and `String()`-ing that posts "[object Object]".
  */
-export function buildChatStreamForm(
-  args: PostChatStreamArgs,
+export function buildChatStreamBody(
+  { custom, attachments, attachmentAccept, modelSettings, ...args }: PostChatStreamArgs,
   { nickname, lockerKey }: { nickname: string, lockerKey?: string },
 ) {
-  const formData = new FormData()
-
-  const textFields = [
-    'threadId',
-    'provider',
-    'model',
-    'apiKey',
-    'content',
-    'streamId',
-    'resumeStreamId',
-    'regenerateMessageId',
-    'editMessageId',
-  ] as const satisfies ReadonlyArray<keyof PostChatStreamArgs>
-  for (const key of textFields) {
-    const value = args[key]
-    if (value !== undefined)
-      formData.append(key, String(value))
+  return {
+    threadId: args.threadId,
+    lockerKey,
+    provider: args.provider,
+    model: args.model,
+    apiKey: args.apiKey,
+    // Without the name, which is only for this browser. The URL goes as typed: the server parses it too.
+    custom: custom && { type: custom.type, baseURL: custom.baseURL },
+    content: args.content,
+    attachments,
+    attachmentAccept,
+    modelOptions: modelSettings && {
+      temperature: modelSettings.temperature,
+      topP: modelSettings.topP,
+      maxOutputTokens: modelSettings.maxOutputTokens,
+      traits: modelSettings.traits,
+      tools: modelSettings.tools,
+    },
+    personalContext: args.personalContext,
+    context: { from: nickname },
+    streamId: args.streamId,
+    regenerateMessageId: args.regenerateMessageId,
+    editMessageId: args.editMessageId,
   }
-
-  if (args.attachments?.length)
-    formData.append('attachments', JSON.stringify(args.attachments))
-
-  if (args.attachmentAccept?.length)
-    formData.append('attachmentAccept', JSON.stringify(args.attachmentAccept))
-
-  if (args.modelSettings) {
-    const { temperature, topP, maxOutputTokens, traits, tools } = args.modelSettings
-    formData.append('modelOptions', JSON.stringify({
-      temperature,
-      topP,
-      maxOutputTokens,
-      traits,
-      tools,
-    }))
-  }
-
-  if (args.personalContext)
-    formData.append('personalContext', JSON.stringify(args.personalContext))
-
-  formData.append('context', JSON.stringify({ from: nickname }))
-  formData.append('lockerKey', lockerKey ?? '')
-
-  return formData
 }
 
 export async function postChatStream(args: PostChatStreamArgs) {
-  const {
-    abortController = new AbortController(),
-  } = args
-
+  const abortController = new AbortController()
   const { convexApiUrl } = useRuntimeConfig().public
   const { $auth } = useNuxtApp()
-
-  const formData = buildChatStreamForm(args, {
-    nickname: getChatNickname(),
-    lockerKey: getLockerKey(args.threadId),
-  })
 
   const response = await fetch(`${convexApiUrl}/api/chat/stream`, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${$auth.token}`,
+      'Authorization': `Bearer ${$auth.token}`,
+      'Content-Type': 'application/json',
     },
-    body: formData,
+    body: JSON.stringify(buildChatStreamBody(args, {
+      nickname: getChatNickname(),
+      lockerKey: getLockerKey(args.threadId),
+    })),
     signal: abortController.signal,
   })
 

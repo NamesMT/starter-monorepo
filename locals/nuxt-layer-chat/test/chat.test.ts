@@ -1,15 +1,7 @@
+import type { AgentsSettings } from '@local/common/src/chat'
 import type { PostChatStreamArgs } from '../app/utils/chat/chat'
 import { describe, expect, it } from 'vitest'
-import { adoptStoredTurn, buildChatStreamForm, chatErrorMessage, displayActiveAgent, isMissingApiKey, resolveAgent, restoreDraft, settledIds, withoutMissing } from '../app/utils/chat/chat'
-
-/**
- * These run in happy-dom, which provides `FormData`. They cover the parts of a chat turn that
- * a browser and a Nuxt instance are not needed to reason about: what the server receives.
- */
-
-function field(form: FormData, key: string) {
-  return form.get(key)
-}
+import { adoptStoredTurn, agentProblem, buildChatStreamBody, chatErrorMessage, displayActiveAgent, isProviderUsable, resolveAgent, restoreDraft, settledIds, withoutMissing } from '../app/utils/chat/chat'
 
 describe('displayActiveAgent', () => {
   it('prefixes a hosted model with `H/` so the UI does not imply a BYOK provider', () => {
@@ -19,29 +11,53 @@ describe('displayActiveAgent', () => {
   it('shows provider and model for BYOK', () => {
     expect(displayActiveAgent({ provider: 'openai', model: 'gpt-4o' } as any)).toBe('openai/gpt-4o')
   })
+
+  it('shows the name of a custom provider, or else its host, and never its id', () => {
+    const agent = { provider: 'custom:abc', model: 'org/m' }
+    const custom = { type: 'openai', baseURL: 'https://api.example.com:8443/v1' } as const
+
+    expect(displayActiveAgent({
+      ...agent,
+      custom: { ...custom, name: ' Mine ' },
+    })).toBe('Mine/org/m')
+    expect(displayActiveAgent({
+      ...agent,
+      custom: { ...custom, name: ' ' },
+    })).toBe('api.example.com:8443/org/m')
+    expect(displayActiveAgent({
+      ...agent,
+      custom: { ...custom, baseURL: 'api.exa' },
+    })).toBe('Custom/org/m')
+  })
 })
 
 describe('resolveAgent', () => {
   const settings = {
     selectedAgent: 'anthropic/claude',
     providers: {
-      anthropic: {
+      'anthropic': {
         enabled: true,
         apiKey: 'ANTHROPIC-KEY',
         models: {
           claude: { enabled: true },
         },
       },
-      openai: {
+      'openai': {
         enabled: true,
         apiKey: 'OPENAI-KEY',
         models: {
           'gpt-4o': { enabled: true, temperature: 0.2 },
         },
       },
-      groq: { enabled: true, apiKey: ' ', models: {} },
+      'groq': { enabled: true, apiKey: ' ', models: {} },
+      'custom:abc': {
+        enabled: true,
+        apiKey: '',
+        models: {},
+        custom: { type: 'openai', baseURL: 'https://api.example.com' },
+      },
     },
-  }
+  } satisfies AgentsSettings
   const hosted = {
     enabled: true,
     default: 'auto/free',
@@ -64,13 +80,37 @@ describe('resolveAgent', () => {
     expect(resolveAgent({ provider: 'google', model: 'gemini' }, settings, hosted).apiKey).toBeUndefined()
   })
 
-  it('reports a missing key before the chat changes anything', () => {
-    const missing = (provider: string, model: string) => isMissingApiKey(resolveAgent({ provider, model }, settings, hosted))
+  it('reports what is missing before the chat changes anything', () => {
+    const problem = (provider: string, model: string) => agentProblem(resolveAgent({ provider, model }, settings, hosted))
 
-    expect(missing('openai', 'gpt-4o')).toBe(false)
-    expect(missing('hosted', 'auto/free')).toBe(false)
-    expect(missing('google', 'gemini')).toBe(true)
-    expect(missing('groq', 'llama')).toBe(true)
+    expect(problem('openai', 'gpt-4o')).toBeUndefined()
+    expect(problem('hosted', 'auto/free')).toBeUndefined()
+    expect(problem('google', 'gemini')).toBe('missingApiKey')
+    expect(problem('groq', 'llama')).toBe('missingApiKey')
+    // Its key is optional, but another browser's provider is unknown here.
+    expect(problem('custom:abc', 'm')).toBeUndefined()
+    expect(problem('custom:other', 'm')).toBe('missingCustomProvider')
+  })
+})
+
+describe('isProviderUsable', () => {
+  const models = {
+    m: { enabled: true },
+  }
+
+  it('needs a model, and a valid address when it has one', () => {
+    expect(isProviderUsable({ enabled: false, models: {} })).toBe(false)
+    expect(isProviderUsable({ enabled: false, models })).toBe(true)
+    expect(isProviderUsable({
+      enabled: false,
+      models,
+      custom: { type: 'openai', baseURL: 'example' },
+    })).toBe(false)
+    expect(isProviderUsable({
+      enabled: false,
+      models,
+      custom: { type: 'openai', baseURL: 'https://example.com' },
+    })).toBe(true)
   })
 })
 
@@ -166,72 +206,48 @@ describe('restoreDraft', () => {
   })
 })
 
-describe('buildChatStreamForm', () => {
+describe('buildChatStreamBody', () => {
   const base: PostChatStreamArgs = {
     threadId: 'thread_1' as PostChatStreamArgs['threadId'],
     provider: 'hosted',
     model: 'auto/free',
     content: 'hello',
   }
+  /** What the server gets. */
+  const send = (args: PostChatStreamArgs, lockerKey?: string) =>
+    JSON.parse(JSON.stringify(buildChatStreamBody(args, { nickname: 'Ann', lockerKey })))
 
-  it('posts the turn with the caller-supplied attribution', () => {
-    const form = buildChatStreamForm(base, { nickname: 'Ann', lockerKey: 'locker_abc' })
-
-    expect(field(form, 'threadId')).toBe('thread_1')
-    expect(field(form, 'provider')).toBe('hosted')
-    expect(field(form, 'model')).toBe('auto/free')
-    expect(field(form, 'content')).toBe('hello')
-    expect(field(form, 'context')).toBe(JSON.stringify({ from: 'Ann' }))
-    expect(field(form, 'lockerKey')).toBe('locker_abc')
-  })
-
-  it('sends an empty key rather than omitting it, which the server reads as "no key"', () => {
-    const form = buildChatStreamForm(base, { nickname: 'Ann' })
-
-    expect(field(form, 'lockerKey')).toBe('')
-  })
-
-  it('omits fields that were not provided instead of posting "undefined"', () => {
-    const form = buildChatStreamForm(base, { nickname: 'Ann' })
-
-    expect(field(form, 'apiKey')).toBeNull()
-    expect(field(form, 'streamId')).toBeNull()
-    expect(field(form, 'attachments')).toBeNull()
-    expect(field(form, 'modelOptions')).toBeNull()
-  })
-
-  it('serialises model settings and personal context as JSON', () => {
-    const form = buildChatStreamForm({
+  it('posts the turn with the caller-supplied attribution, and nothing that is not set', () => {
+    expect(send(base, 'locker_abc')).toEqual({
       ...base,
-      modelSettings: { enabled: true, temperature: 0.5, maxOutputTokens: 100 },
-      personalContext: { aboutYou: 'a dev' },
-    }, { nickname: 'Ann' })
-
-    expect(JSON.parse(field(form, 'modelOptions') as string)).toEqual({
-      temperature: 0.5,
-      topP: undefined,
-      maxOutputTokens: 100,
-      traits: undefined,
-      tools: undefined,
+      lockerKey: 'locker_abc',
+      context: { from: 'Ann' },
     })
-    expect(JSON.parse(field(form, 'personalContext') as string)).toEqual({ aboutYou: 'a dev' })
+    expect(send(base)).not.toHaveProperty('lockerKey')
   })
 
-  it('does not leak a spread AgentObject\'s modelSettings into a text field', () => {
-    // Callers spread `activeAgent` in, which carries `modelSettings`; stringifying it would
-    // post "[object Object]" where the server expects a plain field.
-    const form = buildChatStreamForm({
+  it('sends the generation settings of the model, without those for this browser', () => {
+    const body = send({
       ...base,
-      modelSettings: { enabled: true },
-    } as PostChatStreamArgs, { nickname: 'Ann' })
+      modelSettings: {
+        enabled: true,
+        attachments: ['image/*'],
+        temperature: 0.5,
+        maxOutputTokens: 100,
+      },
+    })
 
-    for (const key of [
-      'threadId',
-      'provider',
-      'model',
-      'content',
-    ]) {
-      expect(field(form, key)).not.toContain('[object Object]')
-    }
+    expect(body.modelOptions).toEqual({ temperature: 0.5, maxOutputTokens: 100 })
+    expect(body).not.toHaveProperty('modelSettings')
+  })
+
+  it('sends a custom provider\'s address as typed, without its name', () => {
+    const body = send({
+      ...base,
+      provider: 'custom:abc',
+      custom: { type: 'openai', baseURL: ' https://api.example.com/chat/completions', name: 'Mine' },
+    })
+
+    expect(body.custom).toEqual({ type: 'openai', baseURL: ' https://api.example.com/chat/completions' })
   })
 })

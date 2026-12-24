@@ -5,7 +5,7 @@ The AI chat lives in `apps/backend-convex/chat` (model calls, persistence) and t
 ## Shape
 
 - `POST /api/chat/stream` (a Convex HTTP action, `chat/http/chat.ts`, mounted at `/api/chat` by `convex/http.ts`) validates the turn, persists the user message, then streams the model reply back as an AI SDK UI-message stream. The bare `POST /api/chat` is a 404.
-- New turns stream over HTTP. Other realtime updates (another user's message, a resumed stream) arrive by polling a Convex counter subscription, not SSE.
+- New turns stream over HTTP. Other realtime updates (another user's message, a resumed stream) arrive through Convex subscriptions, not SSE.
 - Persistence is `threads` + `messages`; attachments are Convex file storage blobs referenced from the message.
 
 ## Anonymous access
@@ -18,7 +18,8 @@ and `assertThreadAccess` then lets `lockerKey` stand in for identity.
 Consequences:
 
 - Whoever holds a guest thread's key **is** that guest. A signed-in user's thread stays theirs: with
-  its share link others can read and write, but not edit, regenerate, freeze or delete.
+  its share link others can read and write, but not edit, regenerate, freeze or delete. **New link** in
+  the share dialog replaces the key, which ends the access of everyone who has the old link.
 - The per-caller rate limit uses the user or the `lockerKey`, and new threads are free, so a guest can
   get around it. `aiChatGlobal` in `chat/utils/rate-limiter.ts` limits all callers together; lower it where
   the deployment is public. The same file limits new threads, titles and upload URLs.
@@ -30,7 +31,8 @@ Consequences:
 
 Besides the built-in providers, a request can name an OpenAI- or Anthropic-compatible endpoint of the
 user's own: `provider: "custom:<id>"` with `custom: { type, baseURL }`. The server stores neither the
-address nor the key, only the provider id and the model.
+address nor the key, only the provider id and the model. They stay in the browser that added the provider,
+so a reply can only be regenerated there; anywhere else, edit the question to answer it with another model.
 
 - The base URL can be the vendor's (`https://api.example.com/v1`) or a whole endpoint. Without a version,
   `/v1` is added.
@@ -57,8 +59,8 @@ custom providers off.
 
 These are tradeoffs, not oversights — change them knowingly.
 
-- **Polling, not SSE.** Keeps the deployment to Convex alone: no pub-sub or Redis, which matters for the self-host/family use this template targets. SSE resume needs a pub-sub wired into `ChatInterface`.
-- **Cooperative stop.** Convex actions have no abort signal, so stop clears the message's `streamId`, and the generating action polls for that (`CANCEL_POLL_MS`) and aborts itself. `requestStop` finalizes the message, because aborting ends the HTTP response and the action's post-abort `onEnd` work is not guaranteed to survive that teardown — relying on it left `isStreaming` set and the client polling a reply that never ended.
+- **Convex subscriptions, not SSE.** Following the stored reply keeps the deployment to Convex alone: no pub-sub or Redis, which matters for the self-host/family use this template targets. SSE resume needs a pub-sub wired into `useThreadMessages`.
+- **Cooperative stop.** Convex actions have no abort signal, so stop clears the message's `streamId`, and the generating action polls for that (`CANCEL_POLL_MS`) and aborts itself. `requestStop` finalizes the message, because aborting ends the HTTP response and the action's post-abort `onEnd` work is not guaranteed to survive that teardown — relying on it left `isStreaming` set and the client following a reply that never ended.
 - **Messages store ordered `parts`.** An assistant reply interleaves text, reasoning and tool calls, so it is stored as the AI SDK's part list (`text`, `reasoning`, `dynamic-tool`, `step-start`) rather than a flat string plus a sibling tool array. That is the shape the SDK's `convertToModelMessages` expects, which is now what builds the prompt.
 - **No per-part `state`.** Whether a reply is still streaming is `message.isStreaming`. Keeping a second copy inside each part needed a final write to beat Convex tearing the action down as the response ended, and it lost that race.
 - **History window, not summarization.** The prompt has the last 40 messages, and only those are read. Deterministic and cheap; summarization would need an extra model call that can fail mid-conversation.
@@ -170,7 +172,8 @@ a custom transport (the body of our action is its own), and it works differently
 - `stop()` only aborts in the browser, so `requestStop` would stay.
 - Its state changes with every chunk, while ours is throttled to keep long replies smooth.
 
-The response already has the format the SDK reads, so its message parser could be adopted alone.
+The response has the format the SDK reads. `readChatStream` splits it into events and trusts our own server
+with their shape, so `ai` is not in the browser bundle.
 
 ## Removing chat
 

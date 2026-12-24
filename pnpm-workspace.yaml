@@ -111,6 +111,7 @@ catalog:
   dotenv: ^18.0.10
   embla-carousel-vue: ^8.6.0
   eslint: ^10.17.0
+  eventsource-parser: ^3.1.1
   grammy: ^1.48.0
   h3-proxy: ^1.13.0
   happy-dom: ^21.0.4
