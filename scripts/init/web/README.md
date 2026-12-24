@@ -25,8 +25,8 @@ The site is at <https://127.0.0.1:3300>, the API at <https://127.0.0.1:3400>. Yo
 [`wrangler.jsonc`](./wrangler.jsonc) deploys the site and the API as one Cloudflare Worker.
 
 1. Set your address in `wrangler.jsonc` and [`apps/frontend/.env.prod`](./apps/frontend/.env.prod). If you use Convex, also set its production address there.
-2. Run `pnpm run build`, then `pnpm dlx wrangler deploy`.
-3. Add the [two cookie secrets](./apps/backend/README.md#cookie-secrets), with `pnpm dlx wrangler secret put <NAME>`.
+2. Run `pnpm run build`, then `pnpm run deploy:worker`.
+3. Add the [two cookie secrets](./apps/backend/README.md#cookie-secrets), with `pnpm exec wrangler secret put <NAME>`.
 
 ## Structure
 
