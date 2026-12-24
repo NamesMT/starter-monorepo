@@ -3,15 +3,20 @@ import type { HonoJsonWebKey } from 'hono/utils/jwt/jws'
 import { DetailedError } from '@namesmt/utils'
 import { WorkOS } from '@workos-inc/node'
 import { env } from 'std-env'
-import { cacheProvider, getCachedProvider } from '..'
+import { lazy } from '#src/helpers/lazy.js'
 
 function missingWorkOSEnvs() {
-  return ['WORKOS_CLIENT_ID', 'WORKOS_API_KEY', 'WORKOS_REDIRECT_URI'].filter(key => !env[key])
+  return [
+    'WORKOS_CLIENT_ID',
+    'WORKOS_API_KEY',
+    'WORKOS_REDIRECT_URI',
+    'FRONTEND_URL',
+  ].filter(key => !env[key])
 }
 
 /**
  * Reports a half-finished setup at startup, since requests only fail once someone signs in.
- * `WORKOS_REDIRECT_URI` alone does not count: the committed env files set it.
+ * The two addresses alone do not count: the committed env files set them.
  */
 export function reportPartialWorkOSConfig() {
   const missingEnvs = missingWorkOSEnvs()
@@ -19,25 +24,21 @@ export function reportPartialWorkOSConfig() {
     console.error(`WorkOS is only partly configured, sign-in will not work. Missing env: ${missingEnvs.join(', ')}`)
 }
 
-export function getCachedWorkOS(): Awaited<ReturnType<typeof initWorkOS>> | undefined {
-  return getCachedProvider('workos-main--workos')
+/** Whether sign-in can work, so that a frontend can say so instead of offering it. */
+export function isWorkOSConfigured() {
+  return missingWorkOSEnvs().length === 0
 }
 
-/** Initialized on first use, so only the routes that need WorkOS fail when it is not configured. */
-export async function getWorkOS() {
-  return getCachedWorkOS() ?? await initWorkOS()
-}
+/** Created on first use, so only the routes that need WorkOS fail when it is not configured. */
+export const getWorkOS = lazy(() => createWorkOS())
 
 /**
  * For session refreshes, which a request waits on: one 3 s attempt instead of the SDK's retries,
  * which also sleep for as long as `Retry-After` asks.
  */
-export async function getRefreshWorkOS(): Promise<WorkOS> {
-  return getCachedProvider('workos-main--workos-refresh')
-    ?? await initWorkOS('workos-main--workos-refresh', { timeout: 3000, maxRetries: 0 })
-}
+export const getRefreshWorkOS = lazy(() => createWorkOS({ timeout: 3000, maxRetries: 0 }))
 
-async function initWorkOS(cacheKey = 'workos-main--workos', options: WorkOSOptions = {}) {
+function createWorkOS(options: WorkOSOptions = {}) {
   const missingEnvs = missingWorkOSEnvs()
   if (missingEnvs.length) {
     throw new DetailedError(`Authentication is not configured, missing env: ${missingEnvs.join(', ')}`, {
@@ -46,19 +47,14 @@ async function initWorkOS(cacheKey = 'workos-main--workos', options: WorkOSOptio
     })
   }
 
-  const workos = new WorkOS(env.WORKOS_API_KEY!, {
+  return new WorkOS(env.WORKOS_API_KEY!, {
     clientId: env.WORKOS_CLIENT_ID!,
     ...options,
   })
-
-  cacheProvider(cacheKey, workos)
-
-  return workos
 }
 
 const JWKS_MAX_AGE_MS = 10 * 60_000
 const JWKS_RETRY_MS = 30_000
-/** Plain data, unlike the providers above, so requests can share it on every platform. */
 let jwksCache: { keys: HonoJsonWebKey[], fetchedAt: number } | undefined
 
 /** WorkOS's signing keys, fetched again when they are old or do not include `kid`. */
@@ -69,14 +65,17 @@ export async function getWorkOSJwks(kid?: string): Promise<{ keys: HonoJsonWebKe
     return cached
 
   try {
-    const workos = await getWorkOS()
-    const jwks = await workos.userManagement.getJWKS()
-    if (!jwks)
-      throw new Error('Cannot initialize JWKS client')
+    // Not the SDK's own key set: requests would share its pending fetch, which Workers do not allow.
+    const workos = getWorkOS()
+    const res = await fetch(workos.userManagement.getJwksUrl(workos.clientId!), {
+      signal: AbortSignal.timeout(5000),
+    })
+    if (!res.ok)
+      throw new Error(`WorkOS answered ${res.status} for its signing keys`)
 
-    await jwks.reload()
+    const { keys } = await res.json() as { keys: HonoJsonWebKey[] }
     jwksCache = {
-      keys: jwks.jwks()!.keys as HonoJsonWebKey[],
+      keys,
       fetchedAt: Date.now(),
     }
     return jwksCache

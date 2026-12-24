@@ -48,7 +48,7 @@ function isTransientRefreshError(e: any) {
 
 /** One short attempt, plus one more when another request is refreshing the same session (429). */
 async function requestRefresh(refreshToken: string) {
-  const workos = await getRefreshWorkOS()
+  const workos = getRefreshWorkOS()
   const attempt = () => workos.userManagement.authenticateWithRefreshToken({ clientId: workos.clientId!, refreshToken })
 
   return await attempt().catch(async (e) => {

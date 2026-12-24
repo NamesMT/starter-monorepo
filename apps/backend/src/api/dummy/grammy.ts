@@ -3,7 +3,7 @@ import { describeRoute } from 'hono-openapi'
 import { env } from 'std-env'
 import { customArktypeValidator } from '#src/helpers/arktype.js'
 import { appFactory } from '#src/helpers/factory.js'
-import { getCachedGrammy, initGrammy } from '#src/providers/telegram/grammy-main.js'
+import { createGrammy } from '#src/providers/telegram/grammy-main.js'
 
 export const dummyGrammyRoute = appFactory.createApp()
   /**
@@ -14,8 +14,7 @@ export const dummyGrammyRoute = appFactory.createApp()
     // Machine-only: Telegram calls this webhook, not API clients. Hidden from the public spec.
     describeRoute({ hide: true }),
     async (c) => {
-      // Initialize grammy on-demand
-      const { routeHandler } = getCachedGrammy() ?? await initGrammy()
+      const { routeHandler } = createGrammy()
 
       return routeHandler(c)
     },
@@ -39,7 +38,7 @@ export const dummyGrammyRoute = appFactory.createApp()
       if (!env.DUMMY_GRAMMY_API_KEY || apiKey !== env.DUMMY_GRAMMY_API_KEY)
         return c.text('Unauthorized', 401)
 
-      const { bot } = getCachedGrammy() ?? await initGrammy()
+      const { bot } = createGrammy()
 
       await bot.api.sendMessage(
         chatId,

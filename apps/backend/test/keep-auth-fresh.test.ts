@@ -5,6 +5,7 @@ import process from 'node:process'
 import { Hono } from 'hono'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+process.env.FRONTEND_URL = 'https://127.0.0.1:3300'
 process.env.WORKOS_CLIENT_ID = 'client_test'
 process.env.WORKOS_API_KEY = 'sk_test'
 process.env.WORKOS_REDIRECT_URI = 'https://127.0.0.1:3300/api/auth/callback'
@@ -258,7 +259,7 @@ describe('session refresh', () => {
 
     const res = await app.request('/authState')
 
-    await expect(res.json()).resolves.toEqual({ userAuth: null, tokens: null })
+    await expect(res.json()).resolves.toEqual({ configured: true, userAuth: null, tokens: null })
     expect(session.data.userAuth).toBeUndefined()
   })
 
@@ -268,6 +269,19 @@ describe('session refresh', () => {
 
     expect((await app.request('/authState')).status).toBe(503)
     expect(session.data.userAuth).toBeDefined()
+  })
+
+  it('gives the page the access token only', async () => {
+    const accessToken = await token({ age: 5, lifetime: 5 * MINUTE })
+    const { app } = await setup(accessToken)
+
+    const body = await (await app.request('/authState')).json()
+
+    expect(body).toMatchObject({
+      configured: true,
+      tokens: { accessToken },
+    })
+    expect(JSON.stringify(body)).not.toContain('refresh_1')
   })
 
   it('does not refresh a freshly issued 5-minute token', async () => {

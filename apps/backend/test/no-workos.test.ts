@@ -26,7 +26,7 @@ describe('backend without WorkOS keys', () => {
     const res = await app.request('/api/auth/authState')
 
     expect(res.status).toBe(200)
-    await expect(res.json()).resolves.toEqual({ userAuth: null, tokens: null })
+    await expect(res.json()).resolves.toEqual({ configured: false, userAuth: null, tokens: null })
   })
 
   it.each(['/api/auth/login', '/api/auth/callback?code=x', '/api/auth/logout'])('answers %s with a typed error naming the missing env', async (path) => {
@@ -43,7 +43,12 @@ describe('backend without WorkOS keys', () => {
 describe('startup report', () => {
   async function startWith(vars: Record<string, string>) {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    for (const key of ['WORKOS_CLIENT_ID', 'WORKOS_API_KEY', 'WORKOS_REDIRECT_URI'])
+    for (const key of [
+      'WORKOS_CLIENT_ID',
+      'WORKOS_API_KEY',
+      'WORKOS_REDIRECT_URI',
+      'FRONTEND_URL',
+    ])
       vi.stubEnv(key, vars[key] ?? '')
     vi.resetModules()
     try {
@@ -57,18 +62,23 @@ describe('startup report', () => {
   }
 
   it('names what is missing from a half-finished WorkOS setup', async () => {
-    const logged = await startWith({ WORKOS_CLIENT_ID: 'client_test' })
+    const logged = await startWith({ WORKOS_CLIENT_ID: 'client_test', WORKOS_REDIRECT_URI: 'u' })
 
     expect(logged).toHaveLength(1)
-    expect(logged[0]).toMatch(/WORKOS_API_KEY, WORKOS_REDIRECT_URI/)
+    expect(logged[0]).toMatch(/WORKOS_API_KEY, FRONTEND_URL/)
   })
 
-  it('stays silent without keys, even with the committed default redirect URI', async () => {
+  it('stays silent without keys, even with the committed default addresses', async () => {
     expect(await startWith({})).toEqual([])
-    expect(await startWith({ WORKOS_REDIRECT_URI: 'https://127.0.0.1:3300/api/auth/callback' })).toEqual([])
+    expect(await startWith({ WORKOS_REDIRECT_URI: 'https://127.0.0.1:3300/api/auth/callback', FRONTEND_URL: 'https://127.0.0.1:3300' })).toEqual([])
   })
 
   it('stays silent when everything is set', async () => {
-    expect(await startWith({ WORKOS_CLIENT_ID: 'c', WORKOS_API_KEY: 'k', WORKOS_REDIRECT_URI: 'u' })).toEqual([])
+    expect(await startWith({
+      WORKOS_CLIENT_ID: 'c',
+      WORKOS_API_KEY: 'k',
+      WORKOS_REDIRECT_URI: 'u',
+      FRONTEND_URL: 'f',
+    })).toEqual([])
   })
 })

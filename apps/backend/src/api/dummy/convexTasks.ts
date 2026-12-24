@@ -2,7 +2,7 @@ import { type } from 'arktype'
 import { api } from 'backend-convex/convex/_generated/api'
 import { describeRoute, resolver } from 'hono-openapi'
 import { appFactory } from '#src/helpers/factory.js'
-import { getConvexClient } from '#src/providers/baas/convex-main.js'
+import { createConvexClient } from '#src/providers/baas/convex-main.js'
 
 export const dummyConvexTasksRoute = appFactory.createApp()
   .get(
@@ -30,8 +30,7 @@ export const dummyConvexTasksRoute = appFactory.createApp()
       },
     }),
     async (c) => {
-      const convexClient = await getConvexClient()
-      const allTasks = await convexClient.query(api.tasks.get)
+      const allTasks = await createConvexClient().query(api.tasks.get)
       return c.json(allTasks)
     },
   )

@@ -1,75 +1,26 @@
 import type { BotFullInfo } from 'grammy/types'
 import { Bot, webhookCallback } from 'grammy'
 import { env } from 'std-env'
-import { cacheProvider, getCachedProvider, isNonSharingPlatforms } from '..'
 
-export function getCachedGrammy(): Awaited<ReturnType<typeof initGrammy>> | undefined {
-  return getCachedProvider('grammy-main--grammy')
-}
-
-export async function getGrammy() {
-  const cached = getCachedGrammy()
-
-  if (!cached && !isNonSharingPlatforms)
-    throw new Error('Not initialized')
-
-  return cached ?? await initGrammy()
-}
-
-export async function initGrammy() {
-  const cached = getCachedGrammy()
-
-  if (!isNonSharingPlatforms && cached)
-    console.warn('Already initialized')
-
-  const requiredEnvs = {
-    botToken: env.GRAMMY_MAIN_TOKEN!,
-    // Without it, anyone could send the webhook made-up updates.
-    webHookSecretToken: env.GRAMMY_MAIN_WEBHOOK_SECRET_TOKEN!,
-  }
-
-  const missingEnvs = Object.entries(requiredEnvs).flatMap(([key, value]) => value
-    ? []
-    : key)
+/**
+ * A new bot per call. Set `GRAMMY_MAIN_BOT_INFO` in production: without it, every update first asks
+ * Telegram who the bot is.
+ */
+export function createGrammy() {
+  const missingEnvs = ['GRAMMY_MAIN_TOKEN', 'GRAMMY_MAIN_WEBHOOK_SECRET_TOKEN'].filter(key => !env[key])
   if (missingEnvs.length)
     throw new Error(`Missing required env: ${missingEnvs.join(', ')}`)
 
-  const grammy = await setupGrammy({
-    ...requiredEnvs,
-    ...(env.GRAMMY_MAIN_BOT_INFO
-      ? {
-          botInfo: JSON.parse(env.GRAMMY_MAIN_BOT_INFO),
-        }
-      : {}),
+  const bot = new Bot(env.GRAMMY_MAIN_TOKEN!, {
+    botInfo: env.GRAMMY_MAIN_BOT_INFO
+      ? JSON.parse(env.GRAMMY_MAIN_BOT_INFO) as BotFullInfo
+      : undefined,
   })
-
-  cacheProvider('grammy-main--grammy', grammy)
-
-  return grammy
-}
-
-export type GrammyBotConfig = {
-  botToken: string
-  webHookSecretToken: string
-  botInfo?: BotFullInfo
-}
-export async function setupGrammy(config: GrammyBotConfig) {
-  const bot = new Bot(config.botToken, {
-    botInfo: config.botInfo,
-  })
-
-  await registerHandlersForGrammyBot(bot)
+  bot.command('start', ctx => ctx.reply('Welcome! Up and running.'))
 
   return {
     bot,
-    routeHandler: webhookCallback(
-      bot,
-      'hono',
-      { secretToken: config.webHookSecretToken },
-    ),
+    // Without the secret, anyone could send the webhook made-up updates.
+    routeHandler: webhookCallback(bot, 'hono', { secretToken: env.GRAMMY_MAIN_WEBHOOK_SECRET_TOKEN! }),
   }
-}
-
-export async function registerHandlersForGrammyBot(bot: Bot) {
-  bot.command('start', ctx => ctx.reply('Welcome! Up and running.'))
 }

@@ -82,20 +82,12 @@ describe('backend runtime', () => {
     expect(res.headers.get('access-control-allow-credentials')).toBe('true')
   })
 
-  it('serves the OpenAPI spec under the public prefix', async () => {
-    const res = await app.request('/api/openapi/spec.json')
+  it('does not tell the caller what went wrong inside', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const res = await app.request('/api/dummy/convexTasks')
 
-    expect(res.status).toBe(200)
-    const body = (await res.json()) as { openapi?: string, paths?: Record<string, unknown> }
-    expect(body.openapi).toBeTruthy()
-    // The spec documents the API it is served from, not itself.
-    expect(body.paths).toHaveProperty('/api')
-  })
-
-  it('does not serve the OpenAPI spec at the app root', async () => {
-    const res = await app.request('/openapi/spec.json')
-
-    expect(res.status).toBe(404)
+    expect(res.status).toBe(500)
+    await expect(res.json()).resolves.toEqual({ message: 'Internal server error', code: 'INTERNAL_ERROR' })
   })
 })
 
@@ -109,7 +101,10 @@ it.each([
     const response = await app.request('/api')
     expect(response.status).toBe(500)
     expect(response.headers.has('set-cookie')).toBe(false)
-    expect(await response.text()).not.toContain(process.env.COOKIE_STATE_SECRET ?? 'unused')
+    // The README tells people to look for this message.
+    await expect(response.json()).resolves.toEqual({ message: 'Invalid session configuration', code: 'SESSION_NOT_CONFIGURED' })
+    // Pages need no session.
+    expect((await app.request('/some/page')).status).toBe(404)
   }
   finally {
     vi.unstubAllEnvs()

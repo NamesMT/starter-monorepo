@@ -1,19 +1,20 @@
+import { DetailedError } from '@namesmt/utils'
 import { createCookieState } from 'hono-cookie-state'
 import { cors } from 'hono/cors'
 import { logger as loggerMiddleware } from 'hono/logger'
+import { secureHeaders } from 'hono/secure-headers'
 import { env, isWorkerd } from 'std-env'
 import { errorHandler } from '#src/helpers/error.js'
-import { appFactory, triggerFactory } from '#src/helpers/factory.js'
+import { appFactory } from '#src/helpers/factory.js'
 import { apiApp } from './api/$'
 import { setupOpenAPI } from './openAPI'
-import { providersInit } from './providers'
 import { reportPartialWorkOSConfig } from './providers/auth/workos-main'
 
 function cookieSecret(name: 'COOKIE_STATE_SECRET' | 'AUTH_COOKIE_SECRET') {
   return (bindings: Record<string, string | undefined>) => {
     const secret = bindings[name]
     if (typeof secret !== 'string' || secret.length < 32 || bindings.COOKIE_STATE_SECRET === bindings.AUTH_COOKIE_SECRET)
-      throw new Error('Invalid session configuration')
+      throw new DetailedError('Invalid session configuration', { statusCode: 500, code: 'SESSION_NOT_CONFIGURED' })
     return secret
   }
 }
@@ -21,9 +22,6 @@ function cookieSecret(name: 'COOKIE_STATE_SECRET' | 'AUTH_COOKIE_SECRET') {
 reportPartialWorkOSConfig()
 
 export const app = appFactory.createApp()
-  // Initialize providers
-  .use(providersInit)
-
   // Register global not found handler
   .notFound((c) => {
     if (c.req.path.startsWith('/api'))
@@ -45,17 +43,17 @@ export const app = appFactory.createApp()
   // Request logging middleware
   .use(loggerMiddleware())
 
-  // Register trigger routes, after the logging middleware but before the request-based middlewares
-  .route('/', triggerFactory.honoApp)
-
   // CORS middleware
   .use(cors({
-    origin: [env.FRONTEND_URL!],
+    origin: env.FRONTEND_URL ?? [],
     credentials: true,
   }))
 
-  // Main cookie session for general use
-  .use(createCookieState({
+  // HSTS is left to the domain's owner: Hono's default also covers all subdomains
+  .use('/api/*', secureHeaders({ strictTransportSecurity: false }))
+
+  // Main cookie session for general use, for the API only: pages must load without the secrets
+  .use('/api/*', createCookieState({
     key: 'session',
     secret: cookieSecret('COOKIE_STATE_SECRET'),
     cookieOptions: {
@@ -67,7 +65,7 @@ export const app = appFactory.createApp()
     },
   }))
   // Auth-related cookie session
-  .use(createCookieState({
+  .use('/api/*', createCookieState({
     key: 'backend-auth',
     secret: cookieSecret('AUTH_COOKIE_SECRET'),
     cookieOptions: {
