@@ -78,13 +78,14 @@ const isGenerating = computed(() =>
                 :value="part.text"
               >
                 <!-- A message's frontmatter must pick neither the root tag nor the tag map. -->
+                <!-- Confined to the card's full width, as list numbers and focus outlines sit left of the text. -->
                 <MDCRenderer
                   v-if="body"
                   tag="div"
                   :body="safeMessageBody(body)"
                   :data="{ ...data, mdc: undefined }"
                   :components="messageComponents"
-                  class="[contain:paint] [&_svg]:(max-h-150 max-w-full) only-child:[&>.prose-p]:my-0"
+                  class="px-4 [contain:paint] overflow-x-auto -mx-4 [&_svg]:(max-h-150 max-w-full) only-child:[&>.prose-p]:my-0"
                 />
               </MDC>
               <ChatMessageReasoning
