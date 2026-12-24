@@ -177,6 +177,8 @@ Convex stays, with the task list demo.
    - `@local/nuxt-layer-chat` in `apps/frontend/nuxt.config.ts` and `apps/frontend/package.json`
    - `chatTables`, `registerChatCrons`, `registerChatRoutes` and `shardedCounter` in `schema.ts`, `crons.ts`, `http.ts` and `convex.config.ts` in `apps/backend-convex/convex`
    - the `chat` sheet in `locals/locales/entry.ts` and `i18n.json`
-3. Run `pnpm install`, `pnpm -F=backend-convex dev:prepare` to regenerate `convex/_generated`, then `pnpm run check`.
+   - in `apps/backend-convex/package.json`: `@ai-sdk/*`, `@convex-dev/sharded-counter`, `@hono/zod-validator`, `@openrouter/ai-sdk-provider`, `ai`, `ai-fallback`, `kontroll` and `zod`
+3. Run `pnpm install`, then `pnpm -F=backend-convex dev:prepare` to regenerate `convex/_generated`. It needs a dev deployment with the `CUSTOM_JWT_*` variables set; without one, delete the lines naming `messages`, `threads`, `files` and `shardedCounter` from `api.d.ts` there.
+4. Run `pnpm run check`.
 
 On a deployment that already holds chats, Convex keeps the old `threads` and `messages` data until you delete those tables in its dashboard.
