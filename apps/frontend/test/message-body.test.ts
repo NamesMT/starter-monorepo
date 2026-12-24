@@ -61,6 +61,7 @@ describe('safeMessageBody', () => {
     ['classes on code', '```ts {class="fixed"}\nx\n```\n\n`x`{.fixed}'],
     ['popover', '<div popover="fixed">x</div>'],
     ['overflowing svg', '<svg overflow="fixed"><rect width="9999"/></svg>'],
+    ['oversized formula', '<math><mpadded width="fixed" voffset="fixed"><mtext mathsize="fixed">x</mtext></mpadded></math>'],
     ['stylesheet', '<style>.shiki span { position: fixed }</style>'],
     ['stylesheet with an import', '<style>@import "//a.test/fixed"; .shiki span {}</style>'],
     ['linked stylesheet', '<link rel="stylesheet" href="https://a.test/fixed.css">'],
@@ -92,7 +93,7 @@ describe('safeMessageBody', () => {
     '```html\n<iframe src="x"></iframe>\n```\n\n> q\n\n---\n\n![a](https://a.test/x.png) :smile:',
     '<details><summary>s</summary>x</details> <kbd>k</kbd> H<sub>2</sub>O',
     '<svg viewBox="0 0 1 1"><defs><linearGradient id="a"><stop/></linearGradient></defs><path d="M0"/></svg>',
-    '<math><mfrac><mn>1</mn><mi>x</mi></mfrac></math>',
+    '<math display="block"><mfrac><mn>1</mn><mi mathvariant="normal">x</mi></mfrac></math>',
   ])('leaves a normal message as it is: %s', async (markdown) => {
     const body = await parse(markdown)
 

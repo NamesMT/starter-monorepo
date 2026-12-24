@@ -5,6 +5,11 @@ export const EMBED_TAG = 'chat-embed'
 /** Elements that load another page; shown as `ChatMessageEmbed`. */
 const pageTags = new Set(['iframe', 'frame', 'embed', 'object'])
 
+const mathTags = ['math', 'annotation', 'merror', 'mfrac', 'mi', 'mmultiscripts', 'mn', 'mo', 'mover', 'mpadded', 'mphantom', 'mroot', 'mrow', 'ms', 'mspace', 'msqrt', 'mstyle', 'msub', 'msubsup', 'msup', 'mtable', 'mtd', 'mtext', 'mtr', 'munder', 'munderover', 'semantics']
+
+/** The rest are sizes and offsets, which can blow a formula up over the conversation. */
+const mathAttributes = new Set(['accent', 'accentunder', 'columnspan', 'dir', 'display', 'displaystyle', 'encoding', 'fence', 'form', 'mathvariant', 'rowspan', 'separator', 'stretchy', 'xmlns'])
+
 /**
  * Without forms, dialogs and styles, which could fake a login page. `foreignObject`, animations and
  * `maction` are left out as they can smuggle in the rest.
@@ -14,8 +19,7 @@ const allowedTags = new Set([
   ...['a', 'abbr', 'address', 'area', 'article', 'aside', 'audio', 'b', 'bdi', 'bdo', 'blockquote', 'br', 'caption', 'cite', 'code', 'col', 'colgroup', 'data', 'dd', 'del', 'details', 'dfn', 'div', 'dl', 'dt', 'em', 'figcaption', 'figure', 'footer', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hgroup', 'hr', 'i', 'img', 'ins', 'kbd', 'li', 'main', 'map', 'mark', 'menu', 'meter', 'nav', 'ol', 'p', 'picture', 'pre', 'progress', 'q', 'rp', 'rt', 'ruby', 's', 'samp', 'section', 'small', 'source', 'span', 'strong', 'sub', 'summary', 'sup', 'table', 'tbody', 'td', 'template', 'tfoot', 'th', 'thead', 'time', 'tr', 'track', 'u', 'ul', 'var', 'video', 'wbr'],
   // SVG, as the parser spells it
   ...['svg', 'circle', 'clip-path', 'defs', 'desc', 'ellipse', 'g', 'image', 'line', 'linear-gradient', 'marker', 'mask', 'path', 'pattern', 'polygon', 'polyline', 'radial-gradient', 'rect', 'stop', 'symbol', 'text', 'title', 'tspan', 'use'],
-  // MathML
-  ...['math', 'annotation', 'merror', 'mfrac', 'mi', 'mmultiscripts', 'mn', 'mo', 'mover', 'mpadded', 'mphantom', 'mroot', 'mrow', 'ms', 'mspace', 'msqrt', 'mstyle', 'msub', 'msubsup', 'msup', 'mtable', 'mtd', 'mtext', 'mtr', 'munder', 'munderover', 'semantics'],
+  ...mathTags,
   // MDC's `{{ value }}`
   'binding',
 ])
@@ -48,7 +52,7 @@ function safeNode(node: MDCNode): MDCNode {
 
   const children = (node.children ?? []).map(safeNode)
   return allowedTags.has(node.tag)
-    ? { ...node, props: safeProps(node.props), children }
+    ? { ...node, props: safeProps(node), children }
     : { type: 'element', tag: 'span', props: {}, children }
 }
 
@@ -56,11 +60,13 @@ function safeNode(node: MDCNode): MDCNode {
 const parserClass = /^(?:language-\S+|shiki(?:-themes)?|line|highlight|contains-task-list|task-list-item|footnotes|sr-only|data-footnote-backref)$/
 
 /** Drops what changes the look or place of an element, and every bound (`:x`, `v-x`, `@x`) attribute. */
-function safeProps(props: Record<string, any> = {}) {
+function safeProps({ tag, props = {} }: MDCElement) {
   const safe: Record<string, any> = {}
   for (const [key, value] of Object.entries(props)) {
     const name = key.toLowerCase()
     if (!/^[a-z_]/.test(name) || name.startsWith('v-') || name === 'popover' || name === 'overflow')
+      continue
+    if (mathTags.includes(tag) && !mathAttributes.has(name))
       continue
 
     if (name === 'class' || name === 'classname')
