@@ -28,6 +28,8 @@ function fail(message) {
 function parseName(input) {
   if (!/^[a-z0-9](?:[a-z0-9-]{0,52}[a-z0-9])?$/.test(input))
     throw new Error('use lowercase letters, digits and dashes for the name, at most 54')
+  if (fs.existsSync(path.join(root, 'apps', input)))
+    throw new Error(`apps/${input} already has this name`)
   return input
 }
 
