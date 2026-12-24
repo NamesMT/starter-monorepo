@@ -51,7 +51,7 @@ const { isPending, isError, data, error } = useQuery({
           ]"
         />
         <GridMaker
-          class="[&_.GridMaker\_\_col]:nth-[1]:[&_.GridMaker\_\_row]:rounded-full" :value="[
+          class="[&_.GridMaker\_\_row]:nth-[1]:[&_.GridMaker\_\_col]:rounded-full" :value="[
             '*',
             '*',
             '*',

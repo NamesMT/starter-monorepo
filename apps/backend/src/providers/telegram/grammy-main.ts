@@ -1,4 +1,4 @@
-import type { UserFromGetMe } from 'grammy/types'
+import type { BotFullInfo } from 'grammy/types'
 import { Bot, webhookCallback } from 'grammy'
 import { env } from 'std-env'
 import { cacheProvider, getCachedProvider, isNonSharingPlatforms } from '..'
@@ -50,7 +50,7 @@ export async function initGrammy() {
 export type GrammyBotConfig = {
   botToken: string
   webHookSecretToken?: string
-  botInfo?: UserFromGetMe
+  botInfo?: BotFullInfo
 }
 export async function setupGrammy(config: GrammyBotConfig) {
   const bot = new Bot(config.botToken, {

@@ -6,18 +6,21 @@ import.meta.env.TARGET ??= import.meta.env.NODE_ENV
 if (import.meta.env.TARGET === 'workerdLocal') {
   config({
     path: ['.env.workerd.dev.local', '.env.workerd.dev'],
+    quiet: true,
   })
   import.meta.env.NUXT_PUBLIC_CONVEX_URL ||= (await getConvexEnvs()).CONVEX_URL || ''
 }
 else if (import.meta.env.TARGET === 'development') {
   config({
     path: ['.env.dev.local', '.env.dev'],
+    quiet: true,
   })
   import.meta.env.NUXT_PUBLIC_CONVEX_URL ||= (await getConvexEnvs()).CONVEX_URL || ''
 }
 else {
   config({
     path: ['.env.prod.local', '.env.prod'],
+    quiet: true,
   })
 }
 
