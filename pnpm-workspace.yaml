@@ -52,7 +52,6 @@ catalog:
   # Accepts only the `arktype` of its own version: update them together.
   '@ark/aot': ^3.0.11
   '@convex-dev/rate-limiter': ^0.5.0
-  '@convex-dev/sharded-counter': ^0.2.4
   '@dotenvx/dotenvx': ^2.38.2
   '@hono/zod-validator': ^0.9.2
   '@i18n-micro/core': ^2.1.0
@@ -102,6 +101,7 @@ catalog:
   drizzle-orm: ^0.45.4
   embla-carousel-vue: ^8.6.0
   eslint: ^10.17.0
+  eventsource-parser: ^3.1.1
   grammy: ^1.48.0
   happy-dom: ^21.0.4
   hono: ^5.0.5
@@ -114,7 +114,6 @@ catalog:
   lint-staged: ^17.7.1
   nuxt: ^4.7.1
   nuxt-i18n-micro: ^4.1.7
-  nuxt-svgo: ^5.3.6
   pathe: ^2.0.3
   pg: ^8.23.1
   publint: ^0.3.25

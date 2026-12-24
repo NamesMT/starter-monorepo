@@ -1,16 +1,65 @@
-export async function simpleMessagesToString(messages: {
-  id: string
-  role: string
-  content: string
-}[]) {
-  return messages.map(m => `@-- Message ID: ${m.id}\nRole: ${m.role}\nContent:\n${m.content}`).join('\n--@\n')
-}
+import { randomStr } from '@namesmt/utils'
 
 export interface AgentObject {
   provider: string
   model: string
   modelSettings?: CommonModelSettings
   apiKey?: string
+  /** Only with a provider id from {@link createCustomProviderId}. */
+  custom?: CustomProvider
+}
+
+/** An endpoint the user added, called with the wire format of its type. */
+export interface CustomProvider {
+  type: 'openai' | 'anthropic'
+  /** As the user typed it; {@link parseProviderBaseUrl} makes sense of it. */
+  baseURL: string
+  /** For display only: it is neither unique nor sent to the server. */
+  name?: string
+}
+
+/** Unique within one browser's settings. Never has a `/`, which separates provider and model. */
+export function createCustomProviderId() {
+  return `custom:${randomStr(12)}`
+}
+
+export function isCustomProviderId(provider: string) {
+  return /^custom:[\w-]{1,64}$/.test(provider)
+}
+
+/**
+ * The URL a custom provider's requests go below, or `undefined` for one that cannot be used.
+ *
+ * Takes a base URL or a whole endpoint. A base URL without a version gets `/v1`, as vendors often
+ * document it without; an endpoint is taken at its word.
+ */
+export function parseProviderBaseUrl({ type, baseURL }: Pick<CustomProvider, 'type' | 'baseURL'>): string | undefined {
+  let url: URL
+  try {
+    url = new URL(baseURL.trim())
+  }
+  catch {
+    return undefined
+  }
+  if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.search || url.hash)
+    return undefined
+
+  const path = url.pathname.replace(/\/+$/, '')
+  const base = path.replace(/\/(?:chat\/completions|messages)$/, '')
+  // OpenAI-compatible paths can be anything, like `/v1beta/openai`.
+  const needsVersion = base === path && (!path || (type === 'anthropic' && !/\/v\d\w*$/.test(path)))
+
+  return `${url.origin}${base}${needsVersion
+    ? '/v1'
+    : ''}`
+}
+
+/** The address a custom provider's requests go to, to show it before a key is sent there. */
+export function providerRequestUrl(custom: Pick<CustomProvider, 'type' | 'baseURL'>) {
+  const base = parseProviderBaseUrl(custom)
+  return base && `${base}${custom.type === 'anthropic'
+    ? '/messages'
+    : '/chat/completions'}`
 }
 
 /**
@@ -82,17 +131,6 @@ export function getMessageText(parts: readonly ChatPart[] | undefined): string {
 
   return parts
     .filter((part): part is ChatTextPart => part.type === 'text')
-    .map(part => part.text)
-    .join('')
-}
-
-/** Concatenated reasoning text, for callers that treat thinking separately from the answer. */
-export function getMessageReasoning(parts: readonly ChatPart[] | undefined): string {
-  if (!parts?.length)
-    return ''
-
-  return parts
-    .filter((part): part is ChatReasoningPart => part.type === 'reasoning')
     .map(part => part.text)
     .join('')
 }
@@ -188,6 +226,8 @@ export interface HostedProvider extends CommonProviderAgentsSettings {
 export interface CommonProviderAgentsSettings {
   enabled: boolean
   apiKey?: string
+  /** Only on providers the user added, whose key in the record is a {@link createCustomProviderId}. */
+  custom?: CustomProvider
   models: {
     [key: string]: CommonModelSettings
   }
@@ -214,9 +254,7 @@ export interface ChatStreamMetadata {
   messageId: string
   /** Convex id of the user message that triggered this stream, when known. */
   userMessageId?: string
-  /** The stream session id, used for resume + dedupe. */
   streamId: string
-  resuming: boolean
   /** Last chunk of a regenerate or edit: whether nothing was saved, so the thread is as it was. */
   discarded?: boolean
 }
@@ -228,12 +266,21 @@ export const CHAT_ATTACHMENT_LIMITS = {
   maxCount: 5,
   /** 10 MiB */
   maxFileSize: 10 * 1024 * 1024,
+  /** All files of a message. The server holds them in memory, of which a Convex HTTP action has 64 MiB. */
+  maxTotalSize: 10 * 1024 * 1024,
 } as const
 
 /** Why this many files cannot be sent, or `undefined` when they can. */
 export function attachmentCountError(count: number) {
   return count > CHAT_ATTACHMENT_LIMITS.maxCount
     ? `You can attach at most ${CHAT_ATTACHMENT_LIMITS.maxCount} files`
+    : undefined
+}
+
+/** Why files of this size together cannot be sent, or `undefined` when they can. */
+export function attachmentTotalSizeError(bytes: number) {
+  return bytes > CHAT_ATTACHMENT_LIMITS.maxTotalSize
+    ? `The attachments of a message can have at most ${formatFileSize(CHAT_ATTACHMENT_LIMITS.maxTotalSize)} together`
     : undefined
 }
 
@@ -252,16 +299,6 @@ export const CHAT_INPUT_LIMITS = {
   /** Output tokens a caller may request; the rest is the model's own default. */
   maxOutputTokens: 8_000,
 } as const
-
-/**
- * Fallback attachment capabilities used when a model does not declare its own
- * `attachments` accept list. Kept deliberately conservative.
- */
-export const DEFAULT_ATTACHMENT_ACCEPT = [
-  'image/*',
-  'application/pdf',
-  'text/*',
-] as const
 
 /**
  * One entry in the hosted free chain: where to reach it and what it can do.
@@ -322,10 +359,9 @@ export const HOSTED_AUTO_MODEL = 'auto/free'
  * The built-in hosted models, defined once so the client picker and the server's
  * capability checks cannot drift apart.
  *
- * `auto/free` advertises the *intersection* of the chain's capabilities, not the union: any
- * member may end up serving the request, so it must only claim what all of them can do. The
- * keyless members take no attachments, so `auto/free` advertises none — pick a specific
- * model when sending an image.
+ * Any member of the chain may end up answering for `auto/free`, so it takes only the attachments
+ * all of them do: none. Pick a specific model to send an image. Tools are offered although the last
+ * member may ignore them, as an answer without them is still an answer.
  */
 export const HOSTED_MODELS: Record<string, CommonModelSettings> = {
   [HOSTED_AUTO_MODEL]: {

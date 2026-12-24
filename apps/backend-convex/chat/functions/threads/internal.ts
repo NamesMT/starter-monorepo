@@ -11,11 +11,11 @@ export const updateThreadInfo = internalMutation({
     timestamp: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const thread = await ctx.db.get(args.threadId)
+    const thread = await ctx.db.get('threads', args.threadId)
     if (!thread)
       throw new Error('Thread not found')
 
-    await ctx.db.patch(args.threadId, {
+    await ctx.db.patch('threads', args.threadId, {
       ...clearUndefined({
         title: args.title,
         timestamp: args.timestamp,
@@ -27,7 +27,7 @@ export const updateThreadInfo = internalMutation({
 export const clearAll = internalMutation({
   args: {},
   handler: async (ctx) => {
-    const { deleted, remaining } = await deleteInBatches(ctx, ctx.db.query('threads'))
+    const { deleted, remaining } = await deleteInBatches(ctx, 'threads', ctx.db.query('threads'))
 
     if (remaining)
       await ctx.scheduler.runAfter(0, internal.threads.clearAll, {})
@@ -43,12 +43,11 @@ export const clearAll = internalMutation({
 export const finishDelete = internalMutation({
   args: {
     threadId: v.id('threads'),
-    /** Unused: still sent by deletions that were scheduled before this was deployed. */
-    lockerKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const { deleted, remaining } = await deleteInBatches(
       ctx,
+      'messages',
       ctx.db.query('messages')
         .withIndex('by_thread_and_timestamp', q => q.eq('threadId', args.threadId)),
     )
@@ -59,8 +58,8 @@ export const finishDelete = internalMutation({
     }
 
     // The thread may already be gone if this is a retried pass.
-    if (await ctx.db.get(args.threadId))
-      await ctx.db.delete(args.threadId)
+    if (await ctx.db.get('threads', args.threadId))
+      await ctx.db.delete('threads', args.threadId)
 
     return { deleted, remaining: 0 }
   },

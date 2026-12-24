@@ -1,5 +1,17 @@
 <script setup lang="ts">
 import type { CommonProviderAgentsSettings } from '@local/common/src/chat'
+import { providerRequestUrl } from '@local/common/src/chat'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/alert-dialog'
 import {
   Dialog,
   DialogContent,
@@ -25,10 +37,45 @@ type ModelSettings = CommonProviderAgentsSettings['models'][string]
 const {
   name,
   settings,
+  defaultOpen = false,
 } = defineProps<{
   name: string
   settings: CommonProviderAgentsSettings
+  defaultOpen?: boolean
 }>()
+
+const emit = defineEmits<{
+  /** Only for a provider the user added. */
+  remove: []
+}>()
+
+const { ts } = useI18n()
+const label = computed(() => settings.custom
+  ? customProviderName(settings.custom)
+  : ts(`chat.provider.${name}`))
+
+const CUSTOM_TYPES = [
+  { type: 'openai', key: 'typeOpenai' },
+  { type: 'anthropic', key: 'typeAnthropic' },
+] as const
+
+const requestUrl = computed(() => settings.custom && providerRequestUrl(settings.custom))
+/** Not while the address is typed for the first time. */
+const isUrlLeft = ref(!!settings.custom?.baseURL)
+const isUrlInvalid = computed(() => isUrlLeft.value && !!settings.custom?.baseURL.trim() && !requestUrl.value)
+
+const isOpen = ref(defaultOpen)
+const isRemoving = ref(false)
+
+/**
+ * Only now: a dialog removed while it is open leaves the page unclickable. A provider that was added
+ * and closed again without entering anything goes too.
+ */
+function onClosed() {
+  const { custom, apiKey, models } = settings
+  if (isRemoving.value || (custom && !custom.name?.trim() && !custom.baseURL.trim() && !apiKey?.trim() && !Object.keys(models).length))
+    emit('remove')
+}
 
 /** Quick toggles that map to an entry in a model's `attachments` accept list. */
 const ATTACHMENT_PRESETS = [
@@ -121,23 +168,80 @@ function renameModel(oldModel: string, event: Event) {
 </script>
 
 <template>
-  <Dialog>
+  <Dialog v-model:open="isOpen">
     <DialogTrigger as-child>
       <slot />
     </DialogTrigger>
-    <DialogContent class="max-h-[85dvh] overflow-y-auto sm:max-w-[560px]">
+    <DialogContent class="max-h-[85dvh] overflow-y-auto sm:max-w-[560px]" @close-auto-focus="onClosed">
       <DialogHeader>
-        <DialogTitle>{{ $t(`chat.provider.${name}`) }}</DialogTitle>
+        <DialogTitle>{{ label }}</DialogTitle>
         <DialogDescription>
           {{ $t('chat.settings.providerDialog.description') }}
         </DialogDescription>
       </DialogHeader>
 
       <div class="py-4 gap-5 grid">
+        <!-- eslint-disable vue/no-mutating-props -->
+        <template v-if="settings.custom">
+          <div class="gap-1.5 grid items-center">
+            <Label for="provider-settings-dialog_name">{{ $t('chat.settings.providerDialog.custom.name') }}</Label>
+            <Input
+              id="provider-settings-dialog_name" v-model="settings.custom.name"
+              :placeholder="$ts('chat.settings.providerDialog.custom.namePlaceholder')"
+            />
+          </div>
+
+          <div class="gap-1.5 grid">
+            <Label id="provider-settings-dialog_type">{{ $t('chat.settings.providerDialog.custom.type') }}</Label>
+            <div class="flex flex-wrap gap-1.5" role="group" aria-labelledby="provider-settings-dialog_type">
+              <button
+                v-for="{ type, key } of CUSTOM_TYPES" :key="type"
+                type="button"
+                class="text-xs px-2 py-0.5 kit-focus border rounded-full transition-colors"
+                :class="settings.custom.type === type
+                  ? 'bg-primary text-primary-foreground border-transparent'
+                  : 'border-input text-muted-foreground hover:(bg-accent text-accent-foreground)'"
+                :aria-pressed="settings.custom.type === type"
+                @click="settings.custom.type = type"
+              >
+                {{ $t(`chat.settings.providerDialog.custom.${key}`) }}
+              </button>
+            </div>
+          </div>
+
+          <div class="gap-1.5 grid items-center">
+            <Label for="provider-settings-dialog_baseURL">{{ $t('chat.settings.providerDialog.custom.baseURL') }}</Label>
+            <Input
+              id="provider-settings-dialog_baseURL" v-model="settings.custom.baseURL"
+              type="url" maxlength="500" placeholder="https://api.example.com/v1"
+              autocomplete="off" autocapitalize="off" spellcheck="false"
+              :class="isUrlInvalid && 'border-destructive'"
+              :aria-invalid="isUrlInvalid" aria-describedby="provider-settings-dialog_baseURL-hint"
+              @change="isUrlLeft = true"
+            />
+            <p
+              id="provider-settings-dialog_baseURL-hint" aria-live="polite"
+              class="text-xs break-all empty:hidden"
+              :class="isUrlInvalid ? 'text-destructive' : 'text-muted-foreground'"
+            >
+              <template v-if="requestUrl">
+                {{ $t('chat.settings.providerDialog.custom.requestUrl', { url: requestUrl }) }}
+              </template>
+              <template v-else-if="isUrlInvalid">
+                {{ $t('chat.settings.providerDialog.custom.invalidUrl') }}
+              </template>
+            </p>
+          </div>
+        </template>
+        <!-- eslint-enable vue/no-mutating-props -->
+
         <div class="gap-1.5 grid items-center">
           <Label for="provider-settings-dialog_apiKey">{{ $t('chat.settings.providerDialog.form.apiKey') }}</Label>
           <!-- eslint-disable-next-line vue/no-mutating-props -->
-          <Input id="provider-settings-dialog_apiKey" v-model="settings.apiKey" type="password" />
+          <Input id="provider-settings-dialog_apiKey" v-model="settings.apiKey" type="password" autocomplete="off" />
+          <p v-if="settings.custom" class="text-xs text-muted-foreground">
+            {{ $t('chat.settings.providerDialog.custom.apiKeyHint') }}
+          </p>
         </div>
 
         <div class="gap-3 grid">
@@ -273,6 +377,29 @@ function renameModel(oldModel: string, event: Event) {
             </Button>
           </div>
         </div>
+
+        <AlertDialog v-if="settings.custom">
+          <AlertDialogTrigger as-child>
+            <Button variant="outline" class="w-fit hover:text-destructive">
+              <div class="i-hugeicons:delete-02 size-4" />
+              {{ $t('chat.settings.providerDialog.custom.remove') }}
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{{ $t('chat.settings.providerDialog.custom.remove') }}</AlertDialogTitle>
+              <AlertDialogDescription class="whitespace-pre-line">
+                {{ $t('chat.settings.providerDialog.custom.removeDescription', { name: label }) }}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{{ $t('cancel') }}</AlertDialogCancel>
+              <AlertDialogAction class="text-destructive-foreground bg-destructive" @click="isRemoving = true; isOpen = false">
+                {{ $t('confirm') }}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </DialogContent>
   </Dialog>

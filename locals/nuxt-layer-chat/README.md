@@ -11,6 +11,8 @@ export default defineNuxtConfig({
 })
 ```
 
+The app must provide a `<Logo>` component, for the sidebar.
+
 Threads have no page of their own in the build: the host must answer `/chat/*` with `200.html`.
 [`public/_redirects`](./public/_redirects) does that on Cloudflare, other hosts need the same rule in their own format.
 

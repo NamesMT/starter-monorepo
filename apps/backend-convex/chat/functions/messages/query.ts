@@ -1,8 +1,7 @@
 import { ConvexError, v } from 'convex/values'
 import { query } from '../../../convex/_generated/server'
-import { singleShardCounter } from '../../utils/counters'
 import { assertThreadAccess } from '../threads/utils'
-import { resolveMessageAttachments } from './utils'
+import { countMessages, resolveMessageAttachments } from './utils'
 
 export const listByThread = query({
   args: {
@@ -10,7 +9,7 @@ export const listByThread = query({
     lockerKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const thread = await ctx.db.get(args.threadId)
+    const thread = await ctx.db.get('threads', args.threadId)
     if (!thread)
       throw new ConvexError('Thread not found')
 
@@ -34,13 +33,13 @@ export const countByThread = query({
     lockerKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const thread = await ctx.db.get(args.threadId)
+    const thread = await ctx.db.get('threads', args.threadId)
     if (!thread)
       throw new ConvexError('Thread not found')
 
     await assertThreadAccess(ctx, { thread, lockerKey: args.lockerKey })
 
-    return await singleShardCounter.count(ctx, `messages-in-thread_${args.threadId}`)
+    return await countMessages(ctx, thread)
   },
 })
 
@@ -54,7 +53,7 @@ export const latestIdByThread = query({
     lockerKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const thread = await ctx.db.get(args.threadId)
+    const thread = await ctx.db.get('threads', args.threadId)
     if (!thread)
       throw new ConvexError('Thread not found')
 
@@ -77,11 +76,11 @@ export const get = query({
     lockerKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const message = await ctx.db.get(args.messageId)
+    const message = await ctx.db.get('messages', args.messageId)
     if (!message)
       throw new ConvexError('Message not found')
 
-    const thread = await ctx.db.get(message.threadId)
+    const thread = await ctx.db.get('threads', message.threadId)
     if (!thread)
       throw new ConvexError('Thread not found')
 

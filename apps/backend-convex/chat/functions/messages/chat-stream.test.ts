@@ -31,8 +31,9 @@ function message(id: string, role: Message['role'], text: string, provider = 'op
 }
 
 let rows: Message[]
-/** Net change to the thread's message counter. */
-let counted: number
+let thread: any
+/** Net change to the thread's message count. */
+const counted = () => thread.messageCount - 4
 /** Names of mutations that changed a message. */
 let writes: string[]
 
@@ -42,14 +43,18 @@ const db = {
   normalizeId: (_table: string, id: string) => id.startsWith('bogus')
     ? null
     : id,
-  get: async (id: string) => structuredClone(rows.find(row => row._id === id)) ?? null,
+  get: async (_table: string, id: string) => structuredClone(id === 't1'
+    ? thread
+    : rows.find(row => row._id === id)) ?? null,
   insert: async (_table: string, row: any) => {
     const _id = `new${rows.length}`
     rows.push({ ...row, _id })
     return _id
   },
-  patch: async (id: string, patch: any) => {
-    const row: any = rows.find(row => row._id === id)
+  patch: async (_table: string, id: string, patch: any) => {
+    const row: any = id === 't1'
+      ? thread
+      : rows.find(row => row._id === id)
     for (const [key, value] of Object.entries(patch)) {
       if (value === undefined)
         delete row[key]
@@ -57,7 +62,7 @@ const db = {
         row[key] = value
     }
   },
-  delete: async (id: string) => {
+  delete: async (_table: string, id: string) => {
     rows = rows.filter(row => row._id !== id)
   },
   query: () => {
@@ -95,7 +100,7 @@ const db = {
 
 let functionCtx: any
 /** What the rate limiter does when a request asks it. */
-let limit: () => unknown
+let limit: (name: string) => unknown
 let lastMutation: Promise<unknown> = Promise.resolve()
 
 async function run(reference: any, args: any): Promise<any> {
@@ -104,11 +109,8 @@ async function run(reference: any, args: any): Promise<any> {
     name = getFunctionName(reference)
   }
   catch {
-    // Components: the rate limiter and the sharded counter.
-    counted += args.count ?? 0
-    return args.count === undefined
-      ? limit()
-      : { ok: true }
+    // The rate limiter component.
+    return limit(args.name)
   }
   if (name === 'threads:get')
     return await (threadFunctions as any).get._handler(functionCtx, args)
@@ -121,12 +123,7 @@ const ctx: any = {
   auth: {
     getUserIdentity: async () => null,
   },
-  db: {
-    ...db,
-    get: async (id: string) => id === 't1'
-      ? { _id: 't1', lockerKey: 'k' }
-      : await db.get(id),
-  },
+  db,
   runQuery: run,
   // One at a time: Convex mutations are serialisable.
   runMutation: (reference: any, args: any) => {
@@ -149,11 +146,19 @@ const app = new Hono()
 app.onError(chatErrorHandler)
 app.route('/', chatApp as unknown as Hono)
 
-async function post(fields: Record<string, string>) {
-  const body = new FormData()
-  for (const [key, value] of Object.entries({ threadId: 't1', lockerKey: 'k', ...fields }))
-    body.append(key, value)
-  const response = await app.request('/stream', { method: 'POST', body }, ctx)
+function jsonRequest(fields: object) {
+  return {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ threadId: 't1', lockerKey: 'k', ...fields }),
+  }
+}
+
+async function post(fields: object, env = {}) {
+  const response = await app.request('/stream', jsonRequest(fields), {
+    ...ctx,
+    ...env,
+  })
   return { status: response.status, text: await response.text() }
 }
 
@@ -221,7 +226,7 @@ beforeEach(() => {
     message('a2', 'assistant', 'A2 precious', 'hosted', 'auto/free'),
   ]
   writes = []
-  counted = 0
+  thread = { _id: 't1', lockerKey: 'k', messageCount: 4 }
   limit = () => ({ ok: true })
   respond = () => Response.json({
     error: { message: 'captured' },
@@ -287,10 +292,44 @@ describe('a request whose model cannot run', () => {
   ])('leaves the thread untouched: %s', async (_name, fields) => {
     const before = structuredClone(rows)
 
-    expect((await post(fields as Record<string, string>)).status).toBe(400)
+    expect((await post(fields)).status).toBe(400)
 
     expect(writes).toEqual([])
     expect(rows).toEqual(before)
+  })
+})
+
+// Goes with `acceptLegacyForm`.
+it('still takes the form that tabs opened before the JSON body send', async () => {
+  respond = () => openAiStream('A3')
+  const body = new FormData()
+  for (const [key, value] of Object.entries({
+    threadId: 't1',
+    lockerKey: 'k',
+    provider: 'openai',
+    model: 'gpt-4o',
+    apiKey: 'OPENAI-KEY',
+    content: '{"not":"parsed"}',
+    modelOptions: JSON.stringify({ temperature: 0.5, traits: 'pirate' }),
+    personalContext: JSON.stringify({ aboutYou: 'a sailor' }),
+    context: JSON.stringify({ from: 'Ann' }),
+    streamId: 's1',
+  }))
+    body.append(key, value)
+
+  const response = await app.request('/stream', { method: 'POST', body }, ctx)
+  expect(await response.text()).toContain('A3')
+
+  expect(outbound[0]).toMatchObject({
+    auth: 'Bearer OPENAI-KEY',
+    body: { temperature: 0.5 },
+  })
+  expect(JSON.stringify(outbound[0]!.body)).toMatch(/pirate.*a sailor/)
+  expect(rows.at(-2)).toMatchObject({
+    context: { from: 'Ann' },
+    parts: [
+      { text: '{"not":"parsed"}' },
+    ],
   })
 })
 
@@ -363,7 +402,7 @@ it('edit answers the new text and none of the dropped turns', async () => {
     'A2 new',
   ])
   expect(rows.some(row => row.isStreaming)).toBe(false)
-  expect(counted).toBe(0)
+  expect(counted()).toBe(0)
 })
 
 const regenerate = {
@@ -407,7 +446,7 @@ describe('a provider that fails before any output', () => {
     expect(text).toContain('Incorrect API key')
     expect(texts()).toEqual(before)
     expect(rows.some(row => row.isStreaming)).toBe(false)
-    expect(counted).toBe(0)
+    expect(counted()).toBe(0)
   })
 
   it('still records the error for a new turn, which replaces nothing', async () => {
@@ -452,7 +491,7 @@ describe('while the provider has not answered yet', () => {
     expect(texts()).toEqual(name === 'edit'
       ? ['Q1 edited', 'A1 new']
       : ['Q1', 'A1 new', 'Q2', 'A2 precious'])
-    expect(counted).toBe(name === 'edit'
+    expect(counted()).toBe(name === 'edit'
       ? -2
       : 0)
   })
@@ -487,7 +526,7 @@ describe('while the provider has not answered yet', () => {
     await done
 
     expect(texts()).toEqual(original)
-    expect(counted).toBe(0)
+    expect(counted()).toBe(0)
   })
 
   it('committing an edit changes the latest id even when the count stays the same', async () => {
@@ -498,7 +537,7 @@ describe('while the provider has not answered yet', () => {
     answer(openAiStream('A2 new'))
     await done
 
-    expect(counted).toBe(0)
+    expect(counted()).toBe(0)
     expect(await latest()).toBe(rows.at(-1)!._id)
     expect(await latest()).not.toBe('a2')
   })
@@ -619,7 +658,7 @@ describe('a new turn beside an edit', () => {
     expect(status).toBe(400)
     expect(text).toMatch(/still streaming/)
     expect(rows).toEqual(before)
-    expect(counted).toBe(0)
+    expect(counted()).toBe(0)
     expect(outbound).toHaveLength(1)
 
     answer(openAiStream('A1 new'))
@@ -651,7 +690,7 @@ describe('a new turn beside an edit', () => {
           'new',
         ]
       : ['Q1 edited', 'new'])
-    expect(counted).toBe(turnWon
+    expect(counted()).toBe(turnWon
       ? 2
       : -2)
   })
@@ -896,18 +935,14 @@ describe('a start that fails after the row was opened', () => {
     const failing = new Hono()
     failing.onError(chatErrorHandler)
     failing.route('/', chatApp as unknown as Hono)
-    const body = new FormData()
-    for (const [key, value] of Object.entries({
-      threadId: 't1',
-      lockerKey: 'k',
+    const request = jsonRequest({
       provider: 'openai',
       model: 'gpt-4o',
       apiKey: 'K',
       ...fields,
-    }))
-      body.append(key, value as string)
+    })
 
-    expect((await failing.request('/stream', { method: 'POST', body }, ctx)).status).toBe(500)
+    expect((await failing.request('/stream', request, ctx)).status).toBe(500)
 
     expect(rows.filter(row => row.isStreaming)).toEqual([])
     expect(setInterval).not.toHaveBeenCalled()
@@ -919,7 +954,252 @@ describe('a start that fails after the row was opened', () => {
   })
 })
 
+describe('a custom provider', () => {
+  const custom = { type: 'openai', baseURL: 'https://api.x.com' }
+
+  it('is called at its own address with its own key, for a new turn and an edit', async () => {
+    const agent = {
+      provider: 'custom:x',
+      model: 'm',
+      apiKey: 'X-KEY',
+      custom,
+    }
+    await post({ ...agent, content: 'Q3' })
+    await post({ ...agent, content: 'Q1 edited', editMessageId: 'u1' })
+
+    expect(outbound.map(({ url, auth }) => ({ url, auth }))).toEqual(Array.from({ length: 2 }, () => ({
+      url: 'https://api.x.com/v1/chat/completions',
+      auth: 'Bearer X-KEY',
+    })))
+  })
+
+  it('has Anthropic\'s cache markers when it is of that type', async () => {
+    for (const type of ['openai', 'anthropic']) {
+      await post({
+        provider: 'custom:x',
+        model: 'm',
+        custom: { ...custom, type },
+        content: 'Q3',
+      })
+    }
+
+    expect(outbound.map(({ body }) => JSON.stringify(body).includes('cache_control'))).toEqual([false, true])
+  })
+
+  it('leaves the thread untouched when its address is refused', async () => {
+    const { status } = await post({
+      provider: 'custom:x',
+      model: 'm',
+      custom: { ...custom, baseURL: 'http://127.0.0.1' },
+      content: 'Q3',
+    })
+
+    expect(status).toBe(400)
+    expect(writes).toEqual([])
+    expect(outbound).toEqual([])
+  })
+
+  it('cannot regenerate the reply of another one', async () => {
+    rows[1]!.provider = 'custom:other'
+    const regenerateWith = (provider: string) => post({
+      provider,
+      model: 'm',
+      custom,
+      apiKey: 'X-KEY',
+      regenerateMessageId: 'a1',
+    })
+
+    expect((await regenerateWith('custom:x')).status).toBe(400)
+    expect(outbound).toEqual([])
+
+    await regenerateWith('custom:other')
+    expect(outbound).toHaveLength(1)
+  })
+})
+
+describe('an endpoint that ignores the output limit it was given', () => {
+  const agent = {
+    provider: 'custom:x',
+    model: 'm',
+    custom: { type: 'openai', baseURL: 'https://api.x.com' },
+    modelOptions: { maxOutputTokens: 1, tools: true },
+  }
+  let isAborted: boolean
+  const text = (content: string) => ({ content })
+  const toolCall = (index: number, args: string) => ({
+    tool_calls: [
+      {
+        index,
+        id: `t${index}`,
+        type: 'function',
+        function: { name: 'calculate', arguments: args },
+      },
+    ],
+  })
+
+  /** Sends `deltas` and then `tail` again and again, for as long as it is read. */
+  function endless(deltas: object[], tail: object, ms = 0) {
+    isAborted = false
+    const encode = (delta: object) => new TextEncoder().encode(`data: ${JSON.stringify({
+      choices: [
+        { index: 0, delta },
+      ],
+    })}\n\n`)
+    return new Response(new ReadableStream({
+      start: controller => deltas.forEach(delta => controller.enqueue(encode(delta))),
+      async pull(controller) {
+        await new Promise(resolve => setTimeout(resolve, ms))
+        controller.enqueue(encode(tail))
+      },
+      cancel: () => { isAborted = true },
+    }), {
+      headers: { 'content-type': 'text/event-stream' },
+    })
+  }
+  const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length
+
+  it.each([
+    [
+      'text',
+      () => endless([
+        text('Hi.'),
+      ], text('字'.repeat(1000))),
+    ],
+    [
+      'reasoning',
+      () => endless([
+        text('Hi.'),
+      ], {
+        reasoning_content: '字'.repeat(1000),
+      }),
+    ],
+    [
+      'one huge piece',
+      () => endless([
+        text('Hi.'),
+      ], text('x'.repeat(1_200_000))),
+    ],
+    [
+      'a tool call that never ends',
+      () => endless([
+        text('Hi.'),
+        toolCall(0, '{"expression":"'),
+      ], toolCall(0, '1'.repeat(1000))),
+    ],
+  ])('is cut off, and the reply still closed: %s', async (_name, answer) => {
+    respond = answer
+    const { status } = await post({ ...agent, content: 'Q3' })
+
+    expect(status).toBe(200)
+    expect(isAborted).toBe(true)
+    expect(texts().at(-1)).toMatch(/^Hi\..*longer than 100000 characters$/s)
+    expect(rows.at(-1)!.isStreaming).toBe(false)
+    expect(bytes(rows.at(-1))).toBeLessThan(700_000)
+  })
+
+  it.each([
+    [
+      'one huge',
+      [
+        toolCall(0, JSON.stringify({
+          expression: '1'.repeat(90_000),
+        })),
+      ],
+    ],
+    [
+      'very many',
+      Array.from({ length: 5000 }, (_, index) => toolCall(index, '{}')),
+    ],
+  ])('cannot fill the reply with tool calls either: %s', async (_name, calls) => {
+    respond = () => new Response([
+      ...calls.map(delta => ({ delta })),
+      { delta: {}, finish_reason: 'tool_calls' },
+    ]
+      .map(choice => `data: ${JSON.stringify({
+        choices: [
+          { index: 0, ...choice },
+        ],
+      })}\n\n`)
+      .join(''), {
+      headers: { 'content-type': 'text/event-stream' },
+    })
+    await post({ ...agent, content: 'Q3' })
+
+    expect(outbound).toHaveLength(1)
+    expect(texts().at(-1)).toContain('longer than 100000 characters')
+    expect(rows.at(-1)!.isStreaming).toBe(false)
+    expect(bytes(rows.at(-1))).toBeLessThan(700_000)
+  })
+
+  it('cannot make an error message of any length', async () => {
+    respond = () => Response.json({
+      error: {
+        message: 'x'.repeat(1_200_000),
+      },
+    }, { status: 402 })
+    await post({ ...agent, content: 'Q3' })
+
+    expect(texts().at(-1)!.length).toBeLessThan(200)
+    expect(rows.at(-1)!.isStreaming).toBe(false)
+  })
+
+  it('leaves the reply it should have replaced alone when nothing of it was usable', async () => {
+    rows[1]!.provider = 'custom:x'
+    respond = () => endless([], text('x'.repeat(1_200_000)))
+    const { text: streamed } = await post({ ...agent, regenerateMessageId: 'a1' })
+
+    expect(streamed).toContain('longer than 100000 characters')
+    expect(texts()[1]).toBe('A1 precious')
+    expect(rows[1]!.isStreaming).toBe(false)
+  })
+
+  it.each([
+    [
+      'drips',
+      () => endless([
+        text('Hi.'),
+      ], text('.'), 1000),
+    ],
+    [
+      'never answers',
+      () => new Promise<Response>(() => {}),
+    ],
+  ])('is given up after 5 minutes: %s', async (_name, answer) => {
+    vi.useFakeTimers()
+    try {
+      respond = answer
+      const done = post({ ...agent, content: 'Q3' })
+      await vi.advanceTimersByTimeAsync(4 * 60_000)
+      expect(rows.at(-1)!.isStreaming).toBe(true)
+
+      await vi.advanceTimersByTimeAsync(2 * 60_000)
+      await done
+      expect(texts().at(-1)).toContain('longer than 5 minutes')
+      expect(rows.at(-1)!.isStreaming).toBe(false)
+    }
+    finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
 describe('a request the caller got wrong', () => {
+  const attachment = (storageId: string) => ({
+    storageId,
+    name: 'a.png',
+    type: 'image/png',
+    size: 1,
+  })
+
+  it('answers 400 for a body that is not JSON', async () => {
+    const response = await app.request('/stream', {
+      ...jsonRequest({}),
+      body: '{',
+    }, ctx)
+
+    expect(response.status).toBe(400)
+  })
+
   it.each([
     [
       'thread',
@@ -959,12 +1239,11 @@ describe('a request the caller got wrong', () => {
       provider: 'openai',
       model: 'gpt-4o',
       apiKey: 'K',
-      content: 'Q3',
-      resumeStreamId: 's',
+      attachments: Array.from({ length: 6 }, (_, index) => attachment(String(index))),
     })
 
     expect(status).toBe(400)
-    expect(JSON.parse(text)).toEqual({ message: 'SSE stream resume is disabled' })
+    expect(JSON.parse(text)).toEqual({ message: 'Too many attachments (max 5)' })
   })
 
   // The handlers above only see such an id if the validators let it through.
@@ -975,25 +1254,118 @@ describe('a request the caller got wrong', () => {
     expect(JSON.parse(fn.exportArgs()).value[arg].fieldType.type).toBe('string')
   })
 
+  it.each([
+    ['openai', undefined],
+    [
+      'custom:x',
+      { type: 'openai', baseURL: 'https://api.x.com' },
+    ],
+  ])('refuses files for a model that is not said to take any: %s', async (provider, custom) => {
+    const { status, text } = await post({
+      provider,
+      custom,
+      model: 'm',
+      apiKey: 'K',
+      attachments: [
+        attachment('0'),
+      ],
+    }, {
+      storage: {
+        get: async () => ({ type: 'image/png', size: 1 }),
+      },
+    })
+
+    expect(status).toBe(400)
+    expect(text).toContain('does not support the type')
+    expect(writes).toEqual([])
+  })
+
+  it('refuses files that are too large together, before reading the one that is too much', async () => {
+    const blobs = Array.from({ length: 3 }, () => ({
+      type: 'image/png',
+      size: 4 * 1024 * 1024,
+      arrayBuffer: vi.fn(async () => new ArrayBuffer(1)),
+    }))
+    const { status, text } = await post({
+      provider: 'openai',
+      model: 'gpt-4o',
+      apiKey: 'K',
+      attachmentAccept: ['image/*'],
+      attachments: blobs.map((_, index) => attachment(String(index))),
+    }, {
+      storage: {
+        get: async (id: string) => blobs[Number(id)],
+      },
+    })
+
+    expect(status).toBe(400)
+    expect(text).toContain('10 MB')
+    expect(blobs.map(blob => blob.arrayBuffer.mock.calls.length)).toEqual([1, 1, 0])
+    expect(writes).toEqual([])
+  })
+
+  it('reaches the limit shared by everybody only after its own checks', async () => {
+    const turn = {
+      provider: 'openai',
+      model: 'gpt-4o',
+      apiKey: 'K',
+      content: 'Q3',
+    }
+    const asked: string[] = []
+    limit = (name) => {
+      asked.push(name)
+      return { ok: true }
+    }
+    await post({ ...turn, threadId: 'bogus' })
+    await post({ ...turn, lockerKey: 'invented' })
+    expect(asked).toEqual([])
+
+    await post(turn)
+    expect(asked).toEqual(['aiChat', 'aiChatGlobal'])
+
+    limit = (name) => {
+      asked.push(name)
+      throw new ConvexError({ kind: 'RateLimited', name, retryAfter: 1000 })
+    }
+    expect((await post(turn)).status).toBe(429)
+    expect(asked.slice(2)).toEqual(['aiChat'])
+  })
+
   it('answers 429 with the wait when the rate limit is hit', async () => {
     limit = () => {
       throw new ConvexError({ kind: 'RateLimited', name: 'aiChat', retryAfter: 5400 })
     }
-    const body = new FormData()
-    for (const [key, value] of Object.entries({
-      threadId: 't1',
-      lockerKey: 'k',
-      provider: 'openai',
-      model: 'gpt-4o',
-      content: 'Q3',
-    }))
-      body.append(key, value)
-    const response = await app.request('/stream', { method: 'POST', body }, ctx)
+    const response = await app.request('/stream', jsonRequest({ provider: 'openai', model: 'gpt-4o', content: 'Q3' }), ctx)
 
     expect(response.status).toBe(429)
     expect(response.headers.get('retry-after')).toBe('6')
     expect(await response.json()).toEqual({ message: 'Too many requests. Try again in 6 seconds.' })
     expect(writes).toEqual([])
+  })
+})
+
+describe('a thread stored before it had a message count', () => {
+  const count = async () => await (messageFunctions as any).countByThread._handler(ctx, { threadId: 't1', lockerKey: 'k' })
+  beforeEach(() => {
+    delete thread.messageCount
+    respond = () => openAiStream('new')
+  })
+
+  it.each([
+    [
+      'new turn',
+      { ...regenerate, regenerateMessageId: undefined, content: 'Q3' },
+      6,
+    ],
+    ['edit', edit, 2],
+    ['regenerate', regenerate, 4],
+  ])('has its messages counted, then kept count of: %s', async (_name, fields, expected) => {
+    expect(await count()).toBe(4)
+
+    await post(fields)
+
+    expect(await count()).toBe(expected)
+    expect(rows).toHaveLength(expected)
   })
 })
 

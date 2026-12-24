@@ -125,19 +125,15 @@ export async function generateThreadTitle(convex: ConvexClient | ConvexHttpClien
 
 export interface ThreadSetLockerKeyArgs {
   threadId: Id<'threads'>
-  /** Omit to have the server mint a CSPRNG key, which is the normal path for a share link. */
-  newLockerKey?: string
   /** The key the caller already holds; proves ownership of an anonymous thread. */
   currentLockerKey?: string
 }
 export async function threadSetLockerKey(convex: ConvexClient | ConvexHttpClient, {
   threadId,
-  newLockerKey,
   currentLockerKey,
 }: ThreadSetLockerKeyArgs) {
   return await convex.mutation(api.threads.setLockerKey, {
     threadId,
-    newLockerKey,
     currentLockerKey,
   })
 }

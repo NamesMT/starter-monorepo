@@ -1,7 +1,7 @@
 import type { ChatAttachment } from '@local/common/src/chat'
 import type { Id } from 'backend-convex/convex/_generated/dataModel'
 import type { ConvexClient } from 'convex/browser'
-import { attachmentCountError, CHAT_ATTACHMENT_LIMITS, formatFileSize, matchesAttachmentAccept } from '@local/common/src/chat'
+import { attachmentCountError, attachmentTotalSizeError, CHAT_ATTACHMENT_LIMITS, formatFileSize, matchesAttachmentAccept } from '@local/common/src/chat'
 import { randomStr } from '@namesmt/utils'
 import { api } from 'backend-convex/convex/_generated/api'
 
@@ -44,6 +44,15 @@ export function useChatAttachments() {
   const remainingSlots = computed(() => Math.max(0, CHAT_ATTACHMENT_LIMITS.maxCount - items.value.length))
   const canAddMore = computed(() => remainingSlots.value > 0)
 
+  function getTotalSize() {
+    return items.value.reduce((total, item) => total + item.size, 0)
+  }
+
+  /** Why the staged files cannot be sent, which `restore` can cause. */
+  function getLimitError() {
+    return attachmentCountError(items.value.length) ?? attachmentTotalSizeError(getTotalSize())
+  }
+
   function revokePreview(item: ChatAttachmentItem) {
     if (item.previewUrl)
       URL.revokeObjectURL(item.previewUrl)
@@ -55,6 +64,7 @@ export function useChatAttachments() {
   function addFiles(files: Iterable<File>, accept: readonly string[]) {
     const errors: string[] = []
     let slots = remainingSlots.value
+    let totalSize = getTotalSize()
 
     for (const file of files) {
       if (slots <= 0) {
@@ -73,6 +83,13 @@ export function useChatAttachments() {
         errors.push(`"${file.name}" is not an accepted file type`)
         continue
       }
+
+      const totalSizeError = attachmentTotalSizeError(totalSize + file.size)
+      if (totalSizeError) {
+        errors.push(totalSizeError)
+        break
+      }
+      totalSize += file.size
 
       const item: ChatAttachmentItem = {
         id: `attachment-${Date.now()}_${randomStr(4)}`,
@@ -190,6 +207,7 @@ export function useChatAttachments() {
     hasErrors,
     canAddMore,
     remainingSlots,
+    getLimitError,
     addFiles,
     remove,
     clear,

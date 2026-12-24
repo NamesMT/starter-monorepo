@@ -3,7 +3,7 @@ import { v } from 'convex/values'
 import { partValidator } from './utils/validators'
 
 /** Metadata for a file stored in Convex file storage and attached to a message. */
-const attachmentValidator = v.object({
+export const attachmentValidator = v.object({
   storageId: v.id('_storage'),
   name: v.string(),
   type: v.string(),
@@ -20,6 +20,8 @@ export const chatTables = {
     lockerKey: v.optional(v.string()),
     parentThread: v.optional(v.id('threads')),
     frozen: v.optional(v.boolean()),
+    /** Visible messages. Threads made before this existed get it with their next message. */
+    messageCount: v.optional(v.number()),
   })
     .index('by_user_id_and_timestamp', ['userId', 'timestamp'])
     .index('by_session_id', ['sessionId']),
@@ -47,7 +49,7 @@ export const chatTables = {
      * `timestamp`: a slow but healthy generation must not be killed for being old.
      */
     lastActivityAt: v.optional(v.number()),
-    /** Unused: a stop is seen by the changed `streamId`. Kept while stored rows may still have it. */
+    /** No longer written. Remove it, and the patches that clear it, once no stored row has it. */
     cancelRequested: v.optional(v.boolean()),
     /** The stream a stop closed: the only one whose last save is still accepted. */
     stoppedStreamId: v.optional(v.string()),

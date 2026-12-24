@@ -27,13 +27,16 @@ Set these on the deployment with `pnpm -F=backend-convex exec convex env set <NA
 
 | Variable | Purpose |
 | --- | --- |
-| `OPENROUTER_API_KEY` | Keyed member of the hosted free chain (`openrouter/free`). |
+| `OPENROUTER_API_KEY` | Keyed member of the hosted free chain (`openrouter/free`), also writes the titles of new threads. |
+| `CHAT_CUSTOM_PROVIDERS` | `off` refuses providers that users add by URL. Default: `on`. |
+| `CHAT_PRIVATE_PROVIDER_ORIGINS` | Origins those may have although they are not public `https://` ones, comma-separated, like `http://127.0.0.1:11434` for Ollama. See [`docs/CHAT.md`](../../docs/CHAT.md#custom-providers). |
 | `CUSTOM_JWT_*` | Auth, see above. |
+| `DEMO_RESET` | `true` wipes **all** threads and messages daily at 00:00 UTC, for a public demo. Applied on the next deploy. |
 
 Users bring the keys of the other providers themselves; a key set here is not used for them.
 
 Prompt caching needs no variable: Anthropic markers and OpenAI's cache key are derived per
-request. Anthropic is the only provider here that needs explicit markers, so caching is inert on
+request. Only Anthropic's API needs explicit markers, so caching is inert on
 the keyless hosted members by design — see [`docs/CHAT.md`](../../docs/CHAT.md#prompt-caching).
 
 The hosted free chain in `@local/common` also has **keyless** members (Pollinations, OVH) that need

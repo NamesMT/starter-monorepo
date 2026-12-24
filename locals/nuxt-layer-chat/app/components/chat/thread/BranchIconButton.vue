@@ -9,6 +9,8 @@ const {
 }>()
 
 const { threadsKeyed } = useChatContext()
+const { ts } = useI18n()
+const label = computed(() => ts('chat.thread.branchedFrom', { title: threadsKeyed.value[thread.parentThread!]?.title ?? '' }))
 
 if (!thread.parentThread)
   console.error('`parentThread` requried')
@@ -19,15 +21,16 @@ if (!thread.parentThread)
     <TooltipTrigger as-child>
       <NuxtLink
         :to="`/chat/${thread.parentThread}`"
-        class="size-4"
+        class="kit-focus rounded-sm size-4"
+        :aria-label="label"
       >
-        <Button variant="link" size="icon" class="text-current opacity-40 size-4 transition-opacity hover:(text-primary opacity-100)">
+        <Button as="span" variant="link" size="icon" class="text-current opacity-40 size-4 transition-opacity hover:(text-primary opacity-100)">
           <Split />
         </Button>
       </NuxtLink>
     </TooltipTrigger>
     <TooltipContent side="bottom" :side-offset="6">
-      <p>{{ $t('chat.thread.branchedFrom', { title: threadsKeyed[thread.parentThread!]?.title ?? '' }) }}</p>
+      <p>{{ label }}</p>
     </TooltipContent>
   </Tooltip>
 </template>

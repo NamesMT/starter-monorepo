@@ -5,10 +5,10 @@ import { clearUndefined, objectPick } from '@namesmt/utils'
 import { ConvexError, v } from 'convex/values'
 import { internal } from '../../../convex/_generated/api'
 import { internalMutation, internalQuery } from '../../../convex/_generated/server'
-import { singleShardCounter } from '../../utils/counters'
-import { resolveMessageParts } from '../../utils/message'
+import { attachmentValidator } from '../../schema'
 import { partValidator } from '../../utils/validators'
 import { deleteInBatches } from '../shared/batch-delete'
+import { countMessages } from './utils'
 
 /**
  * Stores a new turn: the user's message and the reply being generated for it.
@@ -25,12 +25,7 @@ export const internalAddTurn = internalMutation({
       from: v.optional(v.string()),
       uid: v.optional(v.string()),
     })),
-    attachments: v.optional(v.array(v.object({
-      storageId: v.id('_storage'),
-      name: v.string(),
-      type: v.string(),
-      size: v.number(),
-    }))),
+    attachments: v.optional(v.array(attachmentValidator)),
     streamId: v.string(),
     provider: v.string(),
     model: v.string(),
@@ -48,7 +43,7 @@ export const internalAddTurn = internalMutation({
 
     await assertNoPendingEdit(ctx, args.threadId)
 
-    await singleShardCounter.add(ctx, `messages-in-thread_${args.threadId}`, 2)
+    await changeMessageCount(ctx, args.threadId, 2)
 
     const now = Date.now()
     const userMessageId = await ctx.db.insert('messages', { ...args, role: 'user', timestamp: now })
@@ -67,13 +62,18 @@ export const internalAddTurn = internalMutation({
   },
 })
 
+/** Call it before changing the messages: a thread without a count yet has them counted here. */
+async function changeMessageCount(ctx: MutationCtx, threadId: Doc<'threads'>['_id'], change: number) {
+  const thread = await ctx.db.get('threads', threadId)
+  if (thread)
+    await ctx.db.patch('threads', threadId, { messageCount: await countMessages(ctx, thread) + change })
+}
+
 /** Discards what a regenerate or edit replaces. Runs in the same mutation as its first save. */
 async function commitReplacement(ctx: MutationCtx, reply: Doc<'messages'>) {
-  await ctx.db.patch(reply._id, { awaitingOutput: undefined })
-
   const edit = reply.awaitingOutput?.edit
   if (!edit)
-    return
+    return await ctx.db.patch('messages', reply._id, { awaitingOutput: undefined })
 
   const threadMessages = await ctx.db
     .query('messages')
@@ -85,12 +85,12 @@ async function commitReplacement(ctx: MutationCtx, reply: Doc<'messages'>) {
     threadMessages.findIndex(message => message._id === edit.messageId) + 1,
     threadMessages.findIndex(message => message._id === reply._id),
   )
+  await changeMessageCount(ctx, reply.threadId, 1 - later.length)
+
   for (const message of later)
-    await ctx.db.delete(message._id)
-
-  await ctx.db.patch(edit.messageId, { parts: edit.parts })
-
-  await singleShardCounter.add(ctx, `messages-in-thread_${reply.threadId}`, 1 - later.length)
+    await ctx.db.delete('messages', message._id)
+  await ctx.db.patch('messages', edit.messageId, { parts: edit.parts })
+  await ctx.db.patch('messages', reply._id, { awaitingOutput: undefined })
 }
 
 /**
@@ -99,9 +99,9 @@ async function commitReplacement(ctx: MutationCtx, reply: Doc<'messages'>) {
  */
 async function abandonReplacement(ctx: MutationCtx, reply: Doc<'messages'>) {
   if (reply.awaitingOutput?.edit)
-    return await ctx.db.delete(reply._id)
+    return await ctx.db.delete('messages', reply._id)
 
-  await ctx.db.patch(reply._id, {
+  await ctx.db.patch('messages', reply._id, {
     isStreaming: false,
     streamId: undefined,
     cancelRequested: undefined,
@@ -117,11 +117,9 @@ export const updateStreamingMessage = internalMutation({
     streamId: v.string(),
     parts: v.array(partValidator),
     isStreaming: v.optional(v.boolean()),
-    /** Unused: still sent by actions that were running when this was deployed. */
-    lockerKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const message = await ctx.db.get(args.messageId)
+    const message = await ctx.db.get('messages', args.messageId)
     // Deleted while streaming, or an edit stopped before its first output.
     if (!message)
       return false
@@ -137,7 +135,7 @@ export const updateStreamingMessage = internalMutation({
       await commitReplacement(ctx, message)
     }
 
-    await ctx.db.patch(args.messageId, clearUndefined({
+    await ctx.db.patch('messages', args.messageId, clearUndefined({
       parts: args.parts,
       isStreaming: args.isStreaming,
       lastActivityAt: livenessFor(args.isStreaming),
@@ -145,7 +143,7 @@ export const updateStreamingMessage = internalMutation({
 
     // That was its last save, so an older one still in flight must not land after it.
     if (args.isStreaming === false)
-      await ctx.db.patch(args.messageId, { stoppedStreamId: undefined })
+      await ctx.db.patch('messages', args.messageId, { stoppedStreamId: undefined })
 
     return true
   },
@@ -177,7 +175,7 @@ export const finishStreaming = internalMutation({
       await commitReplacement(ctx, message)
     }
 
-    await ctx.db.patch(message._id, {
+    await ctx.db.patch('messages', message._id, {
       streamId: undefined,
       isStreaming: false,
       cancelRequested: undefined,
@@ -200,7 +198,7 @@ export const getById = internalQuery({
   },
   handler: async (ctx, args) => {
     const messageId = ctx.db.normalizeId('messages', args.messageId)
-    return messageId && await ctx.db.get(messageId)
+    return messageId && await ctx.db.get('messages', messageId)
   },
 })
 
@@ -229,7 +227,7 @@ export const historyBefore = internalQuery({
     messageId: v.id('messages'),
   },
   handler: async (ctx, args) => {
-    const target = await ctx.db.get(args.messageId)
+    const target = await ctx.db.get('messages', args.messageId)
     if (!target)
       throw new ConvexError('Message not found')
 
@@ -263,7 +261,7 @@ export const restartStreamingMessage = internalMutation({
     streamId: v.string(),
   },
   handler: async (ctx, args) => {
-    const message = await ctx.db.get(args.messageId)
+    const message = await ctx.db.get('messages', args.messageId)
     if (!message)
       throw new ConvexError('Message not found')
 
@@ -271,7 +269,7 @@ export const restartStreamingMessage = internalMutation({
     assertNotStreaming([message])
     await assertNoPendingEdit(ctx, message.threadId)
 
-    await ctx.db.patch(args.messageId, {
+    await ctx.db.patch('messages', args.messageId, {
       isStreaming: true,
       streamId: args.streamId,
       awaitingOutput: {},
@@ -293,7 +291,7 @@ export const isCancelRequested = internalQuery({
     streamId: v.string(),
   },
   handler: async (ctx, args) => {
-    const message = await ctx.db.get(args.messageId)
+    const message = await ctx.db.get('messages', args.messageId)
 
     return message?.streamId !== args.streamId
   },
@@ -321,13 +319,13 @@ export const resolveStuckStreamMessages = internalMutation({
         continue
       }
 
-      await ctx.db.patch(message._id, {
+      await ctx.db.patch('messages', message._id, {
         isStreaming: false,
         streamId: undefined,
         cancelRequested: undefined,
         lastActivityAt: undefined,
         parts: [
-          ...resolveMessageParts(message),
+          ...message.parts,
           { type: 'text', text: '\nError: Streaming timed out' },
         ],
       })
@@ -349,7 +347,7 @@ export const editUserMessageAndRestart = internalMutation({
     model: v.string(),
   },
   handler: async (ctx, args) => {
-    const target = await ctx.db.get(args.messageId)
+    const target = await ctx.db.get('messages', args.messageId)
     if (!target)
       throw new ConvexError('Message not found')
     if (target.role !== 'user')
@@ -361,7 +359,7 @@ export const editUserMessageAndRestart = internalMutation({
       .withIndex('by_thread_and_timestamp', q => q.eq('threadId', target.threadId))
       .collect())
 
-    // Not counted yet: clients refetch when the counter grows, and nothing they can see changed.
+    // Not counted yet: clients refetch when the count grows, and nothing they can see changed.
     return await ctx.db.insert('messages', {
       threadId: target.threadId,
       role: 'assistant',
@@ -381,7 +379,7 @@ export const editUserMessageAndRestart = internalMutation({
 export const clearAll = internalMutation({
   args: {},
   handler: async (ctx) => {
-    const { deleted, remaining } = await deleteInBatches(ctx, ctx.db.query('messages'))
+    const { deleted, remaining } = await deleteInBatches(ctx, 'messages', ctx.db.query('messages'))
 
     if (remaining)
       await ctx.scheduler.runAfter(0, internal.messages.clearAll, {})

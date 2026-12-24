@@ -1,6 +1,6 @@
 import type { ChatPart } from './chat'
 import { describe, expect, it } from 'vitest'
-import { appendReasoningPart, appendTextPart, attachmentCountError, getHostedFreeModel, getHostedProvider, getMessageReasoning, getMessageText, HOSTED_AUTO_MODEL, HOSTED_DEFAULT_MODEL, HOSTED_FREE_CHAIN, HOSTED_MODELS, matchesAttachmentAccept, upsertToolPart, windowChatHistory } from './chat'
+import { appendReasoningPart, appendTextPart, attachmentCountError, attachmentTotalSizeError, CHAT_ATTACHMENT_LIMITS, createCustomProviderId, getHostedFreeModel, getHostedProvider, getMessageText, HOSTED_AUTO_MODEL, HOSTED_DEFAULT_MODEL, HOSTED_FREE_CHAIN, HOSTED_MODELS, isCustomProviderId, matchesAttachmentAccept, parseProviderBaseUrl, providerRequestUrl, upsertToolPart, windowChatHistory } from './chat'
 
 describe('matchesAttachmentAccept', () => {
   it('accepts nothing when the list is empty, which means the model takes no files', () => {
@@ -166,13 +166,11 @@ describe('chat parts', () => {
     ]
 
     expect(getMessageText(parts)).toBe('Hello world')
-    expect(getMessageReasoning(parts)).toBe('thinking...')
   })
 
   it('projects empty text for a missing or empty list', () => {
     expect(getMessageText(undefined)).toBe('')
     expect(getMessageText([])).toBe('')
-    expect(getMessageReasoning(undefined)).toBe('')
   })
 
   it('coalesces consecutive streamed text into one part', () => {
@@ -241,9 +239,10 @@ describe('chat parts', () => {
     appendReasoningPart(parts, 'ink')
     appendTextPart(parts, 'answer')
 
-    expect(getMessageReasoning(parts)).toBe('think')
-    expect(getMessageText(parts)).toBe('answer')
-    expect(parts.map(p => p.type)).toEqual(['reasoning', 'text'])
+    expect(parts).toEqual([
+      { type: 'reasoning', text: 'think' },
+      { type: 'text', text: 'answer' },
+    ])
   })
 })
 
@@ -251,5 +250,61 @@ describe('attachmentCountError', () => {
   it('allows up to the limit and explains going over it', () => {
     expect(attachmentCountError(5)).toBeUndefined()
     expect(attachmentCountError(6)).toMatch(/at most 5/)
+  })
+})
+
+describe('attachmentTotalSizeError', () => {
+  it('allows up to the limit and names it when going over', () => {
+    expect(attachmentTotalSizeError(CHAT_ATTACHMENT_LIMITS.maxTotalSize)).toBeUndefined()
+    expect(attachmentTotalSizeError(CHAT_ATTACHMENT_LIMITS.maxTotalSize + 1)).toContain('10 MB')
+  })
+})
+
+describe('custom providers', () => {
+  it('have ids that no built-in provider has and that fit in `provider/model`', () => {
+    const id = createCustomProviderId()
+
+    expect(isCustomProviderId(id)).toBe(true)
+    expect(id).not.toContain('/')
+    for (const provider of [
+      'hosted',
+      'openrouter',
+      'openai',
+      'google',
+      'anthropic',
+      'groq',
+      'custom:',
+      'custom:a/b',
+    ])
+      expect(isCustomProviderId(provider)).toBe(false)
+  })
+
+  it.each([
+    ['openai', 'https://api.x.com', 'https://api.x.com/v1'],
+    ['openai', ' https://api.x.com/v1/ ', 'https://api.x.com/v1'],
+    ['openai', 'https://api.x.com/v1beta/openai', 'https://api.x.com/v1beta/openai'],
+    ['openai', 'https://api.x.com/v1/chat/completions', 'https://api.x.com/v1'],
+    ['openai', 'https://api.x.com/chat/completions', 'https://api.x.com'],
+    ['openai', 'http://127.0.0.1:11434', 'http://127.0.0.1:11434/v1'],
+    ['openai', 'https://api.x.com/v1?', 'https://api.x.com/v1'],
+    ['anthropic', 'https://api.x.com', 'https://api.x.com/v1'],
+    ['anthropic', 'https://api.x.com/anthropic', 'https://api.x.com/anthropic/v1'],
+    ['anthropic', 'https://api.x.com/anthropic/v1', 'https://api.x.com/anthropic/v1'],
+    ['anthropic', 'https://api.x.com/anthropic/messages', 'https://api.x.com/anthropic'],
+  ] as const)('understand the %s base URL %s', (type, baseURL, expected) => {
+    expect(parseProviderBaseUrl({ type, baseURL })).toBe(expected)
+  })
+
+  it.each([
+    '',
+    'api.x.com/v1',
+    'ftp://api.x.com',
+    'https://user@api.x.com',
+    'https://user:pass@api.x.com',
+    'https://api.x.com/v1?key=1',
+    'https://api.x.com/v1#x',
+  ])('refuse the base URL "%s"', (baseURL) => {
+    expect(parseProviderBaseUrl({ type: 'openai', baseURL })).toBeUndefined()
+    expect(providerRequestUrl({ type: 'openai', baseURL })).toBeUndefined()
   })
 })

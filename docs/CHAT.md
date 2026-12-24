@@ -5,7 +5,7 @@ The AI chat lives in `apps/backend-convex/chat` (model calls, persistence) and t
 ## Shape
 
 - `POST /api/chat/stream` (a Convex HTTP action, `chat/http/chat.ts`, mounted at `/api/chat` by `convex/http.ts`) validates the turn, persists the user message, then streams the model reply back as an AI SDK UI-message stream. The bare `POST /api/chat` is a 404.
-- New turns stream over HTTP. Other realtime updates (another user's message, a resumed stream) arrive by polling a Convex counter subscription, not SSE.
+- New turns stream over HTTP. Other realtime updates (another user's message, a resumed stream) arrive through Convex subscriptions, not SSE.
 - Persistence is `threads` + `messages`; attachments are Convex file storage blobs referenced from the message.
 
 ## Anonymous access
@@ -18,17 +18,51 @@ and `assertThreadAccess` then lets `lockerKey` stand in for identity.
 Consequences:
 
 - Whoever holds a guest thread's key **is** that guest. A signed-in user's thread stays theirs: with
-  its share link others can read and write, but not edit, regenerate, freeze or delete.
+  its share link others can read and write, but not edit, regenerate, freeze or delete. **New link** in
+  the share dialog replaces the key, which ends the access of everyone who has the old link.
 - The per-caller rate limit uses the user or the `lockerKey`, and new threads are free, so a guest can
-  get around it. `aiChatGlobal` in `chat/http/chat.ts` limits all callers together; lower it where the
-  deployment is public.
+  get around it. `aiChatGlobal` in `chat/utils/rate-limiter.ts` limits all callers together; lower it where
+  the deployment is public. The same file limits new threads, titles and upload URLs.
+- A new thread's title is written by `openrouter/free` with the deployment's `OPENROUTER_API_KEY`, from
+  the first 200 characters of the first message, whichever provider the user picked. Without that key the
+  message itself stays the title.
+
+## Custom providers
+
+Besides the built-in providers, a request can name an OpenAI- or Anthropic-compatible endpoint of the
+user's own: `provider: "custom:<id>"` with `custom: { type, baseURL }`. The server stores neither the
+address nor the key, only the provider id and the model. They stay in the browser that added the provider,
+so a reply can only be regenerated there; anywhere else, edit the question to answer it with another model.
+
+- The base URL can be the vendor's (`https://api.example.com/v1`) or a whole endpoint. Without a version,
+  `/v1` is added.
+- The key may be empty. It is sent as `Authorization: Bearer` (OpenAI) or `x-api-key` (Anthropic); a
+  gateway for Anthropic models that only takes a bearer token is not supported.
+- An Anthropic-compatible model the SDK doesn't know gets at most 4096 output tokens, unless the model's
+  settings say otherwise.
+- An endpoint can ignore the output limit it is asked for, so any reply, whoever the provider is, ends with a
+  note at 100,000 characters or after 5 minutes (`chat/utils/reply-limit.ts`).
+
+The server makes these calls, so it only accepts `https://` and public host names (no IP addresses,
+`localhost`, `*.local`, `*.internal`, ...) and follows no redirects. Two
+[environment variables](../apps/backend-convex/README.md#environment) change that:
+
+- `CHAT_CUSTOM_PROVIDERS=off` turns them off. The settings still offer them; sending is refused.
+- `CHAT_PRIVATE_PROVIDER_ORIGINS` lists exact origins to allow anyway, for a server in your own network:
+  `http://127.0.0.1:11434,http://host.docker.internal:11434` for Ollama. Convex cloud cannot reach such an
+  address. **Every guest of the chat can then use that server**, limited only by `aiChatGlobal`.
+
+Convex cannot look up where a host name leads, so a public name that points to a private address gets
+through. The target then still needs a valid certificate for that name. If you host Convex yourself in a
+network where that matters, send its requests through a filtering proxy (`--convex-http-proxy`) or turn
+custom providers off.
 
 ## Deliberate choices
 
 These are tradeoffs, not oversights — change them knowingly.
 
-- **Polling, not SSE.** Keeps the deployment to Convex alone: no pub-sub or Redis, which matters for the self-host/family use this template targets. The HTTP endpoint rejects `resumeStreamId` on purpose (`chat/http/chat.ts`); SSE resume needs a pub-sub wired into `ChatInterface`.
-- **Cooperative stop.** Convex actions have no abort signal, so stop clears the message's `streamId`, and the generating action polls for that (`CANCEL_POLL_MS`) and aborts itself. `requestStop` finalizes the message, because aborting ends the HTTP response and the action's post-abort `onEnd` work is not guaranteed to survive that teardown — relying on it left `isStreaming` set and the client polling a reply that never ended.
+- **Convex subscriptions, not SSE.** Following the stored reply keeps the deployment to Convex alone: no pub-sub or Redis, which matters for the self-host/family use this template targets. SSE resume needs a pub-sub wired into `useThreadMessages`.
+- **Cooperative stop.** Convex actions have no abort signal, so stop clears the message's `streamId`, and the generating action polls for that (`CANCEL_POLL_MS`) and aborts itself. `requestStop` finalizes the message, because aborting ends the HTTP response and the action's post-abort `onEnd` work is not guaranteed to survive that teardown — relying on it left `isStreaming` set and the client following a reply that never ended.
 - **Messages store ordered `parts`.** An assistant reply interleaves text, reasoning and tool calls, so it is stored as the AI SDK's part list (`text`, `reasoning`, `dynamic-tool`, `step-start`) rather than a flat string plus a sibling tool array. That is the shape the SDK's `convertToModelMessages` expects, which is now what builds the prompt.
 - **No per-part `state`.** Whether a reply is still streaming is `message.isStreaming`. Keeping a second copy inside each part needed a final write to beat Convex tearing the action down as the response ended, and it lost that race.
 - **History window, not summarization.** The prompt has the last 40 messages, and only those are read. Deterministic and cheap; summarization would need an extra model call that can fail mid-conversation.
@@ -42,7 +76,7 @@ Without markers every turn of a thread re-sends the whole history window at full
 even though each turn's prompt is a superset of the previous one. `chat/utils/caching.ts` wires the
 per-provider mechanism.
 
-The strategies are keyed on the **user-selected provider**, not on the model object: the hosted
+The strategies are keyed on the **user-selected provider** (or a custom one's type), not on the model object: the hosted
 chain wraps its members in a fallback model, so `model.provider` there names the wrapper rather
 than whichever member serves the request. Getting this wrong is why the module is tested at the
 wire level — cache configuration fails *silently*. A marker on a prefix a provider does not
@@ -51,10 +85,11 @@ produces a perfectly successful request that simply never caches anything.
 
 | Provider | Mechanism | Why |
 | --- | --- | --- |
-| `anthropic` | Explicit markers: system message + last message | The only BYOK provider here that requires them |
+| `anthropic`, custom Anthropic-compatible | Explicit markers: system message + last message | Its API caches nothing without them |
 | `openai` | `promptCacheKey` = thread id | Caches implicitly already; the key only steers routing |
 | `google`, `groq` | None | Cache implicitly, no marker surface |
 | `openrouter` | None | Its `cache_control` is documented for Anthropic models only; our traffic is a free auto-router |
+| Custom OpenAI-compatible | None | Whatever the endpoint does by itself |
 | `hosted` | None | A metered free OpenRouter model plus two keyless OpenAI-compatible endpoints — none is Anthropic |
 
 Anthropic allows **4 markers per request** and silently discards the excess, so two are placed:
@@ -103,8 +138,11 @@ OVH offers no tools here, and is rate-limited to
 2 requests/minute per IP, which is why it sits last and why a retryable 429 is what the failover
 is for.
 
-`auto/free` advertises the **intersection** of the chain's capabilities: the keyless members take
-no attachments, so `auto/free` claims none. Pick a specific model to send a file.
+`auto/free` takes only the attachments **every** member takes, which is none: pick a specific model to
+send a file. Tools are offered whenever the answering member can use them, so OVH may answer without.
+
+The keyless members are best effort: they can change or disappear without notice. A real project should
+set `OPENROUTER_API_KEY`.
 
 Entries declare an optional `apiKeyEnv`. A missing key skips that member rather than failing the
 request, so a fresh clone with no provider keys still answers from the keyless members.
@@ -112,9 +150,8 @@ request, so a fresh clone with no provider keys still answers from the keyless m
 ## Reclaiming orphaned attachments
 
 Attachments live in Convex file storage; the message row only holds a `storageId`. Deleting a
-thread or message removes the rows but not the blobs, and the daily demo cron wipes every thread
-and message — so without a sweep every attachment ever uploaded stays orphaned and billed
-forever. `messages:clearOrphanedAttachments` (daily, 00:30 UTC, after the wipes) collects every
+thread or message removes the rows but not the blobs, so without a sweep they stay stored and billed
+forever. `messages:clearOrphanedAttachments` (daily, 00:30 UTC) collects every
 referenced `storageId` and deletes stored files that are unreferenced **and** at least a day
 old. The age guard matters: an upload and its message row are two steps, so a freshly uploaded
 blob that has not been attached yet looks exactly like an orphan.
@@ -131,13 +168,14 @@ blob that has not been attached yet looks exactly like an orphan.
 ## Why not `@ai-sdk/vue`
 
 The chat loop is written by hand on purpose. When this was last checked, `useChat` would have needed
-a custom transport (it sends JSON, our action takes a form), and it works differently in ways that matter here:
+a custom transport (the body of our action is its own), and it works differently in ways that matter here:
 
 - `regenerate()` gives the message a new id and drops the later ones. Ours rewrites one row in place.
 - `stop()` only aborts in the browser, so `requestStop` would stay.
 - Its state changes with every chunk, while ours is throttled to keep long replies smooth.
 
-The response already has the format the SDK reads, so its message parser could be adopted alone.
+The response has the format the SDK reads. `readChatStream` splits it into events and trusts our own server
+with their shape, so `ai` is not in the browser bundle.
 
 ## Removing chat
 

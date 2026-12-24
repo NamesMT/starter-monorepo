@@ -51,7 +51,7 @@ jobs:
       - name: Look for leftovers of chat
         if: matrix.flags == '--no-chat'
         run: |
-          ! git grep -nIiE 'nuxt-layer-chat|chat\.md|ai chat|/chat\b|chat/|remove-chat|shardedCounter|threads and messages|@ai-sdk|openrouter' \
+          ! git grep -nIiE 'nuxt-layer-chat|chat\.md|ai chat|/chat\b|chat/|remove-chat|threads and messages|DEMO_RESET|CHAT_(CUSTOM|PRIVATE)|@ai-sdk|openrouter' \
             -- ':!pnpm-lock.yaml'
       - name: Look for leftovers of the web app
         if: env.WEB == 'false'

@@ -20,7 +20,6 @@ describe('readStreamMetadata', () => {
         messageId: 'm1',
         userMessageId: 'u1',
         streamId: 's1',
-        resuming: false,
       },
     })
 

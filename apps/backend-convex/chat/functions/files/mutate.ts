@@ -1,5 +1,6 @@
 import { ConvexError, v } from 'convex/values'
 import { mutation } from '../../../convex/_generated/server'
+import { rateLimiter } from '../../utils/rate-limiter'
 import { assertThreadAccess } from '../threads/utils'
 
 /**
@@ -14,7 +15,7 @@ export const generateUploadUrl = mutation({
     lockerKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const thread = await ctx.db.get(args.threadId)
+    const thread = await ctx.db.get('threads', args.threadId)
     if (!thread)
       throw new ConvexError('Thread not found')
 
@@ -22,6 +23,9 @@ export const generateUploadUrl = mutation({
       throw new ConvexError(`Can't attach files to a frozen thread`)
 
     await assertThreadAccess(ctx, { thread, lockerKey: args.lockerKey })
+
+    await rateLimiter.limit(ctx, 'generateUploadUrl', { key: (await ctx.auth.getUserIdentity())?.subject ?? args.lockerKey, throws: true })
+    await rateLimiter.limit(ctx, 'generateUploadUrlGlobal', { throws: true })
 
     return await ctx.storage.generateUploadUrl()
   },

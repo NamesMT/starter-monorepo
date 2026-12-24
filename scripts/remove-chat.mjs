@@ -46,7 +46,6 @@ const chatDependencies = [
   '@ai-sdk/openai',
   '@ai-sdk/openai-compatible',
   '@ai-sdk/provider',
-  '@convex-dev/sharded-counter',
   '@hono/zod-validator',
   '@openrouter/ai-sdk-provider',
   'ai',
@@ -56,13 +55,12 @@ const chatDependencies = [
 ]
 
 /** Your own code in the Convex app, which may use some of the same packages by now. */
-const ownCode = git('ls-files', '--', 'apps/backend-convex/*.ts', ':!apps/backend-convex/convex/_generated', ':!apps/backend-convex/convex/convex.config.ts')
+const ownCode = git('ls-files', '--', 'apps/backend-convex/*.ts', ':!apps/backend-convex/convex/_generated')
   .split('\n')
   .filter(file => !paths.some(entry => file === entry || file.startsWith(`${entry}/`)))
   .map(file => fs.readFileSync(path.join(root, file), 'utf8'))
   .join('\n')
 const isUsed = name => ownCode.includes(`'${name}'`) || ownCode.includes(`'${name}/`)
-const keepCounter = isUsed('@convex-dev/sharded-counter')
 
 /** Drops the lines that are exactly these, so that nothing sharing a line with them gets lost. */
 function dropLines(...texts) {
@@ -103,12 +101,6 @@ const edits = [
     'apps/backend-convex/convex/http.ts',
     ...dropLines(`import { registerChatRoutes } from '../chat/http'`, 'registerChatRoutes(app)'),
   ],
-  [
-    'apps/backend-convex/convex/convex.config.ts',
-    ...keepCounter
-      ? []
-      : dropLines(`import shardedCounter from '@convex-dev/sharded-counter/convex.config'`, 'app.use(shardedCounter)'),
-  ],
   // Needs a dev deployment to regenerate, so it is edited to what Convex would generate.
   [
     'apps/backend-convex/convex/_generated/api.d.ts',
@@ -120,9 +112,6 @@ const edits = [
       'messages: typeof messages;',
       'threads: typeof threads;',
     ),
-    ...keepCounter
-      ? []
-      : dropMentions('shardedCounter: import('),
   ],
   [
     'apps/backend-convex/tsconfig.json',
@@ -192,7 +181,7 @@ const edits = [
   ],
   [
     'apps/backend-convex/README.md',
-    ...dropMentions('`OPENROUTER_API_KEY`'),
+    ...dropMentions('`OPENROUTER_API_KEY`', '`CHAT_CUSTOM_PROVIDERS`', '`CHAT_PRIVATE_PROVIDER_ORIGINS`', '`DEMO_RESET`'),
     [/^Users bring the keys.*\n\n/m, ''],
     [/^Prompt caching needs no variable.*\n(?:.+\n)*\n/m, ''],
     [/^The hosted free chain in.*\n(?:.+\n)*\n/m, ''],

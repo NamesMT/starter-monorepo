@@ -47,12 +47,13 @@ export const get = query({
   },
   handler: async (ctx, args) => {
     const threadId = ctx.db.normalizeId('threads', args.threadId)
-    const thread = threadId && await ctx.db.get(threadId)
+    const thread = threadId && await ctx.db.get('threads', threadId)
     if (!thread)
       throw new ConvexError('Thread not found')
 
     await assertThreadAccess(ctx, { thread, lockerKey: args.lockerKey })
 
-    return thread
+    // Whoever has the share link gets this, and the session id would list the owner's other threads.
+    return { ...thread, sessionId: '' }
   },
 })

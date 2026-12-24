@@ -8,7 +8,6 @@ import { useSidebar } from '#layers/nuxt-layer-common/app/lib/shadcn/components/
 const props = defineProps<{
   nearTopBottom: Array<null | boolean | number>
   lenisRef: undefined | { $el: HTMLElement, lenis: Lenis }
-  streamingMessagesMap: Record<string, true>
   /** True while the thread's reply is still streaming, which swaps send for stop. */
   isStreaming: boolean
   attachments: ChatAttachmentManager
@@ -81,7 +80,7 @@ function handleSubmit({ confirmMultiStream = false } = {}) {
   if (isUploading.value)
     return
 
-  if (!confirmMultiStream && Object.keys(props.streamingMessagesMap).length > 0) {
+  if (!confirmMultiStream && props.isStreaming) {
     multiStreamConfirmDialogOpen.value = true
     return
   }
@@ -128,6 +127,7 @@ function handleSubmit({ confirmMultiStream = false } = {}) {
           :key="chatContext.interfaceSRK.value"
           v-model="chatInputTA"
           :placeholder="chatPlaceholder"
+          :aria-label="$ts('chat.typeYourMessageHere')"
           class="px-1.5 pt-1 outline-none bg-transparent min-h-12 resize-none placeholder:text-muted-foreground"
           @keydown.enter.exact="(e) => {
             if (!sidebarContext.isMobile.value) {

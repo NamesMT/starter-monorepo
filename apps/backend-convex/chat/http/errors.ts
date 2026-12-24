@@ -50,10 +50,7 @@ function statusFor(error: Error): 400 | 401 | 403 | 404 | 500 {
     return 400
   }
 
-  // A malformed `context`/`attachments` JSON body throws a SyntaxError in a transform, and
-  // a BYOK provider without a key throws before any network call: both are caller errors.
-  if (error instanceof SyntaxError)
-    return 400
+  // Thrown before any network call.
   if (/requires an apiKey|Invalid model for hosted provider|Unknown provider/i.test(error.message))
     return 400
 

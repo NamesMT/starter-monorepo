@@ -26,7 +26,7 @@ export type CachingStrategy = 'anthropic-explicit' | 'openai-key' | 'none'
  * chain wraps its members in a fallback model, so `model.provider` there names the wrapper and
  * not whichever member serves the request.
  *
- * - `anthropic` needs explicit markers, and is the only BYOK provider here that does.
+ * - `anthropic` needs explicit markers, and so do custom providers of that type.
  * - `openai` caches implicitly; a cache key only influences routing, so it is optional.
  * - `openrouter`, `google` and `groq` cache implicitly with no marker surface. OpenRouter's
  *   `cache_control` is documented for Anthropic models only and our OpenRouter traffic is a

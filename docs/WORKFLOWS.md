@@ -15,7 +15,7 @@
 - Backend tests: `pnpm test` (Turbo, workspace) / `pnpm -F=backend test` (runs once) / `pnpm -F=backend test:watch` (watch).
 - Backend tests hit the real app with `app.request()` and set `FRONTEND_URL` and the cookie secrets (plus `WORKOS_*` where auth is under test) before importing `#src/app.js`.
 - `@local/common`, `@local/nuxt-layer-common`, `@local/nuxt-layer-chat`, `@local/common-vue`, `apps/frontend` and the backends all have vitest (`test`/`test:watch`); a layer's `test/` dir is outside `app/`, so Nuxt never auto-imports test files as utils. `@local/common-vue` and `apps/frontend` add `happy-dom` and `@vitejs/plugin-vue` so SFCs compile.
-- Frontend unit tests can't reach Nuxt's auto-imports or `useRuntimeConfig`, so they cover plain helpers and composables; `@local/nuxt-layer-chat` therefore keeps its request building in pure functions (e.g. `buildChatStreamForm`) rather than inside the fetch call.
+- Frontend unit tests can't reach Nuxt's auto-imports or `useRuntimeConfig`, so they cover plain helpers and composables; `@local/nuxt-layer-chat` therefore keeps its request building in pure functions (e.g. `buildChatStreamBody`) rather than inside the fetch call.
 - Frontend E2E is Playwright, outside `quickcheck` because it needs a browser and a server: `pnpm -F=frontend test:e2e` reuses a running dev server or starts one with `locals/common/dev/tls.env` (without it the dev proxy's outbound TLS call fails and every `/api` request 500s).
 - `apps/frontend` extras: `build:workerdLocal` (sets `TARGET=workerdLocal`) and `preview`.
 - Turbo outputs cached for `build`: `.nuxt/**`, `.output/**`, `dist/**`; `globalDependencies` are `**/.env`, `**/.env.*` and `eslint.config.js`.
