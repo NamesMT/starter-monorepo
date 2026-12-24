@@ -142,6 +142,7 @@ export default defineNuxtConfig({
   i18n: {
     strategy: 'no_prefix',
     defaultLocale: defaultLocaleCode,
+    fallbackLocale: defaultLocaleCode,
     locales: locales.map(genFrontendLocale),
     meta: true,
     // Shared `@local/locales` bucket by default; apps override it.
