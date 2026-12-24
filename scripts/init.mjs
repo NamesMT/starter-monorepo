@@ -163,6 +163,16 @@ catch (error) {
 }
 
 const { preset, name, scope, chat } = answers
+
+// Git ignores these and could not bring them back.
+if (preset === 'packages') {
+  const settings = run('git', 'ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '--', 'apps', 'locals')
+    .split('\n')
+    .filter(file => /\/\.(?:env|dev\.vars)[^/]*$/.test(file))
+  if (settings.length)
+    fail(`these settings would be deleted. Move them away first:\n${settings.map(file => `  - ${file}`).join('\n')}`)
+}
+
 const url = answers.url || `https://${name}.example.com`
 const repo = findRepo() ?? `https://github.com/your-org/${name}`
 const problems = []
@@ -314,7 +324,7 @@ const [deploySection] = fs.readFileSync(path.join(root, 'README.md'), 'utf8')
 // Before the removals, which include these files.
 fs.cpSync(path.join(root, 'scripts/init', preset), root, { recursive: true })
 edit('README.md', text => text.replace(/^<!-- The Deploy section .*-->$/m, () => deploySection.trimEnd()))
-remove('.github/workflows/init.yml', 'CHANGELOG.md', 'branding.svg', 'scripts/init', 'scripts/init.mjs')
+remove('.github/screenshot.png', '.github/workflows/init.yml', 'CHANGELOG.md', 'branding.svg', 'scripts/init', 'scripts/init.mjs')
 if (preset === 'packages')
   keepOnlyPackages()
 else
