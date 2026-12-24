@@ -1,0 +1,41 @@
+<script setup lang="ts">
+import { resolveEmbed } from '~/utils/chat/embed'
+
+// Everything else a message sets on it is dropped, such as styles that would cover the app.
+defineOptions({ inheritAttrs: false })
+
+const { src } = defineProps<{
+  src?: unknown
+}>()
+
+const embed = computed(() => resolveEmbed(src, location.href))
+
+const open = ref(false)
+</script>
+
+<template>
+  <details
+    v-if="embed"
+    class="text-sm my-2 border rounded-md overflow-hidden"
+    @toggle="open = ($event.target as HTMLDetailsElement).open"
+  >
+    <summary class="px-2 py-1 bg-surface-200/40 flex gap-2 cursor-pointer items-center">
+      <div class="i-hugeicons:browser shrink-0 h-4 w-4" />
+      <span class="shrink-0">{{ $t('chat.message.embed') }}</span>
+      <!-- Never truncated: the end of the host is what tells whose page it is. -->
+      <span class="font-mono ml-auto opacity-70 break-all">{{ embed.host }}</span>
+    </summary>
+
+    <!-- Loaded only while open, so nothing is requested before the click. -->
+    <iframe
+      v-if="open"
+      :key="embed.href"
+      :src="embed.href"
+      :title="embed.host"
+      :sandbox="embed.sandbox"
+      referrerpolicy="strict-origin-when-cross-origin"
+      allow="fullscreen"
+      class="border-0 w-full aspect-video block"
+    />
+  </details>
+</template>
