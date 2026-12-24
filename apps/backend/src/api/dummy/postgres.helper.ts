@@ -1,11 +1,17 @@
 import type { Context } from 'hono'
 import type { HonoEnv } from '#src/types.js'
-import { and, desc, eq, lt } from 'drizzle-orm'
+import { and, desc, eq, lt, sql } from 'drizzle-orm'
 import { getPostgres } from '#src/providers/db/postgres-main.js'
-import { notes } from '#src/providers/db/postgres-main.schema.js'
+import { noteCounts, notes } from '#src/providers/db/postgres-main.schema.js'
 
 const PAGE_SIZE = 20
 const MAX_NOTES = 100
+
+/**
+ * Below the pool's `query_timeout`: that one only stops waiting for the answer, and would hand the
+ * connection to the next request with this transaction still open.
+ */
+const limitLockWait = sql`set local lock_timeout = '5s'`
 
 const noteColumns = { id: notes.id, text: notes.text, createdAt: notes.createdAt }
 
@@ -31,20 +37,40 @@ export async function listNotes(c: Context<HonoEnv>, userId: string, after?: num
 
 /** The new note, or `undefined` when the user has too many. */
 export async function addNote(c: Context<HonoEnv>, userId: string, text: string) {
-  const db = getPostgres(c)
-  // Requests at the same moment can go a few over. That is fine for a limit on storage.
-  if (await db.$count(notes, eq(notes.userId, userId)) >= MAX_NOTES)
-    return undefined
+  return await getPostgres(c).transaction(async (tx) => {
+    await tx.execute(limitLockWait)
+    const counted = await tx
+      .insert(noteCounts)
+      .values({ userId, count: 1 })
+      .onConflictDoUpdate({
+        target: noteCounts.userId,
+        set: { count: sql`${noteCounts.count} + 1` },
+        setWhere: lt(noteCounts.count, MAX_NOTES),
+      })
+      .returning()
+    if (!counted.length)
+      return undefined
 
-  const [note] = await db.insert(notes).values({ userId, text }).returning(noteColumns)
-  return note!
+    const [note] = await tx.insert(notes).values({ userId, text }).returning(noteColumns)
+    return note!
+  })
 }
 
 /** Whether the user had this note. */
 export async function deleteNote(c: Context<HonoEnv>, userId: string, id: number) {
-  const deleted = await getPostgres(c)
-    .delete(notes)
-    .where(and(eq(notes.userId, userId), eq(notes.id, id)))
-    .returning({ id: notes.id })
-  return deleted.length > 0
+  return await getPostgres(c).transaction(async (tx) => {
+    await tx.execute(limitLockWait)
+    const deleted = await tx
+      .delete(notes)
+      .where(and(eq(notes.userId, userId), eq(notes.id, id)))
+      .returning({ id: notes.id })
+    if (!deleted.length)
+      return false
+
+    await tx
+      .update(noteCounts)
+      .set({ count: sql`${noteCounts.count} - 1` })
+      .where(eq(noteCounts.userId, userId))
+    return true
+  })
 }

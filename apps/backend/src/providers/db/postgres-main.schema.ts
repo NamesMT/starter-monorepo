@@ -9,3 +9,9 @@ export const notes = pgTable('notes', {
 }, table => [
   index().on(table.userId, table.id),
 ])
+
+/** How many notes each user has. Changing it locks the user's row, which makes their limit exact. */
+export const noteCounts = pgTable('note_counts', {
+  userId: text('user_id').primaryKey(),
+  count: integer().notNull(),
+})
