@@ -26,7 +26,7 @@ See [`apps/frontend`](../../apps/frontend) (full app) and
 | `app/composables` | `useLocalState` |
 | `app/layouts` | `default` and `basic` layouts |
 | `app/plugins` | `rpcApi`, `auth`, `initConvex`, `vueQuery` |
-| `app/utils` | Generic helpers (`cn`, clipboard, `hcParse`, auth URLs, convex errors, input placeholders) |
+| `app/utils` | Generic helpers (`cn`, `hcParse`, auth URLs, convex errors, input placeholders) |
 | `app/assets/css` | Default styling: raw colors (`palette.css`), their roles and the edges of parts (`shadcn.css`) |
 | `server/api` | `/api/*` proxy to `runtimeConfig.public.backendUrl` |
 | `uno.config.ts` | The shared UnoCSS design system |

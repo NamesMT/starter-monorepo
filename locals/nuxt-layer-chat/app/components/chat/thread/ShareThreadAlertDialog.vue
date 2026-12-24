@@ -18,7 +18,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/tooltip'
-import { copyTextToClipboard } from '#layers/nuxt-layer-common/app/utils/clipboard'
 
 const {
   thread,
