@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { WithClassAsProps } from './interface'
-import { ArrowRight } from 'lucide-vue-next'
+import { ArrowRight } from '@lucide/vue'
 import { Button } from '../button'
 import { cn } from '../../../utils'
 import { useCarousel } from './useCarousel'

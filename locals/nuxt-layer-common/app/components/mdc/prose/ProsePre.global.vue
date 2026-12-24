@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { BuiltinLanguage } from 'shiki'
 import { objectEntries } from '@vueuse/core'
-import { ChevronDown, ChevronUp } from 'lucide-vue-next'
+import { ChevronDown, ChevronUp } from '@lucide/vue'
 import { computed, onUnmounted, ref, toRef, useIntersectionObserver } from '#imports'
 import { codeBlockConfig, codeIconMap } from '../config'
 

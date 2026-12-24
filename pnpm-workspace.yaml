@@ -3,7 +3,11 @@ cleanupUnusedCatalogs: true
 
 minimumReleaseAgeExcludePrune: true
 minimumReleaseAgeExclude:
-  - spreadsheet-i18n@0.3.11
+  - '@namesmt/utils@0.5.23'
+  - hono-adapter-aws-lambda@3.0.0
+  - hono-cookie-state@0.3.0
+  - kontroll@2.0.1
+  - spreadsheet-i18n@0.4.2
 
 trustPolicy: no-downgrade
 trustPolicyExclude:
@@ -43,54 +47,56 @@ allowBuilds:
   vue-demi: true
 
 catalog:
-  '@ai-sdk/anthropic': ^4.0.52
-  '@ai-sdk/google': ^4.0.67
-  '@ai-sdk/groq': ^4.0.40
-  '@ai-sdk/openai': ^4.0.65
-  '@ai-sdk/openai-compatible': ^3.0.62
-  '@ai-sdk/provider': ^4.0.21
-  '@antfu/eslint-config': ^9.5.1
-  '@aws-sdk/client-dynamodb': ^3.1129.0
-  '@aws-sdk/client-s3': ^3.1129.0
-  '@aws-sdk/lib-dynamodb': ^3.1129.0
-  '@convex-dev/rate-limiter': ^0.3.2
-  '@convex-dev/sharded-counter': ^0.2.1
-  '@dotenvx/dotenvx': ^2.23.0
+  '@ai-sdk/anthropic': ^4.0.127
+  '@ai-sdk/google': ^4.0.148
+  '@ai-sdk/groq': ^4.0.101
+  '@ai-sdk/openai': ^4.0.143
+  '@ai-sdk/openai-compatible': ^3.0.111
+  '@ai-sdk/provider': ^4.0.43
+  '@antfu/eslint-config': ^10.0.0
+  '@aws-sdk/client-dynamodb': ^3.1196.0
+  '@aws-sdk/client-s3': ^3.1196.0
+  '@aws-sdk/lib-dynamodb': ^3.1196.0
+  '@convex-dev/rate-limiter': ^0.5.0
+  '@convex-dev/sharded-counter': ^0.2.4
+  '@dotenvx/dotenvx': ^2.38.2
   '@hono/standard-validator': ^0.4.3
   '@hono/zod-validator': ^0.9.2
-  '@i18n-micro/core': ^1.3.18
+  '@i18n-micro/core': ^2.1.0
   '@iconify-json/hugeicons': ^1.2.37
-  '@namesmt/utils': ^0.5.18
+  '@lucide/vue': ^1.96.0
+  '@namesmt/utils': ^0.5.23
   '@nuxt/eslint': ^1.17.0
-  '@nuxt/image': ^2.1.0
-  '@nuxtjs/color-mode': ^4.0.1
+  '@nuxt/image': ^2.2.1
+  '@nuxtjs/color-mode': ^4.2.0
   '@nuxtjs/mdc': ^0.23.7
-  '@nuxtjs/seo': ^5.3.14
-  '@openrouter/ai-sdk-provider': ^3.0.0
-  '@peterbud/nuxt-query': ^1.11.0
+  '@nuxtjs/seo': ^6.2.1
+  '@openrouter/ai-sdk-provider': ^3.1.0
+  '@peterbud/nuxt-query': ^1.14.0
   '@playwright/test': ^1.66.1
   '@scalar/hono-api-reference': ^0.12.34
   '@standard-schema/spec': ^1.1.0
-  '@takumi-rs/core': ^2.13.7
-  '@takumi-rs/wasm': ^2.13.7
-  '@tanstack/query-persist-client-core': ^5.102.8
-  '@tanstack/vue-query': ^5.102.8
-  '@types/aws-lambda': ^8.10.163
-  '@types/node': ^26.5.1
-  '@unocss/eslint-plugin': ^66.10.1
-  '@unocss/nuxt': ^66.10.1
-  '@unocss/reset': ^66.10.1
+  '@takumi-rs/core': ^2.23.2
+  '@takumi-rs/wasm': ^2.23.2
+  '@tanstack/query-persist-client-core': ^5.108.9
+  '@tanstack/vue-query': ^5.108.9
+  '@types/aws-lambda': ^8.10.166
+  '@types/node': ^26.6.12
+  '@unocss/eslint-plugin': ^66.14.0
+  '@unocss/nuxt': ^66.14.0
+  '@unocss/reset': ^66.14.0
   '@vitejs/plugin-vue': ^6.1.2
   '@vitest/coverage-v8': ^5.1.2
   '@vue/test-utils': ^2.6.0
   '@vue/tsconfig': ^0.9.1
-  '@vueuse/core': ^14.4.0
-  '@vueuse/integrations': ^14.4.0
+  '@vueuse/core': ^15.1.0
+  '@vueuse/integrations': ^15.1.0
   '@vueuse/motion': ^3.0.3
-  '@vueuse/nuxt': ^14.4.0
-  '@vueuse/router': ^14.4.0
-  '@workos-inc/node': ^10.13.0
-  ai: ^7.0.97
+  '@vueuse/nuxt': ^15.1.0
+  '@vueuse/router': ^15.1.0
+  '@workos-inc/node': ^12.6.0
+  # Newer ones need a `@vercel/oidc` without provenance, which `trustPolicy` rejects.
+  ai: 7.1.9
   ai-fallback: ^3.0.0
   arktype: ^3.0.11
   class-variance-authority: ^0.7.1
@@ -101,54 +107,53 @@ catalog:
   convex-vue: ^0.1.5
   dayjs: ^1.11.23
   destr: ^2.0.5
-  dotenv: ^17.4.2
+  dotenv: ^18.0.10
   embla-carousel: ^8.6.0
   embla-carousel-vue: ^8.6.0
-  eslint: ^10.10.0
-  grammy: ^1.46.0
+  eslint: ^10.17.0
+  grammy: ^1.48.0
   h3-proxy: ^1.13.0
   happy-dom: ^21.0.4
   hono: ^5.0.5
-  hono-adapter-aws-lambda: ^1.3.4
-  hono-cookie-state: ^0.1.6
+  hono-adapter-aws-lambda: ^3.0.0
+  hono-cookie-state: ^0.3.0
   hono-openapi: ^1.7.0
   idb-keyval: ^6.3.0
-  kontroll: ^1.1.2
-  lenis: ^1.3.26
-  lint-staged: ^17.5.0
-  lucide-vue-next: ^1.0.0
+  kontroll: ^2.0.1
+  lenis: ^1.3.32
+  lint-staged: ^17.7.1
   nuxt: ^4.7.1
-  nuxt-i18n-micro: ^3.29.5
-  nuxt-llms: ^0.2.0
+  nuxt-i18n-micro: ^4.1.7
+  nuxt-llms: ^0.3.3
   nuxt-svgo: ^5.3.6
   pathe: ^2.0.3
   publint: ^0.3.25
-  reka-ui: ^2.10.4
-  sass: ^1.104.0
+  reka-ui: ^2.12.0
+  sass: ^2.3.0
   semver: ^7.8.6
-  shadcn-nuxt: ^2.8.2
-  shiki: ^4.4.3
+  shadcn-nuxt: ^2.9.0
+  shiki: ^4.8.2
   simple-git-hooks: ^2.14.0
-  spreadsheet-i18n: ^0.3.11
-  srvx: ^1.0.4
-  sst: ^4.17.1
-  std-env: ^4.2.0
-  tailwind-merge: ^3.6.0
-  tsdown: ^0.23.0
-  tsx: ^4.23.13
-  turbo: ^2.10.12
-  type-fest: ^5.9.0
+  spreadsheet-i18n: ^0.4.2
+  srvx: ^1.0.11
+  sst: ^4.17.2
+  std-env: ^4.3.0
+  tailwind-merge: ^3.7.3
+  tsdown: ^0.23.11
+  tsx: ^4.23.16
+  turbo: ^2.11.17
+  type-fest: ^6.0.3
   typescript: ^6.0.3
   ufo: ^1.6.4
-  unocss: ^66.10.1
+  unocss: ^66.14.0
   unocss-preset-animations: ^1.3.0
   unocss-preset-shadcn: ^1.0.1
   vite-plugin-optimize-exclude: ^0.0.1
   vitest: ^5.1.2
-  vue: ^3.5.42
-  vue-router: ^5.3.1
-  vue-sonner: ^2.0.9
-  vue-tsc: ^3.3.11
+  vue: ^3.5.48
+  vue-router: ^5.7.6
+  vue-sonner: ^2.1.0
+  vue-tsc: ^3.4.4
   zod: ^4.6.7
   # Optional peer of `hono-openapi`'s converter, which the Worker bundler must still resolve.
   zod-to-json-schema: ^3.25.2

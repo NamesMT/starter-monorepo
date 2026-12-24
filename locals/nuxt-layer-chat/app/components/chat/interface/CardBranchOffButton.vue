@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Split } from 'lucide-vue-next'
+import { Split } from '@lucide/vue'
 
 const {
   message,

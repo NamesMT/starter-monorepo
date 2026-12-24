@@ -2,7 +2,7 @@
 import type { ListboxFilterProps } from 'reka-ui'
 import type { HTMLAttributes } from 'vue'
 import { reactiveOmit } from '@vueuse/core'
-import { Slash } from 'lucide-vue-next'
+import { Slash } from '@lucide/vue'
 import { ListboxFilter, useForwardProps } from 'reka-ui'
 import { useCommand } from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/command'
 import { cn } from '#layers/nuxt-layer-common/app/lib/shadcn/utils'
