@@ -607,8 +607,12 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
     if (!response.ok) {
       const errorText = await response.text()
 
-      if (onRefused && response.status < 500) {
-        toast.error(chatErrorMessage(errorText))
+      if (response.status < 500) {
+        const reason = chatErrorMessage(errorText)
+        if (!onRefused)
+          throw new Error(reason)
+
+        toast.error(reason)
         onRefused()
         return
       }
