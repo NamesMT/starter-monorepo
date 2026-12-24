@@ -96,9 +96,7 @@ MONOREPO_ROOT_NAME="<your-project-name-here>"
       * In apps/frontend remove ConvexIntegrationTest.vue and its usage in pages/test.vue. Apply the AI Chat checklist below.
       * In apps/backend remove src/providers/baas/convex-main.ts and src/api/dummy/convexTasks.ts. Update provider registration, src/dev.ts, dummy/hello.ts, src/api/$.ts and test/api.test.ts.
     * AI Chat when removing frontend or backend-convex, or when explicitly requested
-      * If frontend survives without a chat service, remove app/pages/chat, app/components/chat, app/utils/chat, app/middleware/accept-shared-thread.ts, the DefaultHeader.vue link and test/chat-form.test.ts.
-      * If Convex survives, confirm whether other clients need chat before removing the /api/chat route in convex/http.ts and convex/http/chat.ts. Check messages.ts, threads.ts, files.ts and schema.ts for shared consumers. Never delete deployed data during initialization.
-      * Check locals/common/src/chat*.ts and their tests, locale keys and AI dependencies. Keep anything used by surviving apps.
+      * Follow "Removing chat" in docs/CHAT.md. Never delete deployed data during initialization.
     * For each removed app
       * Check package.json dependencies and tsconfig.json references in all remaining apps and locals. Check locals/locales/entry.ts and i18n.json before deleting an unused sheet under locals/locales/src/sheets.
       * Search tracked files for the removed package name and path. Update README.md and Memory Bank if present. Regenerate generated files through their owning tools.

@@ -1,0 +1,14 @@
+# `@local/nuxt-layer-chat`
+
+AI chat as a [Nuxt layer](https://nuxt.com/docs/4.x/guide/going-further/layers) on top of
+[`@local/nuxt-layer-common`](../nuxt-layer-common): the `/chat` page, its components and utils, and
+its header link.
+
+```ts
+// apps/<app>/nuxt.config.ts
+export default defineNuxtConfig({
+  extends: ['@local/nuxt-layer-chat', '@local/nuxt-layer-common'],
+})
+```
+
+It talks to `apps/backend-convex/chat`. How it works and how to remove it: [`docs/CHAT.md`](../../docs/CHAT.md).

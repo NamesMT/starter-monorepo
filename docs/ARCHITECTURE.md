@@ -7,14 +7,15 @@
 - `apps/frontend` — main Nuxt 4 app, SSG via `nuxt generate`; dev `127.0.0.1:3300`.
 - `apps/frontend-second` — minimal sample Nuxt app proving the layer is reusable; dev `127.0.0.1:3301`.
 - `apps/backend` — main Hono API (auth, i18n, providers, OpenAPI/RPC); dev `127.0.0.1:3400`.
-- `apps/backend-convex` — optional Convex backend for AI chat; only `dev`/`dev:prepare`, deploy stays disabled as `_deploy`.
-  - `convex/crons.ts` wipes **all** threads and messages daily at 00:00 UTC (cost control for the demo) — remove those crons before real use.
+- `apps/backend-convex` — optional Convex backend; everything for AI chat is in its `chat/`; only `dev`/`dev:prepare`, deploy stays disabled as `_deploy`.
+  - `chat/crons.ts` wipes **all** threads and messages daily at 00:00 UTC (cost control for the demo) — remove those crons before real use.
   - Attachment bytes live in Convex file storage; nothing calls `storage.delete`, so removing a message does not free its blobs.
 - `locals/common` — framework-agnostic shared code: `src/chat.ts`, `src/types/user.ts`, `src/utils/*`, `dev/` local TLS certs.
 - `locals/common-vue` — Vue-only shared components (`GridMaker.vue`) plus its own `uno.config.ts`.
 - `locals/locales` — i18n source of truth: CSVs under `src/sheets/` compile to JSON under `dist/`.
 - `locals/tsconfig` — `base.tsconfig.json` and `vue.tsconfig.json` extended across the workspace.
 - `locals/nuxt-layer-common` — the Nuxt layer both frontends extend (modules, shadcn kit, plugins, proxy).
+- `locals/nuxt-layer-chat` — AI chat as a layer on top of it, extended by `apps/frontend`; see [`CHAT.md`](./CHAT.md).
 - `scripts/release-target.mjs` — resolves a release package and validates its requested version.
 - Deployment surfaces: `sst.config.ts` (backend Lambda), `wrangler.jsonc` (fullstack Workers), `.github/workflows/frontend-to-gh-pages.yml` (static frontend).
 
@@ -44,6 +45,7 @@
 
 - Both frontends `extends: ['@local/nuxt-layer-common']`; the layer owns modules, the shadcn-vue kit, layouts, plugins, composables, utils and the `/api/*` dev proxy.
 - Layer merge: the app wins scalars/objects, arrays (`css`, `modules`) concatenate layer-first, and same-named files resolve app-first.
+- `navLinks` in `app.config.ts` are the header's links; a layer adds its own, as chat does.
 - Each app re-exports the layer UnoCSS config (`@local/nuxt-layer-common/uno.config`) because `@unocss/nuxt` only loads the app's own file.
 - Add shadcn components only from the layer: `pnpm -F=@local/nuxt-layer-common shad-add <name>`.
 - `rpcApi` plugin (`hc<typeof app>`) calls `/api/*` through the layer proxy when frontend and backend share a hostname (`enableProxy: 'auto'`), otherwise the backend URL directly; it adds `x-amz-content-sha256` for Lambda + OAC via `app/utils/aws-oac.ts`.
@@ -53,7 +55,7 @@
 ## Locales data flow
 
 - Edit CSVs in `locals/locales/src/sheets/**`; `entry.ts` regenerates `dist/` on `postinstall` and in `dev`.
-- Buckets: `dist/<locale>.json` (global), `dist/frontend/*`, `dist/backend/*`; the global bucket is folded into the frontend one.
+- Buckets: `dist/<locale>.json` (global), `dist/frontend/*`, `dist/chat/*`, `dist/backend/*`; the global and chat buckets are folded into the frontend one.
 - Backend inlines `dist/{locale}.json` + `dist/backend/{locale}.json` through literal dynamic imports in `#src/helpers/i18n.ts`.
 - Frontends read `translationDir` = `locals/locales/dist/frontend` (set by the layer, overridable per app).
 - `nuxtSiteConfig.name` and `nuxtSiteConfig.description` keys are required for titles/meta; locale metadata lives in `locals/locales/src/index.ts`.
