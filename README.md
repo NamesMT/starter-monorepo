@@ -125,7 +125,7 @@ The site and the API share one HTTPS address, on every host except a static one.
 2. Run `pnpm run deploy:convex`. It prints the production address.
 3. Set that address as `NUXT_PUBLIC_CONVEX_URL` for the frontend build (`apps/frontend/.env.prod`) and as `CONVEX_URL` for the API.
 
-When both change, deploy Convex before the site. No other command deploys it.
+When both change, deploy Convex before the site. Nothing else deploys it, unless you set that up as in the Cloudflare block.
 
 </details>
 
@@ -153,9 +153,17 @@ openssl rand -hex 32 | pnpm exec wrangler secret put AUTH_COOKIE_SECRET
 **On every push:**
 
 1. In the dashboard, create a Worker from your repository. It needs the `name` of `wrangler.jsonc`.
-2. Set the build command to `pnpm run build --filter=frontend`, and keep the deploy command `npx wrangler deploy`.
+2. Set the build command to `pnpm run check && pnpm run build --filter=frontend`, so that a failing test stops the deploy. Keep the deploy command `npx wrangler deploy`.
 3. Add the secrets under **Settings → Variables and Secrets**, with the type **Secret**. The next deploy deletes plain ones.
 4. Turn on **Settings → Build → Build cache**, so that open pages keep working after a deploy. Cloudflare empties it after 7 days without a build. If a build ever fails on these files, clear the cache there.
+
+With Convex, use this build command instead. It deploys Convex after the checks and the build, and before the site:
+
+```sh
+cd apps/backend-convex && npx convex deploy -y --cmd "cd ../.. && pnpm run check && pnpm run build --filter=frontend" --cmd-url-env-var-name NUXT_PUBLIC_CONVEX_URL
+```
+
+It needs a production deploy key from the Convex dashboard as the build secret `CONVEX_DEPLOY_KEY`. Turn off builds for other branches: they would use the same command.
 
 </details>
 
