@@ -214,9 +214,10 @@ For the best development experience, for VSCode and its forks, you should use th
 
 The site and the API share one HTTPS address, on every host except a static one. Do the first part once, then open your host.
 
-**1. Your address.** The pages contain it, so set it before you build: in [`apps/frontend/.env.prod`](./apps/frontend/.env.prod), and for Cloudflare also in [`wrangler.jsonc`](./wrangler.jsonc).
-`pnpm run init` fills in both.
-The steps for AWS, your own server and containers set it by themselves.
+**1. Your address.** The pages contain it, so set it before you build. `pnpm run init` does that, and removes the template's own Convex address. By hand:
+
+* In [`apps/frontend/.env.prod`](./apps/frontend/.env.prod), set `NUXT_PUBLIC_FRONTEND_URL` and `NUXT_PUBLIC_BACKEND_URL`. The steps for AWS, your own server and containers do this for you.
+* For Cloudflare, also set `FRONTEND_URL` and `WORKOS_REDIRECT_URI` in [`wrangler.jsonc`](./wrangler.jsonc), and empty `CONVEX_URL` there.
 
 **2. Two cookie secrets.** The API answers 500 without `COOKIE_STATE_SECRET` and `AUTH_COOKIE_SECRET`. They need at least 32 characters and must differ: run `openssl rand -hex 32` for each. Changing one signs people out.
 
@@ -250,6 +251,8 @@ When both change, deploy Convex before the site.
 
 [`wrangler.jsonc`](./wrangler.jsonc) deploys the site and the API together. Settings of the API go in its `vars`, secrets do not.
 
+Your address is `https://<name>.<your subdomain>.workers.dev`, with the `name` of `wrangler.jsonc` and the subdomain that the dashboard shows under **Workers & Pages**. For your own domain, open the Worker's **Settings → Domains & Routes** after the first deploy and add a **Custom Domain**.
+
 **From your machine:**
 
 ```sh
@@ -267,9 +270,7 @@ openssl rand -hex 32 | pnpm exec wrangler secret put AUTH_COOKIE_SECRET
 1. In the dashboard, create a Worker from your repository. It needs the `name` of `wrangler.jsonc`.
 2. Set the build command to `pnpm run build --filter=frontend`, and keep the deploy command `npx wrangler deploy`.
 3. Add the secrets under **Settings → Variables and Secrets**, with the type **Secret**. The next deploy deletes plain ones.
-4. Turn on **Settings → Build → Build cache**, so that open pages keep working after a deploy. If a build ever fails on these files, clear the cache there.
-
-For your own domain, open **Settings → Domains & Routes** and add a **Custom Domain**.
+4. Turn on **Settings → Build → Build cache**, so that open pages keep working after a deploy. Cloudflare empties it after 7 days without a build. If a build ever fails on these files, clear the cache there.
 
 </details>
 
@@ -300,7 +301,7 @@ hh up # prints how to sign in to its panel
 git clone <your repository> app && cd app
 url=https://app.example.com
 hh add app --port 3000 --autostart --cwd "$PWD" \
-  --secret-env COOKIE_STATE_SECRET,AUTH_COOKIE_SECRET \
+  --secret-env COOKIE_STATE_SECRET,AUTH_COOKIE_SECRET,WORKOS_API_KEY \
   --patch - -- node apps/backend/dist/server/node.mjs <<JSON
 {
   "env": {
@@ -325,12 +326,12 @@ hh deploy app
 hh start app
 ```
 
-* **HTTPS:** open the panel at `http://127.0.0.1:3999` (from another computer, first run `ssh -L 3999:127.0.0.1:3999 <server>`). Under **Others → Reverse Proxy**, install the engine, enter your e-mail, add a route from your domain to `app` and switch the proxy on. On Linux, ports 80 and 443 need the `setcap` command shown there.
+* **HTTPS:** open the panel at `http://127.0.0.1:3999` (from another computer, first run `ssh -L 3999:127.0.0.1:3999 <server>`). Under **Others → Reverse Proxy**, install the engine and, on Linux, run the `setcap` command shown there. Then enter your e-mail, add a route from your domain to `app`, switch the proxy on and press **Save**. The internet must reach ports 80 and 443 of the server.
 * **Start at boot:** `hh down`, then `hh service install`. On Linux, also run `loginctl enable-linger`.
 * **Update:** `hh deploy app`. If a step fails, the running server stays. While the frontend is being built, pages can be missing for some seconds.
-* **More settings:** `hh edit app --set env.NAME=value`, then `hh deploy app`. Add secrets on the app's page in the panel.
+* **More settings:** `hh edit app --set env.NAME=value`, and `hh secret set app WORKOS_API_KEY` for that secret. Then `hh restart app`, or `hh deploy app` after changing a `NUXT_PUBLIC_*` value.
 
-Without home-hosted: the app is a plain Node server, so any process manager and HTTPS proxy work. Build it with `pnpm run build --filter=frontend --filter=backend`, then run `pnpm -F=backend start`.
+Without home-hosted: the app is a plain Node server, so any process manager and HTTPS proxy work. Set your address as in part 1 and build with `pnpm run build --filter=frontend --filter=backend`. Then run `pnpm -F=backend start` with `FRONTEND_URL` and the two secrets in its environment, because it reads no `.env` files. `PORT` is 3000 unless you set it.
 
 </details>
 
@@ -352,14 +353,14 @@ The pages contain the address, so another address needs another build. The same 
 <details>
 <summary><b>Static host for the site, API elsewhere</b></summary>
 
-1. Deploy the API with one of the ways above. Its `FRONTEND_URL` is the address of the site.
+1. Deploy the API with one of the ways above, but set its `FRONTEND_URL` to the address of the site.
 2. In `apps/frontend/.env.prod`, set `NUXT_PUBLIC_FRONTEND_URL` to the address of the site and `NUXT_PUBLIC_BACKEND_URL` to that of the API.
 3. Run `pnpm run build --filter=frontend` and upload `apps/frontend/.output/public`.
 4. Let the host answer unknown paths with `404.html`, and follow `_headers` and `_redirects` if it does not read them.
 
 Sign-in only works when both share a domain, like `app.example.com` and `api.example.com`.
 
-For **GitHub Pages**, run the [included workflow](./.github/workflows/frontend-to-gh-pages.yml) instead of steps 2 to 4. It takes the addresses from the repository's variables `NUXT_PUBLIC_FRONTEND_URL`, `NUXT_PUBLIC_BACKEND_URL` and, for Convex, `NUXT_PUBLIC_CONVEX_URL`.
+For **GitHub Pages**, run the [included workflow](./.github/workflows/frontend-to-gh-pages.yml) instead of steps 2 to 4. First choose **GitHub Actions** under **Settings → Pages → Source**. The site has to be at the root of its address, so use a custom domain or a `<user>.github.io` repository. The workflow takes the addresses from the repository's variables `NUXT_PUBLIC_FRONTEND_URL`, `NUXT_PUBLIC_BACKEND_URL` and, for Convex, `NUXT_PUBLIC_CONVEX_URL`.
 
 </details>
 
