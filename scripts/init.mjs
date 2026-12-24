@@ -228,6 +228,8 @@ function resetSiteTexts() {
     }).join('\n')
   })
   edit('apps/frontend/app/pages/index.vue', text => text.replaceAll('pages.home.metaTitle', 'pages.home.title'))
+  // Without it, the site writes its own.
+  remove('apps/frontend/public/llms.txt')
   replace('apps/frontend/nuxt.config.ts', [/^ {2}description: '.*',$/m, `  description: '${description}',`])
   replace('apps/frontend/app/components/layouts/default/DefaultFooter.vue', [/(?<=getFullYear\(\) \}\} )NamesMT/, name])
 }
@@ -304,8 +306,14 @@ if (preset === 'web' && !chat && spawnSync(process.execPath, ['scripts/remove-ch
   problems.push('remove by hand what [remove-chat] listed above')
 }
 
+// Fits every web project, so it is written only once.
+const [deploySection] = fs.readFileSync(path.join(root, 'README.md'), 'utf8')
+  .replaceAll('\r\n', '\n')
+  .match(/^## Deploy\n[\s\S]*?(?=\n## )/m)
+
 // Before the removals, which include these files.
 fs.cpSync(path.join(root, 'scripts/init', preset), root, { recursive: true })
+edit('README.md', text => text.replace(/^<!-- The Deploy section .*-->$/m, () => deploySection.trimEnd()))
 remove('.github/workflows/init.yml', 'CHANGELOG.md', 'branding.svg', 'scripts/init', 'scripts/init.mjs')
 if (preset === 'packages')
   keepOnlyPackages()
@@ -322,8 +330,6 @@ const replacements = new Map([
   ['"CONVEX_URL": "https://amiable-octopus-367.convex.cloud"', '"CONVEX_URL": ""'],
   ['dazzling-panther-382', 'YOUR-DEV-DEPLOYMENT'],
   ['client_01JW6JMTP3CCKVBR5V7K8BT6R4', 'YOUR_WORKOS_CLIENT_ID'],
-  ['`init.mjs` turns the template into a project, ', ''],
-  ['; the root `CHANGELOG.md` is pre-per-package history', ''],
   ['@namesmt/starter-', `${scope}/`],
   ['starter-monorepo', name],
 ])
@@ -331,7 +337,7 @@ const replacements = new Map([
 const templateText = new RegExp([
   ...replacements.keys(),
 ].map(RegExp.escape).join('|'), 'g')
-const initLines = /^.*`pnpm run init`.*\r?\n/gm
+const initLines = /^.*`(?:pnpm run init|init\.mjs)`.*\r?\n/gm
 
 for (const file of run('git', 'ls-files', '-z').split('\0')) {
   const target = path.join(root, file)

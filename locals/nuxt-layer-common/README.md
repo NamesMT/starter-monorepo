@@ -4,7 +4,7 @@ A [Nuxt 4 layer](https://nuxt.com/docs/4.x/guide/going-further/layers) holding e
 monorepo's Nuxt frontends share: module setup, design system (UnoCSS + shadcn-vue UI kit),
 layouts, global components, plugins, composables, utils and the `/api/*` dev proxy.
 
-It is **not** a standalone app. Consumers extend it and add their own pages/assets/config:
+It is **not** a standalone app. Apps extend it and add their own pages, assets and config:
 
 ```ts
 // apps/<app>/nuxt.config.ts
@@ -65,6 +65,14 @@ import { mergeConfigs } from 'unocss'
 
 export default mergeConfigs([commonUnoConfig, { /* app overrides */ }])
 ```
+
+## Search engines and AI agents
+
+[Nuxt SEO](https://nuxtseo.com/) writes the sitemap, `robots.txt`, social images and `llms.txt` with a Markdown copy of each page.
+
+* `robots.txt` allows search engines and AI assistants to use the content. Set `aiReady.contentSignal` in `nuxt.config.ts` if you don't want that.
+* To keep a page out of search engines, the sitemap and `llms.txt`, set `robots: false` in the app's `routeRules`, as `frontend` does for `/test`.
+* An app with a `public/llms.txt` of its own keeps that one.
 
 ## Authoring notes
 

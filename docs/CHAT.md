@@ -2,6 +2,12 @@
 
 The AI chat lives in `apps/backend-convex/chat` (model calls, persistence) and the Nuxt layer `locals/nuxt-layer-chat` (page, components, utils). Nothing else depends on it, so it can be [removed](#removing-chat).
 
+It is made for a person, a family or a small group who host it themselves:
+
+- Guests can chat without an account. Threads can be shared by link, and several people can write in one at the same time.
+- Threads can be branched, pinned and frozen. A reply goes on after a reload, and the next question doesn't have to wait for it.
+- It answers without an AI key through a [free chain](#the-hosted-free-tier). Users can add their own keys for the built-in providers, and [any compatible one](#custom-providers).
+
 ## Shape
 
 - `POST /api/chat/stream` (a Convex HTTP action, `chat/http/chat.ts`, mounted at `/api/chat` by `convex/http.ts`) validates the turn, persists the user message, then streams the model reply back as an AI SDK UI-message stream. The bare `POST /api/chat` is a 404.
@@ -62,9 +68,9 @@ custom providers off.
 These are tradeoffs, not oversights — change them knowingly.
 
 - **Convex subscriptions, not SSE.** Following the stored reply keeps the deployment to Convex alone: no pub-sub or Redis, which matters for the self-host/family use this template targets. SSE resume needs a pub-sub wired into `useThreadMessages`.
-- **Cooperative stop.** Convex actions have no abort signal, so stop clears the message's `streamId`, and the generating action polls for that (`CANCEL_POLL_MS`) and aborts itself. `requestStop` finalizes the message, because aborting ends the HTTP response and the action's post-abort `onEnd` work is not guaranteed to survive that teardown — relying on it left `isStreaming` set and the client following a reply that never ended.
-- **Messages store ordered `parts`.** An assistant reply interleaves text, reasoning and tool calls, so it is stored as the AI SDK's part list (`text`, `reasoning`, `dynamic-tool`, `step-start`) rather than a flat string plus a sibling tool array. That is the shape the SDK's `convertToModelMessages` expects, which is now what builds the prompt.
-- **No per-part `state`.** Whether a reply is still streaming is `message.isStreaming`. Keeping a second copy inside each part needed a final write to beat Convex tearing the action down as the response ended, and it lost that race.
+- **Cooperative stop.** Convex actions have no abort signal, so stop clears the message's `streamId`, and the generating action polls for that (`CANCEL_POLL_MS`) and aborts itself. `requestStop` also finalizes the message, because Convex may end the action together with its response, before the action could.
+- **Messages store ordered `parts`.** An assistant reply interleaves text, reasoning and tool calls, so it is stored as the AI SDK's part list (`text`, `reasoning`, `dynamic-tool`, `step-start`) rather than a flat string plus a sibling tool array. The SDK's `convertToModelMessages` builds the prompt from it.
+- **No per-part `state`.** Whether a reply is still streaming is `message.isStreaming`. A second copy inside each part would need one more write after the response ended, when Convex may already have stopped the action.
 - **History window, not summarization.** The prompt has the last 40 messages, and only those are read. Deterministic and cheap; summarization would need an extra model call that can fail mid-conversation.
 - **Regenerate rewrites in place.** It replays the thread without that reply and reuses the same message row, so a regenerated turn keeps its position and id instead of appending a second answer. It calls the provider that wrote the reply, with that provider's key; a request naming another provider is refused.
 - **Old content goes only when new content arrives.** Regenerate and edit mark their reply `awaitingOutput`; its first saved output discards what it replaces, in one mutation. If the provider fails, the user stops, or the action dies before that, the thread stays as it was and the error is shown as a toast. The mutation that opens the reply also refuses a second one, and a new turn is refused while an edit waits, since it would answer the text being replaced; the composer gets that message back.
@@ -72,16 +78,13 @@ These are tradeoffs, not oversights — change them knowingly.
 
 ## Prompt caching
 
-Without markers every turn of a thread re-sends the whole history window at full input price,
-even though each turn's prompt is a superset of the previous one. `chat/utils/caching.ts` wires the
-per-provider mechanism.
+Each turn sends the history again, so providers that can reuse the unchanged start of a prompt are
+asked to. `chat/utils/caching.ts` does that per provider.
 
 The strategies are keyed on the **user-selected provider** (or a custom one's type), not on the model object: the hosted
 chain wraps its members in a fallback model, so `model.provider` there names the wrapper rather
 than whichever member serves the request. Getting this wrong is why the module is tested at the
-wire level — cache configuration fails *silently*. A marker on a prefix a provider does not
-cache, in the wrong `providerOptions` namespace, or below the provider's minimum prefix length
-produces a perfectly successful request that simply never caches anything.
+wire level: a wrong marker gives no error, only a request that caches nothing.
 
 | Provider | Mechanism | Why |
 | --- | --- | --- |
@@ -94,21 +97,17 @@ produces a perfectly successful request that simply never caches anything.
 
 Anthropic allows **4 markers per request** and silently discards the excess, so two are placed:
 the system message (identical every turn) and the last message. The second advances each turn,
-which is what makes the cache incremental — the previous turn's marked prefix is a prefix of
-this turn's request, so it is read back and only the new tail is written.
+so each turn reads what the previous one stored and adds only its own part.
 
-Two things that look right and are not, both verified against the requests providers build:
+Two things that look right and are not:
 
 - A *call-level* `anthropic.cacheControl` is **not** these markers. It produces a top-level
   `cache_control`, which is Anthropic's separate automatic-caching mode.
 - Unknown `providerOptions` namespaces are dropped rather than forwarded, so marking the keyless
   members would be inert — they are asserted byte-clean instead.
 
-A marker is not a promise of an entry: Anthropic enforces a minimum prefix length, so on a short
-thread the markers are accepted and cache nothing. That degrades to the previous uncached
-behaviour rather than failing. Cache accounting is logged on the `finish` chunk
-(`cacheRead=`/`cacheWrite=`), because it is the only evidence caching engaged — verified live
-against the hosted path, which correctly reports `cacheRead=0` since its members cannot cache.
+Anthropic also has a minimum length, so nothing is cached on a short thread. The log of each finished
+reply shows what was (`cacheRead=`/`cacheWrite=`); hosted models always show `cacheRead=0`.
 
 ## The hosted free tier
 
@@ -129,8 +128,7 @@ retried without the user seeing two partial answers.
 ### Why keyless members rather than more OpenRouter models
 
 OpenRouter's free allowance is **account-wide, not per-model** — 50 requests/day for the whole
-account, shared by every `:free` model (verified against `/api/v1/key`:
-`free_model_daily_requests: { used, limit: 50 }`). Adding more `:free` models there adds no
+account, shared by every `:free` model (its `/api/v1/key` shows the count). Adding more `:free` models there adds no
 capacity. Additional capacity has to come from a different provider, which is why the chain
 includes keyless endpoints that need no credential at all.
 
@@ -150,11 +148,9 @@ request, so a fresh clone with no provider keys still answers from the keyless m
 ## Reclaiming orphaned attachments
 
 Attachments live in Convex file storage; the message row only holds a `storageId`. Deleting a
-thread or message removes the rows but not the blobs, so without a sweep they stay stored and billed
-forever. `messages:clearOrphanedAttachments` (daily, 00:30 UTC) collects every
+thread or message removes the rows but not the blobs. `messages:clearOrphanedAttachments` (daily, 00:30 UTC) collects every
 referenced `storageId` and deletes stored files that are unreferenced **and** at least a day
-old. The age guard matters: an upload and its message row are two steps, so a freshly uploaded
-blob that has not been attached yet looks exactly like an orphan.
+old, because a file is uploaded before its message is sent.
 
 ## Known gaps
 
@@ -167,8 +163,7 @@ blob that has not been attached yet looks exactly like an orphan.
 
 ## Why not `@ai-sdk/vue`
 
-The chat loop is written by hand on purpose. When this was last checked, `useChat` would have needed
-a custom transport (the body of our action is its own), and it works differently in ways that matter here:
+The chat loop is written by hand on purpose. `useChat` would need a custom transport (the body of our action is its own), and it works differently in ways that matter here:
 
 - `regenerate()` gives the message a new id and drops the later ones. Ours rewrites one row in place.
 - `stop()` only aborts in the browser, so `requestStop` would stay.

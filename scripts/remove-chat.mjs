@@ -157,26 +157,16 @@ const edits = [
   ],
   [
     'AGENTS.md',
-    [', [`docs/CHAT.md`](./docs/CHAT.md)', ''],
-    ...dropMentions('- [`docs/CHAT.md`]'),
+    ...dropMentions('[`docs/CHAT.md`]', '`nuxt-layer-chat`', '`remove-chat.mjs`'),
     [' touching chat', ' touching Convex'],
-    [/, `nuxt-layer-chat` \([^)]*\)/, ''],
-    [', `remove-chat.mjs` removes AI chat', ''],
-    [', and `frontend` also `@local/nuxt-layer-chat`', ''],
   ],
   [
     'docs/ARCHITECTURE.md',
-    [' everything for AI chat is in its `chat/`;', ''],
-    ...dropMentions('`chat/crons.ts` wipes', 'Attachment bytes live', '- `locals/nuxt-layer-chat`'),
-    ['`src/chat.ts`, `src/chatStream.ts`, ', ''],
+    ...dropMentions('- Everything for AI chat', '- `locals/nuxt-layer-chat`'),
     [', as chat does', ''],
-    ['`dist/chat/*`, ', ''],
-    ['the global and chat buckets are', 'the global bucket is'],
   ],
   [
     'docs/WORKFLOWS.md',
-    ['`@local/nuxt-layer-chat`, ', ''],
-    [/; `@local\/nuxt-layer-chat` therefore keeps .*(?=\.\n)/, ''],
     ...dropMentions('- **AI chat**'),
   ],
   [

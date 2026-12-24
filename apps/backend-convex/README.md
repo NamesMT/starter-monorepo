@@ -1,8 +1,6 @@
 # backend-convex
 
-**backend-convex** is an additional backend for the project, powered by [Convex](https://convex.dev), read and try the tutorial on their site if you don't know what Convex is.
-
-Convex helps you kick-start amazing apps super fast and simple.
+An optional backend on [Convex](https://docs.convex.dev/tutorial/), a database with server functions and live updates.
 
 ## First run
 
@@ -16,10 +14,13 @@ CUSTOM_JWT_CLIENT_ID=client_01JW6JMTP3CCKVBR5V7K8BT6R4
 
 That is a sample WorkOS client for development; use your own before you deploy. Set each with the command [below](#environment), or remove `auth.config.ts` if you need no sign-in.
 
-**NOTE**: for auth to work with **WorkOS**, you currently need to manually add `aud` field to WorkOS's JWT payload yourself via `JWT Template` feature of WorkOS.  
-Ref: https://docs.convex.dev/auth/authkit/#debugging-authentication
+With your own WorkOS client, add an `aud` field with the client's ID to its **JWT Template** in the WorkOS dashboard: Convex [checks it](https://docs.convex.dev/auth/authkit/#debugging-authentication).
 
-`convex dev` creates `convex/tsconfig.json`. Discard it.
+`convex dev` creates `convex/tsconfig.json`. Don't commit it.
+
+## Demo data
+
+An hourly job, `clear tasks table` in `convex/crons.ts`, empties the demo's task list. Delete it before you use that table.
 
 ## Environment
 
@@ -43,10 +44,6 @@ The hosted free chain in `@local/common` also has **keyless** members (Pollinati
 no variable at all, so a deployment with no AI keys still answers. A member whose `apiKeyEnv` is
 unset is skipped rather than failing the request. See [`docs/CHAT.md`](../../docs/CHAT.md#the-hosted-free-tier).
 
-## Cookbook:
+## Where code goes
 
-For developing a new feature, and for small features, create functions in `convex/` directly as per common Convex usage.
-
-When it grows, move the code to a folder of its own beside `convex/`, and re-export the functions from `convex/`.
-
-Reusable utils that does not closely tied to any function / table should be placed in `utils/`.
+Put functions in `convex/`, as usual with Convex. When a feature grows, move its code to a folder beside `convex/` and re-export the functions from there. Helpers that belong to no function or table go to `utils/`.

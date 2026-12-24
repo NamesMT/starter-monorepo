@@ -1,218 +1,106 @@
-<!-- eslint-disable markdown/no-multiple-h1 -->
-
 <div align="center">
 
-<h1>Starter Monorepo</h1>
+<img src="./branding.svg" alt="" width="120">
 
-<h3>Monorepo is amazing!</h3>
-<img src="./branding.svg" alt="Project's branding image" width="320"/>
+<h1>starter-monorepo</h1>
+
+**A TypeScript monorepo template for fullstack web apps and npm packages.**
+
+[Live demo](https://starter-monorepo.isthe.top) · [API reference](https://starter-monorepo.isthe.top/api/openapi/ui) · [Architecture](./docs/ARCHITECTURE.md) · [Workflows](./docs/WORKFLOWS.md)
 
 </div>
 
-# starter-monorepo
+Start with a [Nuxt](https://nuxt.com) site, a typed [Hono](https://hono.dev) API and shared code that already work together, or with a small workspace that holds only npm packages. One command puts your name everywhere and leaves out what you don't want.
 
-* [starter-monorepo](#starter-monorepo)
-  * [Overview](#overview)
-  * [What's inside?](#whats-inside)
-    * [Overview of the tech](#overview-of-the-tech)
-    * [Highlight Features / Components](#highlight-features--components)
-      * [AI / LLM Chat](#ai--llm-chat)
-    * [Apps and Libraries](#apps-and-libraries)
-      * [`frontend`: a Nuxt 4 app.](#frontend-a-nuxt-4-app)
-      * [`frontend-second`: a minimal sample app consuming the shared layer.](#frontend-second-a-minimal-sample-app-consuming-the-shared-layer)
-      * [`backend`: a Hono🔥 app.](#backend-a-hono-app)
-      * [`backend-convex`: a Convex app.](#backend-convex-a-convex-app)
-    * [npm packages](#npm-packages)
-    * [Local packages](#local-packages)
-    * [Utilities](#utilities)
-    * [Build](#build)
-    * [Develop](#develop)
-      * [Wrangler / Cloudflare Workers (Local dev via workerd)](#wrangler--cloudflare-workers-local-dev-via-workerd)
-        * [API-only setup `workerd` for Workers bindings:](#api-only-setup-workerd-for-workers-bindings)
-        * [**Full** setup (everything behaves like `workerd`) for 100% Cloudflare `workerd` runtime testing:](#full-setup-everything-behaves-like-workerd-for-100-cloudflare-workerd-runtime-testing)
-      * [IMPORTANT:](#important)
-    * [Deploy](#deploy)
-    * [Release](#release)
-    * [Notes](#notes)
-      * [`import` ordering](#import-ordering)
-      * [Dev with SSL](#dev-with-ssl)
-    * [Turborepo Remote Caching](#turborepo-remote-caching)
-  * [Useful Links](#useful-links)
-    * [Turborepo](#turborepo)
-    * [grammY](#grammy)
+**A good fit** for TypeScript developers who like Vue, or who publish libraries, and want everything in one repository.
 
-## Overview
+**Look elsewhere** if you want React, or payments, e-mail or an admin panel out of the box. Pages are built as static files: you can switch Nuxt to server rendering, but [sign-in then needs work](./docs/ARCHITECTURE.md#frontend).
 
-This is an **opinionated, heavily tweaked** monorepo starter template to kick-start a project, whether its a fullstack project, monorepo of multiple libraries and applications, or even just one API server and its related infrastructure deployment and utilities.
+## Quick start
 
-Out-of-the-box with the included apps, we have a fullstack project: with a `frontend` Nuxt 4 app, a main `backend` using Hono, and a `backend-convex` Convex app.
-  * General APIs, such as authentication, are handled by the main `backend`, which is designed to be serverless-compatible and can be deployed anywhere, allowing for the best possible latency, performance, and cost, according to your needs.
-  * `backend-convex` is an optional, modular/add-in backend, utilized to power components like `AI Chat`.
+You need Git, [Node.js](https://nodejs.org) 24 or newer and [pnpm](https://pnpm.io/installation).
 
-To make a copy yours, run `pnpm run init`. It makes either a web project or one with only npm packages, without any of the web app.
-To remove more, see [Removing parts](./docs/WORKFLOWS.md#removing-parts).
+```sh
+npx giget@latest gh:NamesMT/starter-monorepo my-app
+cd my-app
+git init -b main && git add -A && git commit -m "chore: start from template"
+node scripts/init.mjs --name my-app
+```
 
-## What's inside?
+The last command makes the copy yours and installs the dependencies. Run it without `--name` to be asked instead, or add:
 
-### Overview of the tech
+| Option | |
+| --- | --- |
+| `--preset packages` | Only npm packages, without the web app |
+| `--scope my-org` | The npm scope of your packages. Default: the project's name |
+| `--url https://my-app.com` | Your production address, if you know it |
+| `--no-chat` | Leaves out the AI chat |
 
-⏩ This template is powered by [Turborepo](https://turborepo.dev/).
+Then start the web app, without any account:
 
-😊 Out-of-the-box, this repo is configured for an SSG `frontend` Nuxt app, and a `backend` Hono app that will be the main API, to optimize on cost and simplicity.
-- You can change the `apps/frontend`'s `build` script to `nuxt build` to enable SSR bundle, but some features like authentication will require manual upgrade by you.
+```sh
+pnpm run dev:noConvex
+```
 
-🌩️ [SST](https://sst.dev/), an Infrastructure-as-Code solution, with powerful [Live](https://sst.dev/docs/live) development.  
-- SST is 100% opt-in and not installed: `pnpm run devSST` downloads and starts it, `pnpm run deploy:aws` deploys.  
-  Remove `sst.config.ts`, `.env.sst` and these two scripts if you want to use another solution.
-- `sst dev` runs the `backend` on Lambda, a [deploy](#deploy) also hosts the `frontend`.
+Open <https://127.0.0.1:3300>. The browser warns about the certificate for local HTTPS: accept it, or [use your own](./docs/WORKFLOWS.md#local-https). A project with only packages starts with `pnpm run check` instead.
 
-🔐 Comes with authentication boilerplate via [**WorkOS AuthKit**](https://workos.com/), see: [`apps/backend/src/api/auth`](./apps/backend/src/api/auth)
-- Add the `WORKOS_*` env variables and register your address, see [Deploy](#deploy).
-- Please note that by default `backend` comes with a cookies-based session manager, which have great DX, security and does not require an external database (which also means great performance), but as the `backend` is decoupled with the Nuxt's SSR server, it will not work well with SSR (the session/auth state is not shared).  
-So, if you use SSR, you should implement another auth solution.
-  - If you have a good session manager implementation, a PR is greatly appreciated!
+On GitHub you can also press **Use this template**, clone your new repository and run the last command there.
 
-🔗 End-to-end types: the frontends call the `backend` through Hono's RPC client, and the same routes produce an OpenAPI spec with a Scalar UI.
+## What you get
 
-🎨 Nuxt frontends share one [layer](./locals/nuxt-layer-common/README.md): UnoCSS with a shadcn-vue kit, Tanstack Query, color mode and translations.
+**For a fullstack web app:**
 
-🔎 [Nuxt SEO](https://nuxtseo.com/) is set up: sitemap, `robots.txt`, OG images, and `llms.txt` with Markdown copies for AI agents.
-- `robots.txt` allows search engines and AI assistants to use the content. Set `aiReady.contentSignal` in the layer's [`nuxt.config.ts`](./locals/nuxt-layer-common/nuxt.config.ts) if you don't want that.
-- `nuxt generate` writes every page and its Markdown copy in the default language. Visitors with another saved language get the switch in the browser, so search engines index only the default one.
+- **Sites:** two Nuxt 4 apps on one shared [layer](./locals/nuxt-layer-common/README.md), with UnoCSS, a shadcn-vue UI kit, TanStack Query and dark mode. Open pages keep working after a deploy, and offer to reload.
+- **API:** Hono with ArkType validation. The sites call it with full types, and the same routes make an [OpenAPI reference](https://starter-monorepo.isthe.top/api/openapi/ui).
+- **Sign-in:** [WorkOS AuthKit](https://workos.com/docs/authkit) with sealed cookie sessions, so no session database.
+- **Data:** samples for [Postgres, DynamoDB and S3-compatible storage](./apps/backend/README.md#database-and-storage), and [Convex](https://convex.dev) for realtime. All are optional.
+- **AI chat:** shared threads, branches, attachments, guests, and each user's own keys, also for any OpenAI- or Anthropic-compatible provider. [How it works, and how to remove it](./docs/CHAT.md).
+- **Translations:** six languages in [spreadsheets](./locals/locales/README.md) shared by the sites and the API.
+- **Search and AI agents:** prerendered pages, a sitemap, social images, and `llms.txt` with Markdown copies of the pages.
+- **Hosting:** setups for Cloudflare, AWS, your own server, containers and static hosts. See [Deploy](#deploy).
 
-♻️ Open pages keep working after a deploy, and offer to reload when a new version is out.
+**For npm packages only:** a sample [library](./packages/greeting/README.md) and [command](./packages/greeting-cli/README.md), and none of the above.
 
-💯 JS is always [**TypeScript**](https://www.typescriptlang.org/) where possible.
+**In both:** Turborepo, one catalog for dependency versions, ESLint, Vitest, checks on every pull request, a dev container, and [releases per package](./packages/README.md#release-a-package) with a changelog, from GitHub to npm.
 
-### Highlight Features / Components
+On every push to `main`, CI makes a new project of each kind and runs its checks.
 
-#### AI / LLM Chat
+## Parts
 
-> The focus of the project is for broad, easy personal self-host and family/friends group-use adoption, prioritizing easy-to-access UI/UX, and completely always free cloud plans.
+| Folder | |
+| --- | --- |
+| [`apps/frontend`](./apps/frontend/README.md) | The main site |
+| [`apps/frontend-second`](./apps/frontend-second/README.md) | A minimal site: copy it to add another |
+| [`apps/backend`](./apps/backend/README.md) | The API |
+| [`apps/backend-convex`](./apps/backend-convex/README.md) | Convex functions, and the AI chat's backend |
+| [`packages/*`](./packages/README.md) | Packages for npm |
+| `locals/*` | Shared code that is never published: the Nuxt [layer](./locals/nuxt-layer-common/README.md) and the [chat's](./locals/nuxt-layer-chat/README.md), [translations](./locals/locales/README.md), helpers, Vue components and TypeScript settings |
 
-<details>
-  <summary>A simple & friendly LLM Chat system, but still packing some powers, featuring:</summary>
+[Architecture](./docs/ARCHITECTURE.md) explains how they fit together, and [Removing parts](./docs/WORKFLOWS.md#removing-parts) what to delete with each.
 
-  * `hosted` provider that you can control the billing of.
-  * Supports other add-in **BYOK** providers, like `OpenAI`, `OpenRouter`,... and any number of your own OpenAI- or Anthropic-compatible ones.
-  * Seamless authentication integration with the main `backend`.
-  * Beautiful syntax highlighting 🌈.
-  * Thread branching, freezing, and sharing.
-  * Real-time, multi-agents, multi-users support ¹.
-    * Invite your families and friends, and play with the Agents together in real-time.
-    * Or maybe invite your colleagues, and brainstorm together with the help and power of AI.
-  * Resumable and multi-streams ¹.
-    * Ask follow-up questions while the previous isn't done, the model is able to pick up what's available currently 🍳🍳.
-    * Multi-users can send messages at the same time 😲😲.
-  * Easy and private: guest, anonymous usage supported.
-    * Your dad can just join and chat with just a link share 😉, no setup needed.
-  * Mobile-friendly.
-  * Fast ⚡ with local caching and optimistic updates.
+## Commands
 
-`*1`: new turns stream over HTTP, while the copy received when resuming or by other real-time users in the same thread comes through a Convex subscription, not SSE. it is intentionally chosed to be this way for more minimal infrastructure setup and wider hosting support, so smaller user groups can host their own version easily, it is still very performant and efficient.
-  * To get SSE resume you add a pub-sub and read from it in `useThreadMessages` instead of following the stored message.
-</details>
+| Command | |
+| --- | --- |
+| `pnpm run dev:noConvex` | Starts the sites and the API |
+| `pnpm run dev` | The same with Convex, after its [first run](./apps/backend-convex/README.md#first-run) |
+| `pnpm run check` | Lint, types and tests. `quickcheck` skips the tests |
+| `pnpm run lint:fix` | Fixes what ESLint can fix |
+| `pnpm run build` | Builds everything |
 
-### Apps and Libraries
+The sites run at <https://127.0.0.1:3300> and <https://127.0.0.1:3301>, the API reference at <https://127.0.0.1:3400/api/openapi/ui>. More in [Workflows](./docs/WORKFLOWS.md).
 
-#### [`frontend`](./apps/frontend): a [Nuxt 4](https://nuxt.com/) app.
-  * By default, the frontend `/api/*` routes is proxied to the `backendUrl`.
-  * The `rpcApi` plugin will call the `/api/*` proxy if they're on the same domain but different ports (e.g: 127.0.0.1)
-    * > this mimics a production environment where the static frontend and the backend lives on the same domain at /api, which is the most efficient configuration for Cloudfront + Lambda Function Url, or Cloudflare Workers.
-    * If the `frontend` and `backend` are on different domains then the backend will be called directly without proxy.
-    * Configurable through `enableProxy` in the layer's [`app.config.ts`](./locals/nuxt-layer-common/app/app.config.ts).
+**Sign-in** needs your `WORKOS_*` keys: copy `apps/backend/.env.dev` to `.env.dev.local` beside it, which git ignores, and set them there. **Convex and the AI chat** need the [first run](./apps/backend-convex/README.md#first-run). The chat then answers without an AI key, through free services with low limits.
 
-Both frontends extend [`@local/nuxt-layer-common`](./locals/nuxt-layer-common/README.md), which
-provides the modules, design system (UnoCSS + shadcn-vue), layouts, plugins, composables, utils and
-the `/api/*` dev proxy. See the layer's README for the authoring rules.
-
-#### [`frontend-second`](./apps/frontend-second): a minimal sample app consuming the shared layer.
-  * Boots on `127.0.0.1:3301`; adds only its own pages, one component, styling and `uno.config`.
-  * Use it as the template for a new frontend.
-
-#### [`backend`](./apps/backend): a [Hono🔥](https://hono.dev/) app.
-
-#### [`backend-convex`](./apps/backend-convex): a [Convex](https://convex.dev/) app.
-
-> ⚠️ Its cron clears the demo's task list every hour — remove it before real use. With `DEMO_RESET=true` it also wipes **all** threads and messages daily, as our demo does.
-
-### npm packages
-
-[`packages/`](./packages/README.md) holds a sample library and a sample CLI, both ready to publish to npm.
-
-### Local packages
-
-+ [`@local/locales`](./locals/locales/README.md): a shared central locales/i18n data library powered by [**spreadsheet-i18n**](https://github.com/NamesMT/spreadsheet-i18n--mono).
-  + 🌐✨🤖 **AUTOMATIC** localization with AI, powered by [**lingo.dev**](https://lingo.dev/), just `pnpm run i18n`. It needs a `LINGODOTDEV_API_KEY` in the root `.env`.
-  + 🔄️ Hot-reload and automatic-reload supported, changes are reflected in apps (`frontend`, `frontend-second`, `backend`) instantly.
-+ `@local/common`: a shared library that can contain constants, functions, types.
-+ `@local/common-vue`: a shared library that can contain components, constants, functions, types for vue-based apps.
-+ [`@local/nuxt-layer-common`](./locals/nuxt-layer-common/README.md): the shared [Nuxt layer](https://nuxt.com/docs/4.x/guide/going-further/layers) extended by the frontend apps.
-+ [`@local/nuxt-layer-chat`](./locals/nuxt-layer-chat/README.md): AI chat as a layer on top of it, extended by `frontend`. [Removable](./docs/CHAT.md#removing-chat).
-+ `tsconfig`: `tsconfig.json`s used throughout the monorepo.
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-+ 🧐 ESLint + stylistic formatting rules ([antfu](https://github.com/antfu/eslint-config))
-+ 📦📢 [`repo-release`](https://github.com/namesmt/repo-release) script, easily generates changelog, bump version, create GitHub release, and publish your packages to npm.
-+ 📚 A few more goodies like:
-  + [lint-staged](https://github.com/lint-staged/lint-staged) pre-commit hook
-  + 🚀 `pnpm run init` makes a fresh copy yours: it asks what you are building, for a name, an npm scope and an address, and whether to keep AI chat. Commit first, so you can review and undo its changes.
-
-### Build
-
-To build all apps and packages, run the following command:  
-`pnpm run build`
-
-### Develop
-
-If you just want a quick check out, without having to set up anything, you can use `pnpm run dev:noConvex`, this skips `backend-convex`, the only component that needs an [initial setup](./apps/backend-convex/README.md#first-run). Features that use it are then disabled (AI Chat). Sign-in stays unavailable (its routes answer 503 `AUTH_NOT_CONFIGURED`) until you set the `WORKOS_*` keys in `apps/backend/.env.dev.local`.
-
-To develop all apps and packages, do the [first run](./apps/backend-convex/README.md#first-run) of `backend-convex` once, then:  
-`pnpm run dev`
-
-By default, the access URL is set to: `127.0.0.1:3300` (`frontend`); `frontend-second` boots on `127.0.0.1:3301`.
-
-`NUXT_APP_SECRET`, which the build log mentions, is only needed if you render OG images on a server (SSR): static builds render them all in advance.
-
-For local environment variables and secrets, copy an app's `.env.dev` to `.env.dev.local`, which git ignores.
-
-#### Wrangler / Cloudflare Workers (Local dev via workerd)
-
-Both local setups need two cookie secrets, which the Node dev server makes up by itself. Copy `.dev.vars.example` to `.dev.vars`, generate two different values with `openssl rand -hex 32` and set them there. It also replaces the production addresses of `wrangler.jsonc` with local ones. Wrangler reads local bindings separately from the Node dev server, and builds the backend itself.
-
-##### API-only setup `workerd` for Workers bindings:
-
-* Initial one-time setup:
-  * Configure `apps/frontend/.env.dev.local`: set `NUXT_PUBLIC_BACKEND_URL=https://127.0.0.1:3450`
-  * In `.dev.vars`, change port 3450 to 3300: the frontend is opened there
-  * Run `mkdir -p apps/frontend/.output/public` so that wrangler does not error about assets folder not found
-* Run `pnpm run dev:worker` in one terminal, and `pnpm run dev` in another terminal, you can develop with HMR just like normal! (`127.0.0.1:3300`).
-
-##### **Full** setup (everything behaves like `workerd`) for 100% Cloudflare `workerd` runtime testing:
-* Initial one-time setup:
-  * (Optional) Config [`apps/frontend/.env.workerd.dev`](apps/frontend/.env.workerd.dev) if you use convex or use different ip/port.
-* When your `frontend` change, manually build a new static dist:
-  * Start the local `backend` server
-  * Run `build:workerdLocal` script for `frontend` to generate SSG assets
-  * Close the `backend` server
-* (Optional) Run the convex dev server if you use convex.
-* Run `pnpm run dev:worker` to start wrangler dev server, and you can connect via `127.0.0.1:3450`.
-  * If you change the Dev Container's image, note that `workerd` does not work with Alpine (musl).
-
-#### IMPORTANT:
-
-For the best development experience, for VSCode and its forks, you should use the workspace's TypeScript version instead of VSCode's shipped version, to do this, open any file with TypeScript support like `.ts`, `.vue`, then, from the IDE's command palette, run the "TypeScript: Select TypeScript Version" and choose "Use Workspace Version".
-
-### Deploy
+## Deploy
 
 The site and the API share one HTTPS address, on every host except a static one. Do the first part once, then open your host.
 
-**1. Your address.** The pages contain it, so set it before you build. `pnpm run init` does that, and removes the template's own Convex address. By hand:
+**1. Your address.** The pages contain it, so set it before you build:
 
 * In [`apps/frontend/.env.prod`](./apps/frontend/.env.prod), set `NUXT_PUBLIC_FRONTEND_URL` and `NUXT_PUBLIC_BACKEND_URL`. The steps for AWS, your own server and containers do this for you.
-* For Cloudflare, also set `FRONTEND_URL` and `WORKOS_REDIRECT_URI` in [`wrangler.jsonc`](./wrangler.jsonc), and empty `CONVEX_URL` there.
+* For Cloudflare, also set `FRONTEND_URL` and `WORKOS_REDIRECT_URI` in [`wrangler.jsonc`](./wrangler.jsonc). `CONVEX_URL` there stays empty without Convex.
+* `pnpm run init` with your address does both, and removes the template's own Convex address.
 
 **2. Two cookie secrets.** The API answers 500 without `COOKIE_STATE_SECRET` and `AUTH_COOKIE_SECRET`. They need at least 32 characters and must differ: run `openssl rand -hex 32` for each. Changing one signs people out.
 
@@ -229,13 +117,13 @@ The site and the API share one HTTPS address, on every host except a static one.
 <details>
 <summary>Convex</summary>
 
-> ⚠️ Its scheduled jobs delete demo data, see [`backend-convex`](#backend-convex-a-convex-app). Remove them before real use.
+> ⚠️ An hourly job empties the demo's task list: delete `clear tasks table` in [`convex/crons.ts`](./apps/backend-convex/convex/crons.ts) before you use that table.
 
 1. Do the [first run](./apps/backend-convex/README.md#first-run) with a Convex account, then set the same variables for production: add `--prod` to the command there, and use your own WorkOS client.
 2. Run `pnpm run deploy:convex`. It prints the production address.
 3. Set that address as `NUXT_PUBLIC_CONVEX_URL` for the frontend build (`apps/frontend/.env.prod`) and as `CONVEX_URL` for the API.
 
-When both change, deploy Convex before the site.
+When both change, deploy Convex before the site. No other command deploys it.
 
 </details>
 
@@ -359,52 +247,19 @@ For **GitHub Pages**, run the [included workflow](./.github/workflows/frontend-t
 
 </details>
 
-### Release
+## Working with coding agents
 
-See [`packages/README.md`](./packages/README.md#release-a-package): releases are per package, from **Actions → Release → Run workflow**.
+[`AGENTS.md`](./AGENTS.md) holds the rules and recipes that coding agents need here, and `init` works without questions. To start a project with an agent, paste:
 
-### Notes
-
-#### `import` ordering
-
-Imports should not be separated by empty lines, and should be sorted automatically by eslint.
-
-#### Dev with SSL
-
-The project comes with a `localcert` SSL at `locals/common/dev` to enable HTTPS for local development (because some 3rd-party services require local dev to have HTTPS, so I enable it by default), generated with [mkcert](https://github.com/FiloSottile/mkcert), you can install mkcert, generate your own certificate and replace it, or install the `localcert.crt` to your trusted CA to remove the untrusted SSL warning.
-
-Node does not trust these local certificates, so the `dev*` scripts load `locals/common/dev/tls.env`, which turns off its TLS verification. `build` and `deploy` always verify.
-
-### Turborepo Remote Caching
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. Remote Caching needs a provider: Vercel, or [a self-hosted cache](https://turborepo.dev/docs/core-concepts/remote-caching#self-hosting). For Vercel, [create an account](https://vercel.com/signup) if you have none, then run:
-
-```
-npx turbo login
+```text
+Create a project from https://github.com/NamesMT/starter-monorepo in a new folder.
+Follow the quick start in its README.md. Ask me first for the name, whether I want
+a web app or only npm packages, and whether to keep the AI chat.
+Then read AGENTS.md and run `pnpm run check`.
 ```
 
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
+## Contributing
 
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
+Issues and pull requests are welcome. Run `pnpm run check` first, and use [conventional commits](https://www.conventionalcommits.org).
 
-```
-npx turbo link
-```
-
-## Useful Links
-
-Learn more about the tech of the repo:
-
-### Turborepo
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage and Filtering](https://turborepo.dev/docs/reference/run)
-
-### grammY
-
-[https://grammy.dev](https://grammy.dev)
+[MIT](./LICENSE) license.

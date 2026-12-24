@@ -1,39 +1,23 @@
 # frontend
 
-**frontend** is the main consumer-facing website for the project, powered by [Nuxt 4](https://nuxt.com/).
+The main site, a [Nuxt 4](https://nuxt.com/) app.
 
-It extends [`@local/nuxt-layer-common`](../../locals/nuxt-layer-common/README.md), which provides the
-modules, design system (UnoCSS + shadcn-vue), layouts, plugins, composables, utils and the `/api/*`
-dev proxy.
+It extends [`@local/nuxt-layer-common`](../../locals/nuxt-layer-common/README.md), which has the modules, UI kit, plugins and the `/api` proxy.
 
 It also extends [`@local/nuxt-layer-chat`](../../locals/nuxt-layer-chat/README.md), which adds the AI chat page (`/chat`) and its header link.
 
-This app keeps only what is specific to it, e.g.:
+Here is only what belongs to this app:
 
-* `app/components/Logo.vue`, `app/components/layouts/default/**` — brand shell
-* `app/layouts/default.vue` — overrides the layer's generic default layout
-* `app/assets/css/theme.css`, `app/components/OgImage/Frame.takumi.vue`, `uno.config.ts` — this app's colors
-  (loaded after the layer's defaults, so it wins)
-* `nuxt.config.ts` — env loading, site/runtime config, dev port, i18n translation dir
+| File | |
+| --- | --- |
+| `app/pages/` | The home page, and `/test`, a demo that search engines are told to ignore |
+| `app/app.config.ts` | The header's links |
+| `app/layouts/default.vue`, `app/components/layouts/` | Header and footer |
+| `app/components/Logo.vue`, `public/favicon.svg` | The logo |
+| `app/assets/css/theme.css` | The colors |
+| `app/components/OgImage/Frame.takumi.vue` | The social image |
+| `nuxt.config.ts` | Addresses, port and the fallback for the site's title and description |
+| `public/_headers` | Lets browsers keep the built files. Cloudflare and the backend's Node server read it, [`sst.config.ts`](../../sst.config.ts) has the same rules for AWS, and other hosts need them in their own format |
+| `e2e/` | Browser tests |
 
-## Features
-
-Most features are inherited from the layer; the highlights it enables here:
-
-* Type-safe integration with [`backend`](../backend/README.md) via `hono/client`, with the layer's `rpcApi` plugin (Nuxt context, local dev proxy, cors, AWS Lambda OAC)
-* [VueUse](https://vueuse.org/)
-* Tanstack Query, for data fetched in the browser
-* [Shadcn/vue](https://www.shadcn-vue.com/) UI kit — shared from the layer; add components with `pnpm -F=@local/nuxt-layer-common shad-add <component>`
-* [UnoCSS](https://unocss.dev/guide/) — the layer provides tokens/rules; this app owns its colors ([`theme.css`](./app/assets/css/theme.css)) and can extend [`uno.config.ts`](./uno.config.ts)
-* [Nuxt Color Mode](https://github.com/nuxt-modules/color-mode), [nuxt-i18n-micro](https://s00d.github.io/nuxt-i18n-micro/) (with [`@local/locales`](../../locals/locales/README.md) as the shared localization source), [Nuxt SEO](https://nuxtseo.com/) (with `llms.txt`, and a notice when a new version is deployed)
-* ESLint via [@nuxt/eslint](https://eslint.nuxt.com/packages/module) + [@antfu/eslint-config](https://github.com/antfu/eslint-config)
-
-Check the [Nuxt documentation](https://nuxt.com/) to learn more.
-
-## Development Server
-
-Please refer to monorepo root [README](../../README.md).
-
-## Notes
-
-`public/_headers` lets browsers keep the built files. Cloudflare and the backend's Node server read it. [`sst.config.ts`](../../sst.config.ts) has the same rules for AWS, other hosts need them in their own format.
+The site's title, description and texts are in the [language sheets](../../locals/locales/README.md).

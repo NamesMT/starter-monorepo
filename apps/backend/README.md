@@ -1,67 +1,53 @@
 # backend
 
-**backend** is the main backend/API server for the project, powered by [Hono🔥](https://hono.dev/)
+The API, built with [Hono](https://hono.dev/). The same code runs on Node, Cloudflare Workers and AWS Lambda.
 
-## Cookie secrets
+- Typed for the frontends through Hono's [RPC](https://hono.dev/docs/guides/rpc), and described by OpenAPI at <https://127.0.0.1:3400/api/openapi/ui>.
+- Validation with [ArkType](https://arktype.io/), [precompiled](https://arktype.io/docs/precompile) by the build. To describe a route with a zod schema, first remove the aliases in [`tsdown.config.ts`](./tsdown.config.ts), or the built spec fails.
+- Cookie sessions with [hono-cookie-state](https://github.com/NamesMT/hono-cookie-state), set up in [`app.ts`](./src/app.ts).
+- Texts from [`@local/locales`](../../locals/locales/README.md), through [`i18n.ts`](./src/helpers/i18n.ts).
+- Handlers for AWS events such as SQS go in [`aws.ts`](./src/aws.ts), with [hono-adapter-aws-lambda](https://github.com/NamesMT/hono-adapter-aws-lambda).
 
-`COOKIE_STATE_SECRET` signs general sessions and `AUTH_COOKIE_SECRET` those of signed-in users. For production, see [Deploy](../../README.md#deploy).
+How it works inside: [Architecture](../../docs/ARCHITECTURE.md#backend).
 
-The Node development server generates temporary keys at startup. To keep sessions across restarts, put both keys in the ignored `apps/backend/.env.dev.local`.
+## Settings
 
-## Features
-- Easy cross-function calls / Lambda triggers support with [hono-adapter-aws-lambda](https://github.com/NamesMT/hono-adapter-aws-lambda), in [`aws.ts`](./src/aws.ts).
-- [RPC](https://hono.dev/docs/guides/rpc) & [OpenAPI](https://github.com/rhinobase/hono-openapi): You can access the OpenAPI spec and Scalar UI under the public prefix, at: https://127.0.0.1:3400/api/openapi/ui.
-- Shared i18n with monorepo via [`@local/locales`](../../locals/locales/README.md) (using [@i18n-micro/core](./src/helpers/i18n.ts)).
-- [Arktype](https://arktype.io/) validation setup, precompiled by the build with [`@ark/aot`](https://arktype.io/docs/precompile).
-- Cookie session management with [hono-cookie-state](https://github.com/NamesMT/hono-cookie-state), set up in [`app.ts`](./src/app.ts).
-- Multi-platform support, one codebase that works for Node, Cloudflare Workers, AWS Lambda, and more.
-- Providers are created when a route first needs them, sample providers include:
-  - WorkOS AuthKit
-  - Convex
-  - grammY telegram bot. Its sample routes refuse every request until `GRAMMY_MAIN_TOKEN`, `GRAMMY_MAIN_WEBHOOK_SECRET_TOKEN` and `DUMMY_GRAMMY_API_KEY` are set.
-  - Postgres, DynamoDB and S3-compatible storage, see [Database and storage](#database-and-storage).
-- And more minor goodies!
+All settings are listed in [`.env`](./.env). For development, put yours in `.env.dev.local`, which git ignores.
 
-*You can view the OpenAPI UI live demo [HERE](https://starter-monorepo.isthe.top/api/openapi/ui).*
+- **Cookie secrets:** `COOKIE_STATE_SECRET` signs general sessions, `AUTH_COOKIE_SECRET` those of signed-in users. The development server makes up both at each start; set them to stay signed in across restarts. For production, see [Deploy](../../README.md#deploy).
+- **Sign-in** needs `WORKOS_CLIENT_ID`, `WORKOS_API_KEY`, `WORKOS_REDIRECT_URI` and `FRONTEND_URL`. Without one of them its routes answer 503 `AUTH_NOT_CONFIGURED`.
+- **The Telegram samples** ([grammY](https://grammy.dev/)) refuse every request until `GRAMMY_MAIN_TOKEN`, `GRAMMY_MAIN_WEBHOOK_SECRET_TOKEN` and `DUMMY_GRAMMY_API_KEY` are set. Set `GRAMMY_MAIN_BOT_INFO` in production, or each update first asks Telegram for it.
 
-## Structuring cookbook:
-### Root level:
-Things like 3rd party APIs, DBs, Storages connectors, etc, should be placed in `#src/providers` folder, grouped by their purpose if possible, e.g: `#src/providers/auth/workos-main.ts`, `#src/providers/db/postgres-main.ts`.
+## Where code goes
 
-Things that interact with `#src/providers` should be placed in `#src/services` folder. (like an `user` service)
+| Folder in `src` | Holds |
+| --- | --- |
+| `api/` | Routes. The path mirrors the address: `api/dummy/hello.ts` is `/api/dummy/hello` |
+| `providers/` | Clients of other services, by purpose: `auth/`, `baas/`, `db/`, `storage/`, `telegram/` |
+| `services/` | Logic that combines providers. Create it when you need it |
+| `helpers/` | Code that is useful everywhere, like errors and translations |
 
-Other globally reuseable code should be placed in `#src/helpers` folder. (like `error`, `i18n` utils)
+Code that belongs to one file sits beside it, with the suffix `.helper`: `api/dummy/hello.helper.ts`.
 
-Locally reusable code should be placed in the same folder as the file that uses it, its name should be its usable scope, suffixing the file name with `.helper`, e.g: `/api/dummy/hello.helper.ts`, `/api/$.helper.ts`.
+Special file names in `api/`:
 
-#### `api` folder:
-The idea of the api folder is to mirrors the actual api url path if possible, i.e: an API endpoint at `://example.com/api/dummy/hello` should be placed in `/src/api/dummy/hello.ts`.
+| File | Holds |
+| --- | --- |
+| `$.ts` | The folder's app, when its routes share middleware: `api/auth/$.ts`. Like `app.ts`, it only has `.use` and `.route`, and its export is named `<Name>App` |
+| `$$.ts` | The route of the folder's own address: `api/$$.ts` instead of `api.ts` |
+| `$.routes.ts` | Several routes in one file |
 
-The root app entry of the backend is `/src/app.ts`. (*app entry means an Hono app instance*)
+Routes are named `<Name>Route`, like `dummyHelloRoute`. [AGENTS.md](../../AGENTS.md#common-changes) shows how to add one.
 
-If an api prefix requires some common middlewares applied, then it should defines a main app entry as `$.ts` file at the prefix that the middleware applies, routes of this prefix will now be managed by this `$.ts` (called main app entry), instead of the root app entry, e.g: `/api/auth/$.ts`.
-
-Root and main app entries will not define any routes but to manage middlewares and which routes are enabled (in other words, the app entries should only `.use` middlewares and `.route` routes).
-
-If a folder prefix already exists and you need to define routes for the current folder path without any suffix route, use `$$.ts` for the file name, do not define a file with the same name as the folder on the parent, i.e: do `/api/dummy/$$.ts` instead of `/api/dummy.ts`.
-
-Again, the recommended structure is to mirror the api url path, but, if for some reason like migrating an old app over that have multiple routes defined in the same file, you should create a `$.routes.ts` for multiple routes declaration in one file, e.g: `/api/auth/$.routes.ts`.
-
-#### Hono `app` export naming conventions:
-* Root and main app entries (app.ts, $.ts) should be named as: `<Name>App`, and it should only `.route` other instances or `.use` middlewares, do not define routes on the `App` instance.
-* For other app entries, a.k.a routes defines, it should be named as: `<Name>Route`, i.e: `/api/dummy/hello.ts` should be named as `dummyHelloRoute`/`helloRoute`.
-
-## Notes & Guides
-
-### Running on Node
+## Running on Node
 
 `pnpm run build --filter=frontend --filter=backend`, then `pnpm -F=backend start`. [`node.ts`](./src/node.ts) serves the API and the built `frontend` over HTTP on `PORT` (3000 by default) and `HOST` (every address by default), and reads its settings from the environment, not from `.env` files. Without a built `frontend` it serves the API only.
 
 It needs no `node_modules`, only `apps/backend/dist/server` and `apps/frontend/.output/public` at these paths. It follows the frontend's `_headers` and `_redirects`, of which it supports `*`, `! Name` and rewrites with status 200.
 
-### Database and storage
+## Database and storage
 
-Three independent samples, each for the signed-in user's own data. Without their settings they answer 503 and name what is missing. All settings are listed in [`.env`](./.env).
+Three independent samples, each for the signed-in user's own data. Without their settings they answer 503 and name what is missing.
 
 | Sample | Files | Works with |
 | --- | --- | --- |

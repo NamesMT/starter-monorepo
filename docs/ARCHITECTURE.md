@@ -1,62 +1,52 @@
 # Architecture
 
-## Workspace map
+## Parts
 
-- pnpm workspace members: `apps/*` (applications), `packages/*` (published to npm) and `locals/*` (shared, never-published, all `"private": true`).
-- `packages/greeting` and `packages/greeting-cli` — public ESM library and CLI. The CLI bundles the library from source, so each package can be published first.
-- `apps/frontend` — main Nuxt 4 app, SSG via `nuxt generate`; dev `127.0.0.1:3300`.
-- `apps/frontend-second` — minimal sample Nuxt app proving the layer is reusable; dev `127.0.0.1:3301`.
-- `apps/backend` — main Hono API (auth, i18n, providers, OpenAPI/RPC); dev `127.0.0.1:3400`.
-- `apps/backend-convex` — optional Convex backend; everything for AI chat is in its `chat/`; `pnpm run deploy:convex` deploys it, nothing else does.
-  - `chat/crons.ts` wipes **all** threads and messages daily at 00:00 UTC, but only on a deployment with `DEMO_RESET=true` (cost control for the demo).
-  - Attachment bytes live in Convex file storage; removing a message leaves them to the daily `clearOrphanedAttachments` sweep.
-- `locals/common` — framework-agnostic shared code: `src/chat.ts`, `src/chatStream.ts`, `src/types/user.ts`, `src/utils/*`, `dev/` local TLS certs.
-- `locals/common-vue` — Vue-only shared components (`GridMaker.vue`) plus its own `uno.config.ts`.
-- `locals/locales` — i18n source of truth: CSVs under `src/sheets/` compile to JSON under `dist/`.
-- `locals/tsconfig` — `base.tsconfig.json` and `vue.tsconfig.json` extended across the workspace.
-- `locals/nuxt-layer-common` — the Nuxt layer both frontends extend (modules, shadcn kit, plugins, proxy).
-- `locals/nuxt-layer-chat` — AI chat as a layer on top of it, extended by `apps/frontend`; see [`CHAT.md`](./CHAT.md).
-- `scripts/` — `release-target.mjs` resolves a release package and validates its requested version; `verify-release.mjs` tests it.
-- Deployment surfaces: `wrangler.jsonc` (site and API on Workers; runs the backend's build first, then bundles `apps/backend/dist/worker`), `sst.config.ts` (one CloudFront address: the site from S3, `/api` from Lambda), `Dockerfile` (both in one Node server), `.github/workflows/frontend-to-gh-pages.yml` (static site only).
+- `apps/*` are private applications, `packages/*` are published to npm, and `locals/*` is shared code that is never published.
+- `apps/frontend` is the main Nuxt 4 app, `apps/frontend-second` a minimal one that shows how to add another. Both are built as static files with `nuxt generate`.
+- `apps/backend` is the Hono API: sign-in, validation, OpenAPI, and samples for databases and storage.
+- `apps/backend-convex` is an optional Convex backend. Only `pnpm run deploy:convex` deploys it.
+  - Everything for AI chat is in its `chat/`.
+- `packages/greeting` and `packages/greeting-cli` are a sample library and command. The command bundles the library from source, so either can be released first.
+- `locals/common` holds plain TypeScript helpers and types, and `dev/` the local certificate. `locals/common-vue` holds Vue components, `locals/locales` the translations, `locals/tsconfig` the TypeScript settings.
+- `locals/nuxt-layer-common` is the [Nuxt layer](../locals/nuxt-layer-common/README.md) that every frontend extends.
+- `locals/nuxt-layer-chat` is AI chat as a second layer, extended by `apps/frontend`: see [Chat](./CHAT.md).
 
-## Layering rules
+What runs where:
 
-- Code used by more than one app goes in `locals/*`, never duplicated inside an app.
-- `locals/*` is imported by source path (`@local/common/src/...`) because the packages declare no `exports`/`main`.
-- Apps must provide every dependency that `@local/common` sources import; it declares only `pathe` itself, so consumers supply the rest.
-- Backend `#src/providers` = 3rd-party connectors grouped by purpose (`auth/`, `baas/`, `db/`, `storage/`, `telegram/`).
-- Backend `#src/services` = orchestration over providers — reserved by convention, `src/services/` does not exist yet.
-- Backend `#src/helpers` = globally reusable code (`arktype`, `env`, `error`, `factory`, `i18n`, `lazy`, `openapi`).
-- Backend locally reusable code sits beside its consumer as `*.helper.ts`.
-- Frontend app-specific code stays in the app, shared setup in the layer; read the layer README before touching either.
+| File | Deploys |
+| --- | --- |
+| `wrangler.jsonc` | The site and the API in one Cloudflare Worker. It builds the backend itself, but not the frontend |
+| `sst.config.ts` | One CloudFront address: the site from S3, `/api` from Lambda |
+| `Dockerfile` | Both in one Node server |
+| `.github/workflows/frontend-to-gh-pages.yml` | Only the site |
 
-## Backend composition
+## Where code goes
 
-- `src/app.ts` is the root app: notFound → errorHandler → logger → CORS → security headers and cookie sessions (`/api/*` only) → `.route('/api', apiApp)`. `checkAuth` refreshes a session's token when it is due, so routes without it never wait on WorkOS.
-- `src/dev.ts` serves the app on `srvx` with TLS from `@local/common/dev/cert`; `src/node.ts` serves it on plain HTTP for production, with the built frontend through `src/frontend.ts`; `src/aws.ts` adapts it to Lambda and holds the routes for AWS triggers, using `streamHandle` when `STREAMING_ENABLED` and not `SST_LIVE`.
-- `api/` mirrors the URL path; app entries (`app.ts`, `$.ts`) only `.use` middlewares and `.route` routes.
-- `$$.ts` is the index route for its folder (`src/api/$$.ts`); `$.routes.ts` holds several routes in one file.
-- App entries are named `<Name>App`; route definitions are named `<Name>Route`.
-- A provider is a function that creates its client when a route needs it. `lazy()` keeps clients that hold no request state (WorkOS, DynamoDB, storage); Convex and grammY get a new one per call, because requests must not share them. Postgres keeps its pool, except on Workers, where a connection belongs to one request.
-- `tsdown` precompiles ArkType Types with `@ark/aot` (as do the tests), so the parser does not ship; `pnpm run dev` and SST use them uncompiled. A Type built from runtime values fails the build unless marked `// @ark-runtime`.
-- Validation uses `customArktypeValidator` + `describeRoute`; errors are normalized by `errorHandler` for `HTTPException` and `DetailedError`; any other answers a generic `INTERNAL_ERROR` outside development.
-- `setupOpenAPI` serves the spec and the Scalar UI under the public prefix: `/api/openapi/spec.json` and `/api/openapi/ui`. The auth middleware documents its own `security`/401, tags come from `describeRoute({ tags })` on a prefix in `api/$.ts`, and hono-openapi caches the generated spec.
+- Code that more than one app uses goes to `locals/*`.
+- `locals/*` is imported by its source path (`@local/common/src/...`), without a build. `@local/common` declares almost no dependencies: the app provides what the files it imports need.
+- Code for one app stays in that app. The backend's folders are described in [its README](../apps/backend/README.md#where-code-goes).
 
-## Frontend composition
+## Backend
 
-- Both frontends `extends: ['@local/nuxt-layer-common']`; the layer owns modules, the shadcn-vue kit, layouts, plugins, composables, utils and the `/api/*` dev proxy.
-- Layer merge: the app wins scalars/objects, arrays (`css`, `modules`) concatenate layer-first, and same-named files resolve app-first.
-- `navLinks` in `app.config.ts` are the header's links; a layer adds its own, as chat does.
-- Each app re-exports the layer UnoCSS config (`@local/nuxt-layer-common/uno.config`) because `@unocss/nuxt` only loads the app's own file.
-- Add shadcn components only from the layer: `pnpm -F=@local/nuxt-layer-common shad-add <name>`.
-- `rpcApi` plugin (`hc<typeof app>`) calls `/api/*` through the layer proxy when frontend and backend share a hostname (`enableProxy: 'auto'`), otherwise the backend URL directly; it adds `x-amz-content-sha256` for Lambda + OAC via `app/utils/aws-oac.ts`.
-- `enableProxy` lives in the layer's `app/app.config.ts`; the proxy is `locals/nuxt-layer-common/server/api/[...].ts`; `index.ts` next to it covers bare `/api`, which a catch-all does not match.
-- `nuxt generate` writes `.output/public` and symlinks `apps/<app>/dist` to it; CI uploads `dist`.
+- `src/app.ts` is the whole app, for every host. A request passes the log, CORS and, under `/api`, cache and security headers and the two cookie sessions, and then reaches its route. Pages load without the cookie secrets.
+- Each host has its own entry: `src/dev.ts` (local HTTPS), `src/node.ts` (plain HTTP, also serves the built frontend), `src/aws.ts` (Lambda, and handlers for other AWS events). Workers use `src/app.ts` directly.
+- **Sessions** are sealed cookies, so there is no session database. `checkAuth` refreshes a session's token when it is due, so routes without it never wait for WorkOS.
+- **Providers** are functions that create their client when a route needs it. `lazy()` keeps clients that hold no request state (WorkOS, DynamoDB, storage). Convex and grammY get a new one per call, because requests must not share them. Postgres keeps its pool, except on Workers, where a connection belongs to one request.
+- **Validation** is ArkType through `customArktypeValidator`. The build and the tests precompile it with `@ark/aot`, so the parser is not shipped; `pnpm run dev` and SST don't. A Type built from runtime values fails the build unless it is marked `// @ark-runtime`.
+- **Errors** thrown as `HTTPException` or `DetailedError` keep their status and code. Any other answers `INTERNAL_ERROR` outside development, and only the server's log names the cause.
+- **OpenAPI:** `describeRoute` documents a route. The spec is at `/api/openapi/spec.json`, its viewer at `/api/openapi/ui`.
 
-## Locales data flow
+## Frontend
 
-- Edit CSVs in `locals/locales/src/sheets/**`; `entry.ts` regenerates `dist/` on `postinstall`, in `dev` and in `build`.
-- Buckets: `dist/<locale>.json` (global), `dist/frontend/*`, `dist/chat/*`, `dist/backend/*`; the global and chat buckets are folded into the frontend one.
-- Backend inlines `dist/{locale}.json` + `dist/backend/{locale}.json` through literal dynamic imports in `#src/helpers/i18n.ts`.
-- Frontends read `translationDir` = `locals/locales/dist/frontend` (set by the layer, overridable per app).
-- `nuxtSiteConfig.name` and `nuxtSiteConfig.description` keys are required for titles/meta; locale metadata lives in `locals/locales/src/index.ts`.
+- The layer brings the modules, the UI kit, layouts, plugins and the `/api` proxy for development. Where an app has a file of the same name or sets the same option, the app's wins; lists such as `css` and `modules` are joined, the layer's first.
+- **Calling the API:** `$apiClient` is Hono's typed client. In development it goes through the proxy if both addresses have the same host name, as they do in production; `enableProxy` in the app config changes that. It also sends the `x-amz-content-sha256` header that CloudFront needs in front of Lambda.
+- **Prerendering:** every page is written to `.output/public` in the default language, with a Markdown copy. A visitor's own language is applied in the browser, so search engines only see the default one.
+  - What differs between the build and the browser (dates, sign-in, saved settings) goes in `<ClientOnly>`. Await `$authReady` before anything that depends on being signed in.
+  - Unknown addresses get `404.html` with status 404. A route that exists only in the browser needs `ssr: false` in `routeRules`, and a rule on the host that answers it with `200.html`.
+- **Server rendering:** `nuxt build` works in place of `nuxt generate`, but the session belongs to the API, and Nuxt's server doesn't know it. Sign-in then needs another solution. `NUXT_APP_SECRET`, which the build log mentions, only matters for social images made by a server.
+- **Header links** are `navLinks` in the app config. A layer can add its own, as chat does.
+
+## Translations
+
+The sheets in `locals/locales/src/sheets/` are the only source; `dist/` is generated from them on install, in `dev` and in `build`. The backend bundles `dist/<locale>.json` and `dist/backend/`, the frontends read `dist/frontend/`, which contains the others' shared texts too. See [`@local/locales`](../locals/locales/README.md).

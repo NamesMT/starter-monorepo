@@ -1,32 +1,11 @@
 # frontend-second
 
-**frontend-second** is a minimal sample app, powered by [Nuxt 4](https://nuxt.com/), and serves as the reference for adding a new frontend.
+A minimal [Nuxt 4](https://nuxt.com/) app on [`@local/nuxt-layer-common`](../../locals/nuxt-layer-common/README.md). `/showcase` shows some of the layer's parts.
 
-It extends [`@local/nuxt-layer-common`](../../locals/nuxt-layer-common/README.md), which provides the
-modules, design system (UnoCSS + shadcn-vue), layouts, plugins, composables, utils and the `/api/*`
-dev proxy. This app keeps only what is specific to it, e.g.:
+It changes one color of the layer in `app/assets/css/theme.css` and takes everything else from it, social image included. Its texts are in the same [sheet](../../locals/locales/README.md) as those of `frontend`.
 
-* `app/pages/**` — `/` and `/showcase`
-* `app/components/SecondHero.vue` — an app-local component
-* `app/assets/css/theme.css` — example of changing one color of the layer's palette (loaded after the
-  layer's styling, so it wins); everything else, OG image included, is the layer's
-* `uno.config.ts` — re-exports the shared UnoCSS config
-* `nuxt.config.ts` — env loading, site/runtime config, dev port, i18n translation dir
+## Add a site
 
-## Features
-
-Most features are inherited from the layer; the highlights it enables here:
-
-* `app/pages/showcase.vue` — the layer's `LiquidGlassDiv` over a high-frequency backdrop, plus Sonner toasts (the layer's `sonner` kit)
-* The layer's shadcn-vue UI kit (`Button`, `Card`, `Input`, `Switch`, ...), all auto-imported
-* Layer auto-imports for composables/utils (`useLocalState`, `cn`) and i18n
-
-Check the [Nuxt documentation](https://nuxt.com/) to learn more.
-
-## Development Server
-
-Please refer to monorepo root [README](../../README.md).
-
-## Notes
-
-Boots on `127.0.0.1:3301` and reuses `frontend`'s translation bucket (`locals/locales/dist/frontend`).
+1. Copy this folder: `cp -r apps/frontend-second apps/my-site`, and delete `.nuxt`, `.output`, `dist` and `node_modules` in the copy.
+2. Change `name` in its `package.json`, the port, name and description in `nuxt.config.ts`, and the addresses in `.env.dev` and `.env.prod`.
+3. Run `pnpm install`.
