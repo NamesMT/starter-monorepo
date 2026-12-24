@@ -57,7 +57,7 @@ On GitHub you can also press **Use this template**, clone your new repository an
 - **AI chat:** shared threads, branches, attachments, guests, and each user's own keys, also for any OpenAI- or Anthropic-compatible provider. [How it works, and how to remove it](./docs/CHAT.md).
 - **Translations:** six languages in [spreadsheets](./locals/locales/README.md) shared by the sites and the API.
 - **Search and AI agents:** prerendered pages, a sitemap, social images, and `llms.txt` with Markdown copies of the pages.
-- **Hosting:** setups for Cloudflare, AWS, your own server, containers and static hosts. See [Deploy](#deploy).
+- **Hosting:** setups for Cloudflare, your own server, containers, static hosts and AWS (not yet tried on a real account). See [Deploy](#deploy).
 
 **For npm packages only:** a sample [library](./packages/greeting/README.md) and [command](./packages/greeting-cli/README.md), and none of the above.
 
