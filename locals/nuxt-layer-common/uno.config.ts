@@ -10,7 +10,6 @@ import {
 import presetAnimations from 'unocss-preset-animations'
 import { presetShadcn } from 'unocss-preset-shadcn'
 import { parseColor } from 'unocss/preset-mini'
-import { codeIconMap } from './app/components/mdc/config'
 
 // Shared UnoCSS design system. `@unocss/nuxt` only loads the app's own config file, so each app
 // re-exports this from its `uno.config.ts`.
@@ -115,9 +114,6 @@ export default defineConfig({
       },
     }
   },
-  safelist: [
-    ...Object.values(codeIconMap).map(i => `i-${i}`),
-  ],
   shortcuts: [
     ['bg-mainGradient', 'bg-gradient-to-b from-primary via-primary to-secondary'],
     // The one focus outline of the kit. Don't add `outline-none` next to it: that would win.

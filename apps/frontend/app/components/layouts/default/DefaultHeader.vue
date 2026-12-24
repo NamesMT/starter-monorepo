@@ -9,7 +9,7 @@ const navLinks = computed(() => appConfig.navLinks.filter(link => !link.needsCon
 </script>
 
 <template>
-  <header class="flex gap-1 h-18 items-center justify-between view-transition-header">
+  <header class="flex gap-1 h-18 items-center justify-between">
     <NuxtLink to="https://github.com/NamesMT/starter-monorepo" external target="_blank" aria-label="starter-monorepo" class="kit-focus rounded-md flex gap-1 items-center">
       <Logo class="h-12 -ml-3" />
       <span class="kit-title text-lg whitespace-nowrap max-md:hidden">starter-monorepo</span>

@@ -1,7 +1,3 @@
-<script setup lang="ts">
-const isDev = import.meta.dev
-</script>
-
 <template>
   <div class="bg-background flex flex-col items-center inset-0 justify-center fixed z-50">
     <div class="loading-blocks mb-5 flex gap-1.5" aria-hidden="true">
@@ -12,14 +8,6 @@ const isDev = import.meta.dev
     <p class="text-muted-foreground font-medium" role="status">
       {{ $t('components.loadingScreen.loadingText') }}
     </p>
-
-    <!-- IsSST Section -->
-    <div v-if="isDev" class="kit-plate mt-20 p-5 max-w-2xl w-full">
-      <h2 class="kit-title mb-3">
-        {{ $t('pages.home.section.sst.title') }}
-      </h2>
-      <IsSST />
-    </div>
   </div>
 </template>
 

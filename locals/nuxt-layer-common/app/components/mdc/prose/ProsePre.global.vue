@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import type { BuiltinLanguage } from 'shiki'
 import { ChevronDown, ChevronUp } from '@lucide/vue'
-import { objectEntries } from '@vueuse/core'
-import { computed, onUnmounted, ref, toRef, useIntersectionObserver } from '#imports'
-import { codeBlockConfig, codeIconMap } from '../config'
+import { computed, onUnmounted, ref, useIntersectionObserver } from '#imports'
 
 const props = withDefaults(
   defineProps<{
@@ -22,29 +20,21 @@ const props = withDefaults(
   },
 )
 
-const icons = computed(() => new Map<string, string>(objectEntries(codeIconMap)))
+/** Taller code starts folded. */
+const foldHeight = 300
 
 const preRef = ref<HTMLPreElement>()
-const collapsed = toRef(codeBlockConfig.enableFold)
+const collapsed = ref(true)
 const codeBlockMaxHeight = computed(() =>
   collapsed.value
-    ? `${codeBlockConfig.foldHeight}px`
+    ? `${foldHeight}px`
     : 'auto',
 )
 const collapseButtonVisible = ref(false)
 
 const observer = useIntersectionObserver(preRef, ([entry]) => {
-  if (entry?.isIntersecting && entry?.target && codeBlockConfig.enableFold) {
-    collapseButtonVisible.value = entry.target.scrollHeight > codeBlockConfig.foldHeight
-  }
-  else {
-    collapseButtonVisible.value = false
-  }
+  collapseButtonVisible.value = !!entry?.isIntersecting && entry.target.scrollHeight > foldHeight
 })
-
-const icon = computed(
-  () => icons.value.get(props.filename?.toLowerCase()) || icons.value.get(props.language ?? ''),
-)
 
 const linesCount = computed(() => props.code.trim().split('\n').length)
 
@@ -56,7 +46,6 @@ onUnmounted(() => {
 <template>
   <div :data-header="props.showHeader" class="group/pre-card prose-pre-card" :data-lenis-prevent="(linesCount > 14) || undefined">
     <div v-if="props.showHeader && props.filename" name="header">
-      <div v-if="icon" :class="`i-${icon}`" />
       <span> {{ props.filename }}</span>
       <CodeCopy :code="props.code" class="opacity-0 group-hover/pre-card:opacity-100" name="copy-btn" />
     </div>
@@ -116,11 +105,6 @@ onUnmounted(() => {
   border-bottom: 1px solid var(--mdc-border);
   font-size: 14px;
   line-height: 1.25rem;
-}
-
-.prose-pre-card .iconify {
-  align-self: center;
-  margin-right: 0.375rem;
 }
 
 .prose-pre-card [name='copy-btn'] {

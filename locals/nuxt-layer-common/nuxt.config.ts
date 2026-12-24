@@ -34,10 +34,8 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
 
   experimental: {
-    viewTransition: true,
     watcher: 'parcel',
     typescriptPlugin: true,
-    componentIslands: true,
   },
 
   devServer: {
@@ -50,8 +48,6 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
-    // The private keys which are only available server-side
-    isSst: false,
     // Keys within public are also exposed client-side
     public: {
       frontendUrl: '',
@@ -62,7 +58,6 @@ export default defineNuxtConfig({
   },
 
   app: {
-    viewTransition: false,
     head: {
       link: [
         { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
@@ -122,7 +117,6 @@ export default defineNuxtConfig({
     '@nuxt/image',
     '@nuxt/fonts',
     'nuxt-svgo',
-    // 'nuxt-booster',
     'shadcn-nuxt',
     'convex-nuxt',
     '@nuxtjs/mdc',
@@ -211,10 +205,6 @@ export default defineNuxtConfig({
   linkChecker: {
     enabled: false,
   },
-
-  // booster: {
-  //   disableNuxtFontaine: true,
-  // },
 
   shadcn: {
     prefix: '',
