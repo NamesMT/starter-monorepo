@@ -4,9 +4,9 @@
 
 ## Cookie secrets
 
-Set `COOKIE_STATE_SECRET` for general sessions and `AUTH_COOKIE_SECRET` for authentication before deploying. Generate each separately with `openssl rand -hex 32`. The backend rejects missing, identical or short values (under 32 characters). Changing a key invalidates its existing cookies.
+`COOKIE_STATE_SECRET` signs general sessions and `AUTH_COOKIE_SECRET` those of signed-in users. For production, see [Deploy](../../README.md#deploy).
 
-The Node development server generates temporary keys at startup. To keep sessions across restarts, put both keys in the ignored `apps/backend/.env.dev.local`. SST reads `apps/backend/.env.prod.local` or deployment environment variables. For Workers, use Wrangler secrets, and copy `.dev.vars.example` to the ignored `.dev.vars` for local ones. Keep secrets out of source control and frontend configuration.
+The Node development server generates temporary keys at startup. To keep sessions across restarts, put both keys in the ignored `apps/backend/.env.dev.local`.
 
 ## Features
 - Easy cross-function calls / Lambda triggers support with [hono-adapter-aws-lambda](https://github.com/NamesMT/hono-adapter-aws-lambda), in [`aws.ts`](./src/aws.ts).
@@ -54,4 +54,6 @@ Again, the recommended structure is to mirror the api url path, but, if for some
 
 ### Running on Node
 
-`pnpm -F=backend build`, then `pnpm -F=backend start`. It serves the API only, over HTTP on `PORT` (3000 by default), and reads its settings from the environment, not from `.env` files. `dist/server` needs no `node_modules`.
+`pnpm run build --filter=frontend --filter=backend`, then `pnpm -F=backend start`. [`node.ts`](./src/node.ts) serves the API and the built `frontend` over HTTP on `PORT` (3000 by default) and `HOST` (every address by default), and reads its settings from the environment, not from `.env` files. Without a built `frontend` it serves the API only.
+
+It needs no `node_modules`, only `apps/backend/dist/server` and `apps/frontend/.output/public` at these paths. It follows the frontend's `_headers` and `_redirects`, of which it supports `*`, `! Name` and rewrites with status 200.
