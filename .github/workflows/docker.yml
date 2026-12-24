@@ -1,0 +1,54 @@
+name: Docker
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Only checks the image, never publishes it.
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: |
+          docker build --tag app . \
+            --build-arg NUXT_PUBLIC_FRONTEND_URL=https://app.example.org \
+            --build-arg NUXT_PUBLIC_BACKEND_URL=https://app.example.org
+      - run: |
+          docker run --detach --name app --publish 3000:3000 \
+            --env "COOKIE_STATE_SECRET=$(openssl rand -hex 32)" \
+            --env "AUTH_COOKIE_SECRET=$(openssl rand -hex 32)" \
+            app
+      - name: Check its answers
+        run: |
+          curl -fsS --retry 10 --retry-delay 1 --retry-all-errors http://localhost:3000/api
+          check() {
+            actual=$(curl -sS -o /dev/null -w '%{http_code} %{content_type}' "http://localhost:3000$2")
+            echo "$2: $actual"
+            [[ $actual == "$1"* ]]
+          }
+          check '200 text/html' /
+          check '200 text/html' /test
+          check '200 text/html' /chat/some-thread
+          check '404 text/html' /unknown
+          check '200 application/json' /api/auth/authState
+          check '404 text/plain' /api/unknown
+          curl -sS http://localhost:3000/ | grep -q https://app.example.org
+      - name: Check that it stops cleanly
+        run: |
+          docker stop app
+          [[ $(docker inspect --format '{{.State.ExitCode}}' app) == 0 ]]
+      - if: failure()
+        run: docker logs app

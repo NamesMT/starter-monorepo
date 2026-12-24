@@ -1,0 +1,13 @@
+.git
+.dev.vars
+.sst
+.wrangler
+**/.cache
+**/.convex
+**/.env.local
+**/.env.*.local
+**/.nuxt
+**/.output
+**/.turbo
+**/dist
+**/node_modules
