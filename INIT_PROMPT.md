@@ -35,9 +35,10 @@ Strive for efficiency in your internal reasoning (<thinking>) and explanations a
 
 Welcome! Use this template to configure your new project based on the `starter-monorepo` repository. Provide the required information (detailed below) along with this template content in your prompt to the AI Agent. After completing the prerequisite setup and considering all instructions (see internal comments above), the agent will then perform the following automated setup steps based on your input:
 
-1. **Additional interactive steps**:
+1. **Name and chat:** On a clean git tree, the agent runs `pnpm run init --name <MONOREPO_ROOT_NAME>`, with `--url <PRODUCTION_URL>` if given and `--no-chat` if `KEEP_CHAT` is false. It renames the project, replaces the template's addresses, removes chat and installs dependencies. If `scripts/init.mjs` is gone, this was already done. Commit the result before continuing.
+2. **Additional interactive steps**:
    1. From inputted `TARGET_PROJECT_GOAL_AND_DESCRIPTION` and `REFINE_TGD`, the AI Agent will help you process it and update, populate, refine, and beautify it into a markdown-compatible format, confirming the revised version with you.
-2. **Evaluating necessary actions**: The agent will analyze the choices you made and make a list of actions to perform in batch, to optimize on token count and calls.
+3. **Evaluating necessary actions**: The agent will analyze the choices you made and make a list of actions to perform in batch, to optimize on token count and calls.
    1. **Demo apps removal (optional):** Based on your `REMOVE_DEMO_APPS` selection, the selected demo applications and their references and related codes throughout the project and Memory Bank will be removed.
    2. **Frontend config cleanup (optional):** If applicable based on `TARGET_HAVE_FRONTEND` and `FRONTEND_HAVE_VUE`, unused frontend configurations (UnoCSS, Vue ESLint) and `locals/common-vue` might be removed.
    3. **Lingo.dev** removal (optional): If `REMOVE_LINGODOTDEV` is true, Lingo.dev setup will be removed.
@@ -50,11 +51,11 @@ Welcome! Use this template to configure your new project based on the `starter-m
      * Remove `sst.config.ts`, `.env.sst`
      * Remove `sst`, `pathe` and `@types/aws-lambda` from `package.json`
      * Remove related mentions from documents like `README.md`. -->
-   5. **Project context update & renaming:** The agent will update all related documents like `README.md` and Memory Bank with your (revised) goals and descriptions, as well as replace `starter-monorepo` with `MONOREPO_ROOT_NAME` throughout project/Memory Bank.
+   5. **Project context update:** The agent will update all related documents like `README.md` and Memory Bank with your (revised) goals and descriptions.
    6. **Initialize local secret env files:** Scan the project for `.env.dev` files and copy each to `.env.dev.local` only if the destination is missing. Never overwrite local secrets. If keeping `backend`, document that deployments need distinct `COOKIE_STATE_SECRET` and `AUTH_COOKIE_SECRET` values of at least 32 characters each. Keep secret values out of chat and version control.
-3. **Finalizing steps**:
+4. **Finalizing steps**:
    <!-- + Context for Agent: ONLY START THIS STEP IF PRIOR STEPS IS DONE -->
-   1. **Perform evaluated actions:** Perform the actions evaluated in 2. **Evaluating necessary actions**
+   1. **Perform evaluated actions:** Perform the actions evaluated in 3. **Evaluating necessary actions**
    2. **INIT_PROMPT cleanup:** `INIT_PROMPT.md` and its related files (`INIT_PROMPT-EXAMPLES.md`) will be removed.
    3. **Prepare the project:** Run `pnpm install` at the root to refresh the lockfile, then run `pnpm run check`. Report any failures or unmet prerequisites.
    4. **Planning phase:** Agent will ask if you want to enter a feedback loop to make plans, create goals, and break down your project goals into actionable steps.
@@ -66,7 +67,7 @@ Welcome! Use this template to configure your new project based on the `starter-m
 
 **1. Monorepo Root Name (`MONOREPO_ROOT_NAME`)**
 
-* > Specify the desired name for your project's root `package.json`. This name should be NodeJS-friendly (e.g., `my-awesome-project`, `@my-org/an-app-monorepo`, `the-app--mono`).
+* > Specify the desired name for your project. It is also the Cloudflare Worker's name: lowercase letters, digits and dashes (e.g., `my-awesome-project`, `the-app--mono`).
 
 ```text
 MONOREPO_ROOT_NAME="<your-project-name-here>"
@@ -93,10 +94,8 @@ MONOREPO_ROOT_NAME="<your-project-name-here>"
     * Removing backend-convex
       * Remove the Convex ESLint override and update dev:noConvex. Check surviving Nuxt configs, .env variants and turbo.json for Convex settings.
       * In locals/nuxt-layer-common check app/plugins/initConvex.ts, auth.ts and app/utils/convex.ts. Preserve independent auth flows.
-      * In apps/frontend remove ConvexIntegrationTest.vue and its usage in pages/test.vue. Apply the AI Chat checklist below.
+      * In apps/frontend remove ConvexIntegrationTest.vue and its usage in pages/test.vue. Run `node scripts/remove-chat.mjs` first if chat is still there.
       * In apps/backend remove src/providers/baas/convex-main.ts and src/api/dummy/convexTasks.ts. Update provider registration, src/dev.ts, dummy/hello.ts, src/api/$.ts and test/api.test.ts.
-    * AI Chat when removing frontend or backend-convex, or when explicitly requested
-      * Follow "Removing chat" in docs/CHAT.md. Never delete deployed data during initialization.
     * For each removed app
       * Check package.json dependencies and tsconfig.json references in all remaining apps and locals. Check locals/locales/entry.ts and i18n.json before deleting an unused sheet under locals/locales/src/sheets.
       * Search tracked files for the removed package name and path. Update README.md and Memory Bank if present. Regenerate generated files through their owning tools.
@@ -183,6 +182,27 @@ Set to `true` to remove the translation automation. The default keeps it. Preser
 
 ```text
 # REMOVE_LINGODOTDEV="<true-or-false>"
+```
+
+---
+
+**9. Keep AI chat? (`KEEP_CHAT`)**
+
+* > The default is `true`. Convex stays either way, unless you remove `backend-convex`.
+  * **Value Inferrence:** If you remove `frontend` or `backend-convex`, this is automatically `false`.
+
+```text
+# KEEP_CHAT="<true-or-false>"
+```
+
+---
+
+**10. Production address (`PRODUCTION_URL`)**
+
+* > For example `https://my-app.com`. If omitted, a placeholder is used.
+
+```text
+# PRODUCTION_URL="<https-url>"
 ```
 
 ---
