@@ -3,7 +3,8 @@
   "ui": "tui",
   "globalDependencies": [
     "**/.env",
-    "**/.env.*"
+    "**/.env.*",
+    "eslint.config.js"
   ],
   "globalPassThroughEnv": [
     "AWS_*", // AWS variables

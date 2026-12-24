@@ -28,11 +28,13 @@ jobs:
   build:
     environment: github-pages
 
+    # The frontend and backend URLs are required repository variables.
     env:
       TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
       TURBO_TEAM: ${{ vars.TURBO_TEAM }}
       NUXT_PUBLIC_FRONTEND_URL: ${{ vars.NUXT_PUBLIC_FRONTEND_URL }}
       NUXT_PUBLIC_BACKEND_URL: ${{ vars.NUXT_PUBLIC_BACKEND_URL }}
+      NUXT_PUBLIC_CONVEX_URL: ${{ vars.NUXT_PUBLIC_CONVEX_URL }}
 
     runs-on: ubuntu-latest
     steps:

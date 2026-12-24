@@ -7,6 +7,7 @@
     "lint": "eslint .",
     "test:types": "tsc --noEmit --skipLibCheck",
     "quickcheck": "pnpm run lint && pnpm run test:types",
+    "build": "tsx entry.ts",
     "dev": "tsx watch --include \"src/**/*\" entry.ts",
     "postinstall": "tsx entry.ts"
   },

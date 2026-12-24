@@ -19,9 +19,7 @@
     "check": "pnpm run lint && pnpm run test:types && pnpm run test"
   },
   "dependencies": {
-    "@unocss/reset": "catalog:",
-    "embla-carousel": "catalog:",
-    "embla-carousel-vue": "catalog:"
+    "@unocss/reset": "catalog:"
   },
   "devDependencies": {
     "@dotenvx/dotenvx": "catalog:",
@@ -36,7 +34,6 @@
     "@playwright/test": "catalog:",
     "@vue/test-utils": "catalog:",
     "@vueuse/core": "catalog:",
-    "@vueuse/integrations": "catalog:",
     "backend": "workspace:*",
     "backend-convex": "workspace:*",
     "convex": "catalog:",

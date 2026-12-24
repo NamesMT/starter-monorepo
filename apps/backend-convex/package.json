@@ -34,7 +34,6 @@
   },
   "devDependencies": {
     "@local/common": "workspace:*",
-    "@local/locales": "workspace:*",
     "@local/tsconfig": "workspace:*",
     "@namesmt/utils": "catalog:",
     "convex": "catalog:",

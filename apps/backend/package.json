@@ -25,7 +25,6 @@
     "srvx": "catalog:"
   },
   "devDependencies": {
-    "@hono/standard-validator": "catalog:",
     "@i18n-micro/core": "catalog:",
     "@local/common": "workspace:*",
     "@local/locales": "workspace:*",
