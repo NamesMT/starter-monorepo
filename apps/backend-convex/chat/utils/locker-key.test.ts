@@ -33,6 +33,6 @@ describe('generateLockerKey', () => {
 
     // The old format started with `locker_<ms>_`; a fixed-width random prefix cannot.
     expect(a.slice(0, 20)).not.toBe(b.slice(0, 20))
-    expect(a).not.toMatch(/^locker_\d+_/)
+    expect(a).not.toMatch(/^locker_\d{10,}/)
   })
 })
