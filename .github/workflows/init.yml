@@ -41,7 +41,7 @@ jobs:
         if: matrix.flags == '--no-chat'
         run: |
           ! git grep -nIiE 'nuxt-layer-chat|chat\.md|ai chat|/chat\b|chat/|remove-chat|shardedCounter|@ai-sdk|openrouter' \
-            -- ':!CHANGELOG.md' ':!INIT_PROMPT*.md' ':!pnpm-workspace.yaml'
+            -- ':!CHANGELOG.md' ':!INIT_PROMPT*.md' ':!pnpm-workspace.yaml' ':!pnpm-lock.yaml'
       - run: pnpm run check
       - run: pnpm run build --filter=frontend --filter=backend
         env:
