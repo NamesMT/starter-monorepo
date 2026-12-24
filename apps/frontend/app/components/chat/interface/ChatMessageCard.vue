@@ -84,7 +84,7 @@ const isGenerating = computed(() =>
                   :body="safeMessageBody(body)"
                   :data="{ ...data, mdc: undefined }"
                   :components="messageComponents"
-                  class="only-child:[&>.prose-p]:my-0"
+                  class="contain-paint only-child:[&>.prose-p]:my-0"
                 />
               </MDC>
               <ChatMessageReasoning
