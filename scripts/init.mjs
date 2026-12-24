@@ -149,7 +149,7 @@ for (const file of files) {
 }
 
 for (const entry of ['.github/workflows/init.yml', 'scripts/init.mjs'])
-  fs.rmSync(path.join(root, entry))
+  fs.rmSync(path.join(root, entry), { force: true })
 
 console.log('[init] files are ready, installing dependencies')
 const pnpm = (...args) => execFileSync('pnpm', args, { cwd: root, stdio: 'inherit', shell: process.platform === 'win32' })

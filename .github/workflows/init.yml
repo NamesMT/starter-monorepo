@@ -61,4 +61,4 @@ jobs:
         run: |
           grep -q '<title>[^<]*my-app' apps/frontend/.output/public/index.html
           # Bundles may contain the checkout's path, which has the repository's name.
-          ! grep -rhoE '.{0,40}(starter-monorepo|isthe\.top).{0,40}' apps/frontend/.output/public | grep -v '/starter-monorepo/'
+          ! grep -rah '' apps/frontend/.output/public | sed "s#$GITHUB_WORKSPACE##g" | grep -oE '.{0,40}(starter-monorepo|isthe\.top).{0,40}'
