@@ -6,7 +6,6 @@ import { localcertKeyPath, localcertPath } from '@local/common/dev/cert'
 import { defaultLocaleCode, locales } from '@local/locales/src/index'
 import { basename, resolve } from 'pathe'
 import { bundledLanguagesInfo } from 'shiki/bundle/full'
-import optimizeExclude from 'vite-plugin-optimize-exclude'
 
 // A layer's config aliases resolve against the consuming app, so path options below are absolute.
 const currentDir = resolve(import.meta.dirname)
@@ -92,19 +91,12 @@ export default defineNuxtConfig({
   ],
 
   vite: {
-    plugins: [
-      optimizeExclude() as any,
-    ],
     resolve: {
       // Its toasts live in module state, and pnpm installs one copy per set of peers: without this
       // the apps call `toast()` on another copy than the one the layer's `<Sonner>` renders.
       dedupe: ['vue-sonner'],
     },
     optimizeDeps: {
-      exclude: [
-        'clsx',
-        'embla-carousel-vue',
-      ],
       include: [
         'debug',
         'shiki',
