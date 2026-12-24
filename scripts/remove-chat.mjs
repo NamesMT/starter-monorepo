@@ -132,7 +132,12 @@ for (const entry of paths)
 
 edit('apps/backend-convex/package.json', (text) => {
   const manifest = JSON.parse(text)
-  const sources = git('ls-files', '-z', '--', 'apps/backend-convex/*.ts').split('\0').map(file => path.join(root, file)).filter(file => fs.existsSync(file)).map(file => fs.readFileSync(file, 'utf8')).join('\n')
+  const sources = git('ls-files', '--', 'apps/backend-convex/*.ts')
+    .split('\n')
+    .map(file => path.join(root, file))
+    .filter(file => fs.existsSync(file))
+    .map(file => fs.readFileSync(file, 'utf8'))
+    .join('\n')
   for (const name of chatDependencies) {
     // Your own code may use one of them by now.
     if (sources.includes(`'${name}'`) || sources.includes(`'${name}/`))
