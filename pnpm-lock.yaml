@@ -284,9 +284,6 @@ catalogs:
     grammy:
       specifier: ^1.48.0
       version: 1.48.0
-    h3-proxy:
-      specifier: ^1.13.0
-      version: 1.13.0
     happy-dom:
       specifier: ^21.0.4
       version: 21.0.4
@@ -1003,9 +1000,6 @@ importers:
       embla-carousel-vue:
         specifier: 'catalog:'
         version: 8.6.0(vue@3.5.48(typescript@6.0.3))
-      h3-proxy:
-        specifier: 'catalog:'
-        version: 1.13.0(h3@1.15.11)
       hono:
         specifier: 'catalog:'
         version: 5.0.5
@@ -7180,12 +7174,6 @@ packages:
   gzip-size@7.0.0:
     resolution: {integrity: sha512-O1Ld7Dr+nqPnmGpdhzLmMTQ4vAsD+rHwMm1NLUmoUFFymBOMKxCCrtDxqdBRYXdeEPEi3SyoR4TizJLQrnKBNA==}
     engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
-
-  h3-proxy@1.13.0:
-    resolution: {integrity: sha512-STi6jEroxRE9V6j1U6lHsygiTnEx11aFyA6r/TXzQ8/umEB5ckW+kOS+Oue6QXnPOoR2RGJTSmsA+q+S0y60kA==}
-    engines: {node: '>=18.x'}
-    peerDependencies:
-      h3: ^1.6.0
 
   h3@1.15.11:
     resolution: {integrity: sha512-L3THSe2MPeBwgIZVSH5zLdBBU90TOxarvhK9d04IDY2AmVS8j2Jz2LIWtwsGOU3lu2I5jCN7FNvVfY2+XyF+mg==}
@@ -18978,13 +18966,6 @@ snapshots:
   gzip-size@7.0.0:
     dependencies:
       duplexer: 0.1.2
-
-  h3-proxy@1.13.0(h3@1.15.11):
-    dependencies:
-      consola: 3.4.2
-      h3: 1.15.11
-      is-glob: 4.0.3
-      micromatch: 4.0.8
 
   h3@1.15.11:
     dependencies:

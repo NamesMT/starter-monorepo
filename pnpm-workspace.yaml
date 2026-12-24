@@ -110,7 +110,6 @@ catalog:
   embla-carousel-vue: ^8.6.0
   eslint: ^10.17.0
   grammy: ^1.48.0
-  h3-proxy: ^1.13.0
   happy-dom: ^21.0.4
   hono: ^5.0.5
   hono-adapter-aws-lambda: ^3.0.0
