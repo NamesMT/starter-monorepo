@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Copy } from 'lucide-vue-next'
+import { Check, Copy } from '@lucide/vue'
 import { copyTextToClipboard } from '../../utils/clipboard'
 
 const props = defineProps<{

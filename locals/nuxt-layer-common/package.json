@@ -53,7 +53,7 @@
     "hono": "catalog:",
     "idb-keyval": "catalog:",
     "lenis": "catalog:",
-    "lucide-vue-next": "catalog:",
+    "@lucide/vue": "catalog:",
     "nuxt-i18n-micro": "catalog:",
     "nuxt-llms": "catalog:",
     "nuxt-svgo": "catalog:",

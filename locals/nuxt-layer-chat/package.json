@@ -30,7 +30,7 @@
     "destr": "catalog:",
     "kontroll": "catalog:",
     "lenis": "catalog:",
-    "lucide-vue-next": "catalog:",
+    "@lucide/vue": "catalog:",
     "reka-ui": "catalog:",
     "vue": "catalog:",
     "vue-sonner": "catalog:"

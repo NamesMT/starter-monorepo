@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Doc } from 'backend-convex/convex/_generated/dataModel'
-import { Split } from 'lucide-vue-next'
+import { Split } from '@lucide/vue'
 
 const {
   thread,
