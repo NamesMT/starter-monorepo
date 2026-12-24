@@ -9,7 +9,10 @@ export default frontendNuxtConfig(await antfu(
     unocss: true,
     ignores: [
       '.sst',
+      // `convex dev` writes these.
+      '**/.convex/**',
       '**/convex/_generated/**',
+      '**/convex/tsconfig.json',
       '**/lib/shadcn/**',
       '**/test-results/**',
       '**/playwright-report/**',
