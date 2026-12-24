@@ -24,9 +24,9 @@
 - Code used by more than one app goes in `locals/*`, never duplicated inside an app.
 - `locals/*` is imported by source path (`@local/common/src/...`) because the packages declare no `exports`/`main`.
 - Apps must provide every dependency that `@local/common` sources import; it declares only `dayjs`/`pathe` itself, so consumers supply the rest.
-- Backend `#src/providers` = 3rd-party connectors grouped by purpose (`auth/`, `baas/`, `telegram/`).
+- Backend `#src/providers` = 3rd-party connectors grouped by purpose (`auth/`, `baas/`, `db/`, `storage/`, `telegram/`).
 - Backend `#src/services` = orchestration over providers — reserved by convention, `src/services/` does not exist yet.
-- Backend `#src/helpers` = globally reusable code (`arktype`, `error`, `factory`, `i18n`, `lazy`, `openapi`).
+- Backend `#src/helpers` = globally reusable code (`arktype`, `env`, `error`, `factory`, `i18n`, `lazy`, `openapi`).
 - Backend locally reusable code sits beside its consumer as `*.helper.ts`.
 - Frontend app-specific code stays in the app, shared setup in the layer; read the layer README before touching either.
 
@@ -37,7 +37,7 @@
 - `api/` mirrors the URL path; app entries (`app.ts`, `$.ts`) only `.use` middlewares and `.route` routes.
 - `$$.ts` is the index route for its folder (`src/api/$$.ts`); `$.routes.ts` holds several routes in one file.
 - App entries are named `<Name>App`; route definitions are named `<Name>Route`.
-- A provider is a function that creates its client when a route needs it. `lazy()` keeps clients that hold no request state (WorkOS); Convex and grammY get a new one per call, because requests must not share them.
+- A provider is a function that creates its client when a route needs it. `lazy()` keeps clients that hold no request state (WorkOS, DynamoDB, storage); Convex and grammY get a new one per call, because requests must not share them. Postgres keeps its pool, except on Workers, where a connection belongs to one request.
 - `tsdown` precompiles ArkType Types with `@ark/aot` (as do the tests), so the parser does not ship; `pnpm run dev` and SST use them uncompiled. A Type built from runtime values fails the build unless marked `// @ark-runtime`.
 - Validation uses `customArktypeValidator` + `describeRoute`; errors are normalized by `errorHandler` for `HTTPException` and `DetailedError`; any other answers a generic `INTERNAL_ERROR` outside development.
 - `setupOpenAPI` serves the spec and the Scalar UI under the public prefix: `/api/openapi/spec.json` and `/api/openapi/ui`. The auth middleware documents its own `security`/401, tags come from `describeRoute({ tags })` on a prefix in `api/$.ts`, and hono-openapi caches the generated spec.
