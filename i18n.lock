@@ -45,7 +45,7 @@ checksums:
     pages.home.section.auth.title: 491fbb938cfe44df0438ad3e198d23e6
     pages.home.section.carousel.title: c5e00bc1a202aa5f3429541ffef0e07a
     pages.home.section.controls.title: b78956d14b87ee073e4bd7f111db8d2f
-    pages.home.section.tanstackQuery.description: ae42028e8f7dcbe405b9cda8aedde814
+    pages.home.section.tanstackQuery.description: ad6412953ff0ca3e836256a94d37875f
     pages.home.section.tanstackQuery.title: 6a0acb8cd38349fd65207efd93dadc9e
     pages.home.tanstackQuery.loading: 82b4ea7ed1439094d7c4be13aaba9a66
     pages.home.tanstackQuery.staleButton: 2faf7a33dd56f8a104c30ec5d5141edc

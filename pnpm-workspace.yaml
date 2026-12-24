@@ -80,7 +80,6 @@ catalog:
   '@standard-schema/spec': ^1.1.0
   '@takumi-rs/core': ^2.23.2
   '@takumi-rs/wasm': ^2.23.2
-  '@tanstack/query-persist-client-core': ^5.108.9
   '@tanstack/vue-query': ^5.108.9
   '@types/aws-lambda': ^8.10.166
   '@types/node': ^26.6.12

@@ -197,9 +197,6 @@ catalogs:
     '@takumi-rs/wasm':
       specifier: ^2.23.2
       version: 2.23.2
-    '@tanstack/query-persist-client-core':
-      specifier: ^5.108.9
-      version: 5.108.9
     '@tanstack/vue-query':
       specifier: ^5.108.9
       version: 5.108.9
@@ -873,6 +870,9 @@ importers:
       destr:
         specifier: 'catalog:'
         version: 2.0.5
+      idb-keyval:
+        specifier: 'catalog:'
+        version: 6.3.0
       kontroll:
         specifier: 'catalog:'
         version: 2.0.1
@@ -958,9 +958,6 @@ importers:
       '@takumi-rs/wasm':
         specifier: 'catalog:'
         version: 2.23.2(csstype@3.2.3)
-      '@tanstack/query-persist-client-core':
-        specifier: 'catalog:'
-        version: 5.108.9
       '@tanstack/vue-query':
         specifier: 'catalog:'
         version: 5.108.9(vue@3.5.48(typescript@6.0.3))
@@ -1012,9 +1009,6 @@ importers:
       hono:
         specifier: 'catalog:'
         version: 5.0.5
-      idb-keyval:
-        specifier: 'catalog:'
-        version: 6.3.0
       nuxt-i18n-micro:
         specifier: 'catalog:'
         version: 4.1.7(@nuxt/schema@4.7.1)(@vue/devtools-api@8.2.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.5.1)(magicast@0.5.4)(mlly@1.8.2)(oxc-parser@0.163.0)(rolldown@1.5.1)(unplugin@3.8.0(esbuild@0.28.2)(rolldown@1.5.1)(rollup@4.60.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@2.3.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.0))(webpack@5.106.2(esbuild@0.28.2)))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@2.3.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.0))(vue-router@5.7.6(@vue/compiler-sfc@3.5.48)(esbuild@0.28.2)(rolldown@1.5.1)(rollup@4.60.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@2.3.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.0))(vue@3.5.48(typescript@6.0.3))(webpack@5.106.2(esbuild@0.28.2)))
@@ -4821,9 +4815,6 @@ packages:
 
   '@tanstack/query-core@5.108.9':
     resolution: {integrity: sha512-ymbA7PTXmWQPAxCnw6FyOzsQuUQih6RbA0SE3hUIVitjIbgR0uni2RBg/hmCs5TiPJlQTidtDfwK6DRUrb7zRw==}
-
-  '@tanstack/query-persist-client-core@5.108.9':
-    resolution: {integrity: sha512-Jisf2JSieMTdghHZzDa1oopvp64GQxbEQWZG3t0x3yQsl0SjcdtwaUVl/LL0Dqqf7styLDrHjur4g6++F3Ma4g==}
 
   '@tanstack/virtual-core@3.14.0':
     resolution: {integrity: sha512-JLANqGy/D6k4Ujmh8Tr25lGimuOXNiaVyXaCAZS0W+1390sADdGnyUdSWNIfd49gebtIxGMij4IktRVzrdr12Q==}
@@ -15748,10 +15739,6 @@ snapshots:
       remove-accents: 0.5.0
 
   '@tanstack/query-core@5.108.9': {}
-
-  '@tanstack/query-persist-client-core@5.108.9':
-    dependencies:
-      '@tanstack/query-core': 5.108.9
 
   '@tanstack/virtual-core@3.14.0': {}
 
