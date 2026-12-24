@@ -11,12 +11,12 @@ const placeholder = getRandomThoughtPlaceholder()
 </script>
 
 <template>
-  <div class="mx-auto px-5 py-10 flex flex-col gap-6 max-w-3xl w-full">
+  <div class="mx-auto px-5 py-16 flex flex-col gap-10 max-w-2xl w-full">
     <SecondHero
       :title="$ts('hello')"
       :subtitle="siteConfig.description"
     >
-      <p class="text-sm mt-4">
+      <p>
         {{ $t('pages.home.dateDisplay.label') }}: <strong>{{ currentTime }}</strong>
       </p>
     </SecondHero>
@@ -41,13 +41,13 @@ const placeholder = getRandomThoughtPlaceholder()
         <Separator />
 
         <p class="text-sm">
-          <span class="text-surface-500">{{ $t('nickname') }}:</span>
+          <span class="text-muted-foreground">{{ $t('nickname') }}:</span>
           <span v-if="nickname"> {{ nickname }}</span>
-          <span v-else class="text-surface-400"> —</span>
+          <span v-else class="text-muted-foreground"> …</span>
         </p>
 
-        <NuxtLink to="/showcase" class="text-sm text-primary-500 underline">
-          {{ $t('pages.test.title') }} →
+        <NuxtLink to="/showcase" class="text-sm text-primary font-semibold underline underline-offset-4 self-start">
+          {{ $t('pages.test.title') }}
         </NuxtLink>
       </CardContent>
     </Card>

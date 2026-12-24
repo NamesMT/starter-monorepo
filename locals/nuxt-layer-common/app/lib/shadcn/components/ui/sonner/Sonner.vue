@@ -11,30 +11,29 @@ const delegatedProps = reactiveOmit(props, 'toastOptions')
 
 <template>
   <Sonner
-    class="toaster group"
+    class="[--normal-bg:var(--popover)]! [--normal-border:var(--border)]! [--normal-text:var(--popover-foreground)]!"
     :toast-options="{
       classes: {
-        toast: 'group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg',
-        description: 'group-[.toast]:text-muted-foreground',
-        actionButton:
-          'group-[.toast]:bg-primary group-[.toast]:text-primary-foreground',
-        cancelButton:
-          'group-[.toast]:bg-muted group-[.toast]:text-muted-foreground',
+        toast: 'font-sans! rounded-lg! elevate-float!',
+        title: 'font-semibold!',
+        description: 'text-muted-foreground!',
+        actionButton: 'bg-primary! text-primary-foreground! rounded-sm! h-7! px-3! font-semibold!',
+        cancelButton: 'bg-muted! text-muted-foreground! rounded-sm! h-7! px-3!',
       },
     }"
     v-bind="delegatedProps"
   >
     <template #success-icon>
-      <CircleCheckIcon class="size-4" />
+      <CircleCheckIcon class="text-success size-4" />
     </template>
     <template #info-icon>
-      <InfoIcon class="size-4" />
+      <InfoIcon class="text-primary size-4" />
     </template>
     <template #warning-icon>
-      <TriangleAlertIcon class="size-4" />
+      <TriangleAlertIcon class="text-warning size-4" />
     </template>
     <template #error-icon>
-      <OctagonXIcon class="size-4" />
+      <OctagonXIcon class="text-destructive size-4" />
     </template>
     <template #loading-icon>
       <div>

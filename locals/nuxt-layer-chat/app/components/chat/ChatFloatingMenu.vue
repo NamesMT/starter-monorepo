@@ -22,13 +22,9 @@ if (firstTimeOpen.value) {
   <div
     class="p-1 rounded-md flex transition-background-color"
     :class="[
-      isExpanded ? 'bg-transparent' : 'bg-muted-foreground/30',
+      isExpanded ? '' : 'bg-card border elevate-plate',
     ]"
   >
-    <SidebarTrigger
-      :class="[
-        isExpanded ? '' : 'color-sidebar-accent',
-      ]"
-    />
+    <SidebarTrigger />
   </div>
 </template>

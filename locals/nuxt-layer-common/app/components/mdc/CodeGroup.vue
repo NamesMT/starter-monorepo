@@ -76,7 +76,7 @@ function label(props: SlotVNodeProps) {
 .code-group-card {
   position: relative;
   overflow: hidden;
-  border-radius: 0.5rem;
+  border-radius: 10px;
   border: 1px solid var(--mdc-border);
   background-color: var(--mdc-background);
   margin: 1em 0;

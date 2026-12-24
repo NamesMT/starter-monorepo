@@ -5,7 +5,7 @@
   <div>
     <TooltipProvider :delay-duration="500">
       <NuxtRouteAnnouncer />
-      <NuxtLoadingIndicator />
+      <NuxtLoadingIndicator color="var(--primary)" />
       <GlobalRegister />
       <slot />
     </TooltipProvider>

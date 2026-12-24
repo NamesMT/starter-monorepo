@@ -56,7 +56,7 @@ const [DefineShortcutLi, ReuseShortcutLi] = createReusableTemplate<{ title: stri
 
 <template>
   <Sheet v-model:open="generalSettingsOpen">
-    <SheetContent :side="sidebarContext.isMobile.value ? 'top' : 'right'" class="flex flex-col">
+    <SheetContent :side="sidebarContext.isMobile.value ? 'top' : 'right'" class="flex flex-col overflow-y-auto max-h-dvh">
       <SheetHeader>
         <SheetTitle>{{ $t('chat.settings.general.title') }}</SheetTitle>
       </SheetHeader>
@@ -66,11 +66,8 @@ const [DefineShortcutLi, ReuseShortcutLi] = createReusableTemplate<{ title: stri
           <div class="flex items-center justify-between">
             <div class="flex gap-2 items-center">
               <Button class="w-fit uppercase" variant="outline" @click="switchLocale(computedNextLocale)">
-                <div class="text-mainGradient flex items-center">
-                  <div class="i-hugeicons:translate bg-mainGradient" />: <p class="ml-1">
-                    {{ locale?.substring(0, 2) }}
-                  </p>
-                </div>
+                <div class="i-hugeicons:translate size-4" />
+                {{ locale?.substring(0, 2) }}
               </Button>
             </div>
             <div>
@@ -86,14 +83,14 @@ const [DefineShortcutLi, ReuseShortcutLi] = createReusableTemplate<{ title: stri
           </div>
 
           <div class="flex gap-2 items-center">
-            <div class="shrink-0">
-              {{ $t('nickname') }}:
+            <div class="text-sm font-medium shrink-0">
+              {{ $t('nickname') }}
             </div>
             <Input
               v-model="nicknameRef"
               :placeholder="$auth.loggedIn ? $auth.user.fullName : 'Anonymous'"
               type="text"
-              class="px-2 py-1 h-9"
+              class="h-9"
               @update:model-value="nicknameRef = nicknameRef.trim()"
             />
           </div>
@@ -102,7 +99,7 @@ const [DefineShortcutLi, ReuseShortcutLi] = createReusableTemplate<{ title: stri
             <div class="font-medium">
               {{ $t('chat.settings.general.personalContext.title') }}
             </div>
-            <p class="text-xs opacity-70">
+            <p class="text-xs text-muted-foreground">
               {{ $t('chat.settings.general.personalContext.description') }}
             </p>
 
@@ -149,8 +146,8 @@ const [DefineShortcutLi, ReuseShortcutLi] = createReusableTemplate<{ title: stri
                 </template>
               </Switch>
               <ProviderSettingsDialog :name="provider" :settings="setting">
-                <Button variant="ghost" size="icon" class="group hover:bg-muted">
-                  <div class="i-hugeicons:configuration-01 size-6 group-hover:bg-mainGradient" />
+                <Button variant="ghost" size="icon" :aria-label="$ts('settings')">
+                  <div class="i-hugeicons:configuration-01 size-5" />
                 </Button>
               </ProviderSettingsDialog>
             </div>
@@ -159,11 +156,11 @@ const [DefineShortcutLi, ReuseShortcutLi] = createReusableTemplate<{ title: stri
       </div>
 
       <SheetFooter>
-        <div class="text-sm p-4 rounded-md bg-primary-50 flex flex-col gap-3 w-full dark:bg-primary-950">
+        <div class="text-sm p-4 rounded-lg bg-muted flex flex-col gap-3 w-full">
           <!-- Define locally reusable components -->
           <div class="hidden">
             <DefineKbd v-slot="{ k }">
-              <kbd class="text-sm font-sans px-2 py-1 rounded bg-background">{{ k }}</kbd>
+              <kbd class="text-xs font-medium font-sans px-2 py-1 border rounded-sm bg-card elevate-plate">{{ k }}</kbd>
             </DefineKbd>
 
             <DefineShortcutLi v-slot="{ title, keys }">
@@ -180,9 +177,7 @@ const [DefineShortcutLi, ReuseShortcutLi] = createReusableTemplate<{ title: stri
             {{ $t('keyboard-shortcuts') }}
           </h4>
 
-          <hr>
-
-          <ul class="flex flex-col gap-4">
+          <ul class="flex flex-col gap-3">
             <ReuseShortcutLi
               v-bind="{
                 title: $ts('chat.settings.general.shortcuts.search'),

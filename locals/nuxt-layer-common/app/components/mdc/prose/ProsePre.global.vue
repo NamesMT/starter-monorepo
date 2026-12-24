@@ -137,11 +137,10 @@ onUnmounted(() => {
 .prose-pre-card [name='absolute-language'] {
   position: absolute;
   z-index: 5;
-  text-transform: uppercase;
   bottom: 0.5rem;
   right: 0.5rem;
-  font-weight: 700;
-  color: #ccca;
+  font-size: 12px;
+  color: var(--mdc-muted-foreground);
 }
 
 .prose-pre-card [name='body'] {
@@ -189,6 +188,12 @@ onUnmounted(() => {
   display: flex;
 }
 /* code area */
+/* The highlighter brings its own background, this keeps the card's. */
+.prose-pre,
+.prose-pre :deep(:is(code, span):not(.highlight, .diff)) {
+  background-color: transparent !important;
+}
+
 .prose-pre {
   margin: 0;
   white-space: normal;
@@ -218,24 +223,24 @@ onUnmounted(() => {
 
 /* line diff */
 .prose-pre :deep(code .line.diff.remove) {
-  background-color: #f43f5e24;
+  background-color: color-mix(in oklab, var(--destructive) 14%, transparent);
   opacity: 0.6;
 }
 
 .prose-pre :deep(code .line.diff.add) {
-  background-color: #10b98124;
+  background-color: color-mix(in oklab, var(--success) 14%, transparent);
 }
 
 .prose-pre :deep(code .line.diff.remove)::before {
   content: '-';
-  color: #c23a3a;
+  color: var(--destructive);
   position: absolute;
   left: 4px;
 }
 
 .prose-pre :deep(code .line.diff.add)::before {
   content: '+';
-  color: #23b73c;
+  color: var(--success);
   position: absolute;
   left: 4px;
 }

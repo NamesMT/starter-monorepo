@@ -12,7 +12,7 @@ This app keeps only what is specific to it, e.g.:
 
 * `app/components/Logo.vue`, `app/components/layouts/default/**` — brand shell
 * `app/layouts/default.vue` — overrides the layer's generic default layout
-* `app/assets/css/**`, `app/components/OgImage/Frame.takumi.vue`, `uno.config.ts` — styling identity
+* `app/assets/css/theme.css`, `app/components/OgImage/Frame.takumi.vue`, `uno.config.ts` — this app's colors
   (loaded after the layer's defaults, so it wins)
 * `nuxt.config.ts` — env loading, site/runtime config, dev port, i18n translation dir
 
@@ -24,7 +24,7 @@ Most features are inherited from the layer; the highlights it enables here:
 * [VueUse](https://vueuse.org/) + [VueUse Motion](https://motion.vueuse.org/)
 * Tanstack Query, configured client-side with IndexedDB persistence
 * [Shadcn/vue](https://www.shadcn-vue.com/) UI kit — shared from the layer; add components with `pnpm -F=@local/nuxt-layer-common shad-add <component>`
-* [UnoCSS](https://unocss.dev/guide/) — the layer provides tokens/rules; this app owns the palette ([`palette.css`](./app/assets/css/palette.css)) and can extend [`uno.config.ts`](./uno.config.ts)
+* [UnoCSS](https://unocss.dev/guide/) — the layer provides tokens/rules; this app owns its colors ([`theme.css`](./app/assets/css/theme.css)) and can extend [`uno.config.ts`](./uno.config.ts)
 * [Nuxt Color Mode](https://github.com/nuxt-modules/color-mode), [Nuxt Image](https://image.nuxt.com/), [Nuxt MDC](https://github.com/nuxt-modules/mdc), [Nuxt SVGO](https://github.com/cpsoinos/nuxt-svgo), [nuxt-i18n-micro](https://s00d.github.io/nuxt-i18n-micro/) (with [`@local/locales`](../../locals/locales/README.md) as the shared localization source), [Nuxt SEO](https://nuxtseo.com/) (with `llms.txt`, and a notice when a new version is deployed)
 * ESLint via [@nuxt/eslint](https://eslint.nuxt.com/packages/module) + [@antfu/eslint-config](https://github.com/antfu/eslint-config)
 

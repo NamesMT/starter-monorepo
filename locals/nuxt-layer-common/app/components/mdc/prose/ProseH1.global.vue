@@ -22,12 +22,14 @@ const generate = computed(
 <style scoped>
 .prose-h1 {
   scroll-margin: 5rem;
-  letter-spacing: -0.025em;
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
   text-decoration: none;
 
   line-height: 1.25;
-  font-weight: 600;
-  font-size: 2.25rem;
+  font-weight: 500;
+  font-size: 1.6em;
   margin: 1rem 0;
 }
 

@@ -957,8 +957,8 @@ function doScrollBottom({ smooth = true, maybe = false, tries = 0, lastScrollTop
   <div class="relative overflow-hidden">
     <VueLenis ref="lenisRef" class="px-4 overflow-y-scroll h-dvh">
       <ChatInterfaceBackground v-bind="{ messages, isFetching }" />
-      <div class="mx-auto h-full max-w-full lg:max-w-4xl">
-        <div v-if="messages.length" class="relative z-2 space-y-4">
+      <div class="mx-auto h-full max-w-full lg:max-w-3xl">
+        <div v-if="messages.length" class="relative z-2 space-y-6">
           <div class="pt-6" />
 
           <ChatMessageCard
@@ -975,13 +975,13 @@ function doScrollBottom({ smooth = true, maybe = false, tries = 0, lastScrollTop
 
           <IUIMaybeGlassCard
             v-if="isThreadFrozen"
-            class="text-lg tracking-wide font-medium mx-auto p-2 px-7 border flex gap-1 w-fit items-center"
+            class="text-sm font-medium mx-auto px-4 py-2 border flex gap-2 w-fit items-center"
           >
             <div class="i-hugeicons:snow text-primary" />
             <div>{{ $t('chat.thread.frozenWithDescription') }}</div>
           </IUIMaybeGlassCard>
 
-          <div class="pb-40" />
+          <div class="pb-48" />
         </div>
       </div>
     </VueLenis>

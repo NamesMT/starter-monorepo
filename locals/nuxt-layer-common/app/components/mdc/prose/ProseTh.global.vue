@@ -6,9 +6,9 @@
 
 <style scoped>
 .prose-th {
-  border: 1px solid var(--mdc-border);
+  background-color: var(--mdc-muted-50);
   text-align: left;
-  font-weight: 700;
+  font-weight: 600;
   padding: 0.5rem 1rem;
 }
 

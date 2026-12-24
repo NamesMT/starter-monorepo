@@ -26,13 +26,15 @@ const refinedTarget = computed(() => {
 <style scoped>
 .prose-a {
   color: inherit;
-  text-decoration: underline dotted;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
   text-underline-offset: 4px;
 }
 
 .prose-a:hover {
-  text-decoration: underline;
   color: var(--mdc-active-link);
+  text-decoration-color: currentColor;
 }
 
 .prose-a:has(code) {

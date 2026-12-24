@@ -15,8 +15,8 @@ const emit = defineEmits<{
   <div v-if="items.length" class="flex flex-wrap gap-2">
     <div
       v-for="item in items" :key="item.id"
-      class="group p-1.5 pr-6 border rounded-md bg-surface-200/50 flex gap-2 max-w-64 items-center relative"
-      :class="item.status === 'error' ? 'border-destructive' : 'border-secondary-200 dark:border-secondary-800'"
+      class="group p-1.5 pr-6 border rounded-md bg-muted flex gap-2 max-w-64 items-center relative"
+      :class="item.status === 'error' ? 'border-destructive' : 'border-transparent'"
     >
       <img v-if="item.previewUrl" :src="item.previewUrl" :alt="item.name" class="rounded shrink-0 h-9 w-9 object-cover">
       <div v-else class="i-hugeicons:file-01 shrink-0 h-9 w-9" />
@@ -29,9 +29,9 @@ const emit = defineEmits<{
 
         <span
           v-if="item.status === 'uploading'"
-          class="mt-1 rounded bg-secondary-300/40 h-1 w-full block overflow-hidden"
+          class="mt-1 rounded bg-input h-1 w-full block overflow-hidden"
         >
-          <span class="h-full block transition-all bg-mainGradient" :style="{ width: `${item.progress}%` }" />
+          <span class="bg-primary h-full block transition-all" :style="{ width: `${item.progress}%` }" />
         </span>
 
         <span v-if="item.status === 'error'" class="text-xs text-destructive block truncate" :title="item.error">

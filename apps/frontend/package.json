@@ -18,9 +18,6 @@
     "postinstall": "nuxt prepare",
     "check": "pnpm run lint && pnpm run test:types && pnpm run test"
   },
-  "dependencies": {
-    "@unocss/reset": "catalog:"
-  },
   "devDependencies": {
     "@dotenvx/dotenvx": "catalog:",
     "@local/common": "workspace:*",

@@ -11,7 +11,7 @@ const delegatedProps = reactiveOmit(props, 'class')
 
 <template>
   <DialogTitle
-    :class="cn('text-lg font-semibold text-foreground', props.class)"
+    :class="cn('kit-title text-lg leading-snug', props.class)"
     v-bind="delegatedProps"
   >
     <slot />

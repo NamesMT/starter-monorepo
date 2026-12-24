@@ -67,9 +67,9 @@ onScopeDispose(() => {
   align-items: center;
   justify-content: center;
   padding: 7px;
-  border-radius: 4px;
+  border-radius: 7px;
   height: 30px;
-  transition: all 0.3s ease;
+  transition: background-color 0.15s ease;
   cursor: pointer;
 }
 

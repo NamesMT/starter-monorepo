@@ -13,7 +13,7 @@ const delegatedProps = reactiveOmit(props, 'class')
   <ContextMenuLabel
     v-bind="delegatedProps"
     :class="
-      cn('px-2 py-1.5 text-sm font-semibold text-foreground',
+      cn('px-2.5 py-1.5 text-xs font-medium text-muted-foreground',
          inset && 'pl-8', props.class,
       )"
   >

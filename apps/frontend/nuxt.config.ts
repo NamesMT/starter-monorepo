@@ -67,7 +67,7 @@ export default defineNuxtConfig({
   ],
 
   css: [
-    '~/assets/css/main.scss',
+    '~/assets/css/theme.css',
   ],
 
   convex: {

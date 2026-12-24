@@ -17,7 +17,7 @@ function isImage(attachment: CustomAttachment) {
       <a
         v-if="isImage(attachment) && attachment.url"
         :href="attachment.url" target="_blank" rel="noopener noreferrer"
-        class="border border-secondary-200 rounded-md block overflow-hidden dark:border-secondary-800"
+        class="border rounded-md block overflow-hidden"
       >
         <img :src="attachment.url" :alt="attachment.name" class="h-28 w-28 object-cover">
       </a>
@@ -25,7 +25,7 @@ function isImage(attachment: CustomAttachment) {
       <a
         v-else-if="attachment.url"
         :href="attachment.url" target="_blank" rel="noopener noreferrer"
-        class="p-2 pr-3 border border-secondary-200 rounded-md bg-surface-200/50 flex gap-2 max-w-64 items-center dark:border-secondary-800"
+        class="text-card-foreground p-2 pr-3 border rounded-md bg-card flex gap-2 max-w-64 items-center"
         :title="attachment.name"
       >
         <div class="i-hugeicons:file-01 shrink-0 h-6 w-6" />
@@ -37,7 +37,7 @@ function isImage(attachment: CustomAttachment) {
 
       <div
         v-else
-        class="p-2 pr-3 border border-secondary-200 rounded-md bg-surface-200/50 flex gap-2 max-w-64 items-center dark:border-secondary-800"
+        class="text-card-foreground p-2 pr-3 border rounded-md bg-card flex gap-2 max-w-64 items-center"
         :title="attachment.name"
       >
         <div class="i-hugeicons:file-01 shrink-0 h-6 w-6" />

@@ -1,8 +1,7 @@
 <template>
   <form
     :class="[
-      'relative mx-auto h-12 w-full max-w-xl overflow-hidden rounded-full bg-white shadow-[0px_2px_3px_-1px_rgba(0,0,0,0.1),_0px_1px_0px_0px_rgba(25,28,33,0.02),_0px_0px_0px_1px_rgba(25,28,33,0.08)] transition duration-200 dark:bg-zinc-800',
-      vanishingText && 'bg-gray-50',
+      'relative mx-auto h-12 w-full max-w-xl overflow-hidden rounded-md border border-input bg-surface-50 transition-colors focus-within:border-ring dark:bg-surface-950/50',
     ]"
     @submit.prevent="handleSubmit"
   >
@@ -10,7 +9,7 @@
     <canvas
       ref="canvasRef"
       :class="[
-        'pointer-events-none absolute left-2 top-[20%] origin-top-left scale-50 pr-20 text-base invert sm:left-8 dark:invert-0',
+        'pointer-events-none absolute left-2 top-[20%] origin-top-left scale-50 pr-20 text-base invert dark:invert-0',
         animating ? 'opacity-100' : 'opacity-0',
       ]"
     />
@@ -21,8 +20,8 @@
       v-model="vanishingText"
       :disabled="animating"
       type="text"
-      class="relative z-50 size-full rounded-full border-none bg-transparent pl-4 pr-20 text-sm text-black focus:outline-none focus:ring-0 sm:pl-10 sm:text-base dark:text-white"
-      :class="{ 'text-transparent dark:text-transparent': animating }"
+      class="relative z-50 size-full rounded-md border-none bg-transparent pl-4 pr-20 text-sm text-foreground outline-none sm:text-base"
+      :class="{ 'text-transparent!': animating }"
       @enter="handleKeyDown"
     />
 
@@ -30,7 +29,7 @@
     <button
       :disabled="!vanishingText || props.disabled"
       type="submit"
-      class="absolute right-2 top-1/2 z-50 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-black transition duration-200 disabled:bg-gray-100 dark:bg-zinc-900 dark:disabled:bg-zinc-700"
+      class="absolute right-2 top-1/2 z-50 flex size-8 -translate-y-1/2 items-center justify-center rounded-sm bg-primary text-primary-foreground elevate-part kit-focus transition-colors disabled:bg-muted disabled:text-muted-foreground disabled:elevate-plate"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -42,7 +41,7 @@
         stroke-width="2"
         stroke-linecap="round"
         stroke-linejoin="round"
-        class="size-4 text-gray-300"
+        class="size-4"
       >
         <path
           stroke="none"
@@ -63,7 +62,7 @@
     </button>
 
     <!-- Placeholder Text -->
-    <div class="pointer-events-none absolute inset-0 flex items-center rounded-full">
+    <div class="pointer-events-none absolute inset-0 flex items-center">
       <Transition
         v-show="!vanishingText"
         mode="out-in"
@@ -76,7 +75,7 @@
       >
         <p
           :key="currentPlaceholder"
-          class="w-[calc(100%-2rem)] truncate pl-4 text-left text-sm font-normal text-neutral-500 sm:pl-10 sm:text-base dark:text-zinc-400"
+          class="w-[calc(100%-2rem)] truncate pl-4 text-left text-sm font-normal text-muted-foreground sm:text-base"
         >
           {{ placeholders[currentPlaceholder] }}
         </p>

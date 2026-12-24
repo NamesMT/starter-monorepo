@@ -11,12 +11,13 @@
   width: 100%;
   overflow-y: auto;
   margin: 1em 0;
+  border: 1px solid var(--mdc-border);
+  border-radius: 10px;
 }
 
 .prose-table {
   width: 100%;
   margin: 0;
-  border-radius: 0.5rem;
   border-spacing: 0;
   text-indent: 0;
   border-color: inherit;

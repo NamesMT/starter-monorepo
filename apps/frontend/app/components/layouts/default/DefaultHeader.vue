@@ -9,33 +9,25 @@ const navLinks = computed(() => appConfig.navLinks.filter(link => !link.needsCon
 </script>
 
 <template>
-  <header class="text-xl grid grid-cols-12 h-73px items-center view-transition-header xl:gap-10">
-    <div class="text-xl py-4 flex gap-2 col-span-3 h-full items-center justify-start">
-      <NuxtLink to="https://github.com/NamesMT/starter-monorepo" external target="_blank" aria-label="starter-monorepo" class="text-2xl font-black flex gap-3 h-full items-center">
-        <Logo class="text-surface-900 h-full dark:text-surface-0" />
-        <h1 class="whitespace-nowrap max-sm:hidden">
-          starter-monorepo
-        </h1>
-      </NuxtLink>
-    </div>
+  <header class="flex gap-3 h-18 items-center justify-between view-transition-header">
+    <NuxtLink to="https://github.com/NamesMT/starter-monorepo" external target="_blank" aria-label="starter-monorepo" class="kit-focus rounded-md flex gap-1 items-center">
+      <Logo class="h-12 -ml-3" />
+      <span class="text-sm kit-title whitespace-nowrap max-md:hidden">starter-monorepo</span>
+    </NuxtLink>
 
-    <div
-      class="text-surface-700 font-medium py-2.5 flex flex-row gap-2 col-span-6 justify-center dark:text-surface-300 [&>*]:(px-2) 2xl:gap-8 lg:gap-5 md:gap-4 sm:gap-3 xl:gap-6"
-    >
-      <!-- Not prefetched on sight: that would load all of chat with every page. -->
-      <NuxtLink
-        v-for="link of navLinks" :key="link.to"
-        :to="link.to" prefetch-on="interaction" class="group flex items-center"
-        exact-active-class="text-secondary border-b-2px border-secondary"
-      >
-        <span class="transition-all group-hover:text-2xl group-hover:text-accent-foreground">{{ $t(link.label) }}</span>
-      </NuxtLink>
-    </div>
-
-    <div class="flex col-span-3">
-      <div class="flex grow gap-4 items-center justify-end">
-        <LanguageDropdown />
-      </div>
+    <div class="flex gap-1 items-center sm:gap-2">
+      <nav class="flex gap-1 items-center">
+        <!-- Not prefetched on sight: that would load all of chat with every page. -->
+        <NuxtLink
+          v-for="link of navLinks" :key="link.to"
+          :to="link.to" prefetch-on="interaction"
+          class="text-sm text-muted-foreground font-semibold px-3 py-2 kit-focus rounded-md transition-colors hover:text-accent-foreground hover:bg-accent"
+          exact-active-class="bg-card! text-foreground! elevate-plate"
+        >
+          {{ $t(link.label) }}
+        </NuxtLink>
+      </nav>
+      <LanguageDropdown />
     </div>
   </header>
 </template>

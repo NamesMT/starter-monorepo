@@ -42,10 +42,7 @@ const computedValue = computed(() => (props.value === 'meta'
   gap: 4px;
   border-radius: 4px;
   font-weight: 500;
-  box-shadow:
-    0 0 #0000,
-    0 0 #0000,
-    0px 1.5px 0px #0000001a;
+  box-shadow: var(--elevate-plate);
 }
 
 .shortcut.xs {

@@ -8,6 +8,7 @@ definePageMeta({
 
 const cards = ['alpha', 'beta', 'gamma']
 const glass = ref(true)
+const tags = ref(['nuxt', 'hono', 'convex'])
 
 function promiseToast() {
   toast.promise(
@@ -32,15 +33,134 @@ function actionToast() {
 </script>
 
 <template>
-  <div class="mx-auto px-5 py-10 flex flex-col gap-6 max-w-3xl w-full">
+  <div class="mx-auto px-5 py-16 flex flex-col gap-8 max-w-3xl w-full">
     <div>
-      <h1 class="text-2xl font-bold">
+      <h1 class="text-3xl kit-title font-semibold mb-3">
         {{ $t('pages.test.title') }}
       </h1>
-      <p class="text-sm text-surface-500">
+      <p class="text-lg text-muted-foreground">
         {{ $t('pages.test.intro') }}
       </p>
     </div>
+
+    <section class="kit-plate p-6 flex flex-col gap-6">
+      <h2 class="kit-title">
+        Parts
+      </h2>
+
+      <div class="flex flex-wrap gap-2 items-center">
+        <Button>Default</Button>
+        <Button variant="secondary">
+          Secondary
+        </Button>
+        <Button variant="outline">
+          Outline
+        </Button>
+        <Button variant="ghost">
+          Ghost
+        </Button>
+        <Button variant="destructive">
+          Destructive
+        </Button>
+        <Button variant="link">
+          Link
+        </Button>
+        <Button disabled>
+          Disabled
+        </Button>
+      </div>
+
+      <div class="gap-5 grid sm:grid-cols-2">
+        <div class="gap-2 grid content-start">
+          <Label for="showcase-input">Input</Label>
+          <Input id="showcase-input" placeholder="Type something" />
+        </div>
+        <div class="gap-2 grid content-start">
+          <Label>Tags</Label>
+          <TagsInput v-model="tags">
+            <TagsInputItem v-for="tag in tags" :key="tag" :value="tag">
+              <TagsInputItemText />
+              <TagsInputItemDelete />
+            </TagsInputItem>
+            <TagsInputInput placeholder="Add a tag" />
+          </TagsInput>
+        </div>
+        <div class="gap-2 grid sm:col-span-2">
+          <Label for="showcase-textarea">Text area</Label>
+          <Textarea id="showcase-textarea" placeholder="Type some more" />
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-2 items-center">
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child>
+            <Button variant="outline">
+              Menu
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuLabel>Project</DropdownMenuLabel>
+            <DropdownMenuItem>
+              Rename
+              <DropdownMenuShortcut>F2</DropdownMenuShortcut>
+            </DropdownMenuItem>
+            <DropdownMenuItem>Duplicate</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem>Archive</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        <Dialog>
+          <DialogTrigger as-child>
+            <Button variant="outline">
+              Dialog
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Rename project</DialogTitle>
+              <DialogDescription>Everyone with access sees the new name.</DialogDescription>
+            </DialogHeader>
+            <Input model-value="starter-monorepo" aria-label="Project name" />
+            <DialogFooter>
+              <DialogClose as-child>
+                <Button variant="outline">
+                  Cancel
+                </Button>
+              </DialogClose>
+              <DialogClose as-child>
+                <Button>Rename</Button>
+              </DialogClose>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Popover>
+          <PopoverTrigger as-child>
+            <Button variant="outline">
+              Popover
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="start" class="text-sm">
+            For short extra information that would crowd the page.
+          </PopoverContent>
+        </Popover>
+
+        <Tooltip>
+          <TooltipTrigger as-child>
+            <Button variant="outline">
+              Tooltip
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Names a control</TooltipContent>
+        </Tooltip>
+
+        <Avatar size="sm" shape="square">
+          <AvatarFallback>MT</AvatarFallback>
+        </Avatar>
+        <Skeleton class="h-10 w-28" />
+      </div>
+    </section>
 
     <!-- Glass backdrop: the displacement only reads against sharp detail, not a smooth blur. -->
     <div class="p-6 rounded-2xl bg-surface-950 [--c-radius:0.75rem] relative overflow-hidden">
@@ -61,7 +181,7 @@ function actionToast() {
           v-for="card in cards"
           :key="card"
           class="p-4 flex min-h-28 capitalize items-center justify-center"
-          :class="!glass && 'border border-white/15 rounded-xl bg-surface-800/60'"
+          :class="!glass && 'rounded-lg bg-surface-900/70'"
         >
           <span class="text-lg text-white font-semibold drop-shadow">{{ card }}</span>
         </component>
@@ -73,43 +193,43 @@ function actionToast() {
       Liquid glass (layer component)
     </label>
 
-    <div class="p-4 border rounded-xl flex flex-col gap-3">
+    <div class="kit-plate p-6 flex flex-col gap-4">
       <div>
-        <h2 class="font-semibold">
-          Sonner toasts
+        <h2 class="kit-title mb-1">
+          Toasts
         </h2>
-        <p class="text-xs text-surface-500">
-          Sonner mounted globally by the layer; call `toast()` from `vue-sonner`.
+        <p class="text-sm text-muted-foreground">
+          The layer shows them on every page; call `toast()` from `vue-sonner`.
         </p>
       </div>
 
       <div class="flex flex-wrap gap-2">
-        <Button variant="secondary" @click="toast('Event has been created')">
+        <Button variant="outline" @click="toast('Event has been created')">
           Default
         </Button>
-        <Button variant="secondary" @click="toast.success('Event has been created')">
+        <Button variant="outline" @click="toast.success('Event has been created')">
           Success
         </Button>
-        <Button variant="secondary" @click="toast.info('Be at the area 10 minutes before the event begins')">
+        <Button variant="outline" @click="toast.info('Be at the area 10 minutes before the event begins')">
           Info
         </Button>
-        <Button variant="secondary" @click="toast.warning('Event start time cannot be earlier than 8am')">
+        <Button variant="outline" @click="toast.warning('Event start time cannot be earlier than 8am')">
           Warning
         </Button>
-        <Button variant="secondary" @click="toast.error('Event has not been created')">
+        <Button variant="outline" @click="toast.error('Event has not been created')">
           Error
         </Button>
-        <Button variant="secondary" @click="promiseToast">
+        <Button variant="outline" @click="promiseToast">
           Promise
         </Button>
-        <Button variant="secondary" @click="actionToast">
+        <Button variant="outline" @click="actionToast">
           With action
         </Button>
       </div>
     </div>
 
-    <NuxtLink to="/" class="text-sm text-primary-500 underline">
-      ← {{ $t('pages.home.title') }}
+    <NuxtLink to="/" class="text-sm text-primary font-semibold underline underline-offset-4 self-start">
+      {{ $t('pages.home.title') }}
     </NuxtLink>
   </div>
 </template>

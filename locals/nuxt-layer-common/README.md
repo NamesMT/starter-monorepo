@@ -27,7 +27,7 @@ See [`apps/frontend`](../../apps/frontend) (full app) and
 | `app/layouts` | `default` and `basic` layouts |
 | `app/plugins` | `init`, `rpcApi`, `auth`, `initConvex`, `li18n`, `vueQuery` |
 | `app/utils` | Generic helpers (`cn`, clipboard, `hcParse`, auth URLs, dayjs, convex errors, input placeholders) |
-| `app/assets/css` | Default styling (main.scss, palette, shadcn vars, scrollbar, MDC) |
+| `app/assets/css` | Default styling: raw colors (`palette.css`), their roles and the edges of parts (`shadcn.css`), Markdown (`mdc.css`) |
 | `server/api` | `/api/*` proxy to `runtimeConfig.public.backendUrl` |
 | `uno.config.ts` | The shared UnoCSS design system |
 | `components.json` | shadcn CLI config, aliased back into `app/lib/shadcn` |
@@ -43,7 +43,7 @@ Style-related contents are defaults an app overrides:
 * **CSS** — the layer adds `app/assets/css/main.scss` to `css`; an app adds its own
   file to `css` and wins by load order. To change some colors, set only those variables
   ([`frontend-second`'s `theme.css`](../../apps/frontend-second/app/assets/css/theme.css)); for a
-  separate theme, copy the folder ([`frontend`](../../apps/frontend/app/assets/css)).
+  separate theme, replace the whole palette ([`frontend`](../../apps/frontend/app/assets/css/theme.css)).
 * **OG image** — the layer ships `OgImage/Frame.takumi.vue`; an app replaces it with the same name.
 
 ```ts

@@ -2,6 +2,7 @@
 import type Lenis from 'lenis'
 import type { ChatAttachmentManager } from '#layers/nuxt-layer-chat/app/utils/chat/attachments'
 import { toast } from 'vue-sonner'
+import LiquidGlassDiv from '#layers/nuxt-layer-common/app/components/LiquidGlassDiv.vue'
 import { useSidebar } from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/sidebar'
 
 const props = defineProps<{
@@ -90,30 +91,33 @@ function handleSubmit({ confirmMultiStream = false } = {}) {
 </script>
 
 <template>
-  <LiquidGlassDiv class="border-t border-secondary max-w-full w-full bottom-0 left-0 z-3 $c-radius=0px absolute!">
+  <div class="px-3 pb-3 pointer-events-none inset-x-0 bottom-0 absolute z-3 from-background to-transparent from-35% bg-gradient-to-t sm:pb-5 [&>*]:pointer-events-auto">
     <div v-if="isDev" class="bottom-100% absolute">
       <!-- {{ props.nearTopBottom }} -->
     </div>
 
     <div class="mb-2 flex flex-col gap-2 bottom-100% right-6 absolute">
       <Button
-        variant="outline" size="icon" class="p-1 rounded-xl opacity-100 transition-opacity duration-500"
+        variant="outline" size="icon" class="opacity-100 size-9"
         :class="props.nearTopBottom[0] ? 'invisible opacity-0' : ''" :aria-label="$ts('chat.scrollToTop')" @click="props.lenisRef!.lenis.scrollTo('top')"
       >
-        <div class="i-hugeicons:circle-arrow-up-03 h-full w-full" />
+        <div class="i-hugeicons:arrow-up-02 size-5" />
       </Button>
       <Button
-        variant="outline" size="icon" class="p-1 rounded-xl opacity-100 transition-opacity duration-500"
+        variant="outline" size="icon" class="opacity-100 size-9"
         :class="props.nearTopBottom[1] ? 'invisible opacity-0' : ''" :aria-label="$ts('chat.scrollToBottom')" @click="props.lenisRef!.lenis.scrollTo('bottom')"
       >
-        <div class="i-hugeicons:circle-arrow-down-03 h-full w-full" />
+        <div class="i-hugeicons:arrow-down-02 size-5" />
       </Button>
     </div>
 
-    <div>
+    <component :is="chatContext.insaneUI.value ? LiquidGlassDiv : 'div'" class="mx-auto max-w-3xl [--c-radius:20px]">
       <form
-        class="text-secondary-950 mx-auto p-3 pb-2 border-rose/80 border-x-6px bg-rose/20 flex flex-col gap-2 max-w-2xl backdrop-blur-sm dark:text-secondary-50"
-        :class="isDragging ? 'outline-2 outline-dashed outline-accent' : ''"
+        class="p-3 rounded-xl flex flex-col gap-2 transition-colors"
+        :class="[
+          chatContext.insaneUI.value ? 'bg-secondary/20' : 'bg-card text-card-foreground border focus-within:border-ring elevate-float',
+          isDragging && 'outline-2 outline-dashed outline-primary',
+        ]"
         @submit.prevent
         @dragover.prevent="canAttach && (isDragging = true)"
         @dragleave="isDragging = false"
@@ -124,7 +128,7 @@ function handleSubmit({ confirmMultiStream = false } = {}) {
           :key="chatContext.interfaceSRK.value"
           v-model="chatInputTA"
           :placeholder="chatPlaceholder"
-          class="outline-none bg-transparent min-h-12 resize-none placeholder-secondary-700/60 dark:placeholder-secondary-300/60"
+          class="px-1.5 pt-1 outline-none bg-transparent min-h-12 resize-none placeholder:text-muted-foreground"
           @keydown.enter.exact="(e) => {
             if (!sidebarContext.isMobile.value) {
               e.preventDefault()
@@ -146,7 +150,7 @@ function handleSubmit({ confirmMultiStream = false } = {}) {
 
             <Button
               v-if="canAttach"
-              variant="ghost" size="icon" class="p-1 rounded-full size-7"
+              variant="ghost" size="icon" class="size-9"
               :disabled="!props.attachments.canAddMore.value"
               :aria-label="$ts('chat.attachFiles')"
               @click="() => fileInput?.click()"
@@ -163,25 +167,27 @@ function handleSubmit({ confirmMultiStream = false } = {}) {
             v-if="isStreaming"
             variant="destructive"
             size="icon"
-            class="i-hugeicons:stop-circle"
             :title="$t('chat.stopGenerating')"
             :aria-label="$ts('chat.stopGenerating')"
             @click="emit('stop')"
-          />
+          >
+            <div class="i-hugeicons:stop size-5" />
+          </Button>
           <Button
             v-else
             variant="default"
             size="icon"
-            class="i-hugeicons:upload-square-01 disabled:bg-surface-500 enabled:bg-mainGradient"
-            :class="chatContext.insaneUI.value ? 'enabled:animate-spin' : 'motion-safe:enabled:animate-bounce'"
+            :class="chatContext.insaneUI.value && 'motion-safe:enabled:animate-spin'"
             :disabled="(!chatInputTA && !hasAttachments) || isUploading || hasErrors"
             :aria-label="$ts('chat.send')"
             @click="handleSubmit({})"
-          />
+          >
+            <div class="i-hugeicons:arrow-up-02 size-5" />
+          </Button>
         </div>
       </form>
-    </div>
-  </LiquidGlassDiv>
+    </component>
+  </div>
 
   <MultiStreamConfirmDialog
     v-model:open="multiStreamConfirmDialogOpen"

@@ -148,13 +148,13 @@ const [DefineThreadLiItem, ReuseThreadLiItem] = createReusableTemplate<{ thread:
 
 <template>
   <Sidebar>
-    <SidebarHeader class="px-4 py-2">
+    <SidebarHeader class="p-4 pb-2 gap-3">
       <div class="right-3 top-3 absolute">
         <Button
           variant="ghost" size="icon" class="size-7" :aria-label="$ts('pages.home.themeSwitcher.label')"
           @click="colorMode.preference = (colorMode.value === 'dark') ? 'light' : 'dark'"
         >
-          <div>{{ colorMode.value === 'dark' ? '🌙' : '🌞' }}</div>
+          <div :class="colorMode.value === 'dark' ? 'i-hugeicons:moon-02' : 'i-hugeicons:sun-03'" class="size-4.5" />
         </Button>
       </div>
 
@@ -167,13 +167,14 @@ const [DefineThreadLiItem, ReuseThreadLiItem] = createReusableTemplate<{ thread:
       <div>
         <NuxtLink
           :to="{ name: 'chat-all' }"
-          exact-active-class="[&>*]:(bg-accent/80! hover:bg-accent/100! active:bg-accent/60!)"
+          class="kit-focus rounded-md block"
           @pointerdown="
             ++chatContext.interfaceSRK.value;
             (sidebarContext.isMobile.value && (sidebarContext.setOpenMobile(false), navigateTo(`/chat`)))
           "
         >
-          <Button class="w-full" variant="outline" size="sm">
+          <Button as="span" class="w-full">
+            <div class="i-hugeicons:pencil-edit-02 size-4" />
             {{ $t('chat.sidebar.newChat') }}
           </Button>
         </NuxtLink>
@@ -183,7 +184,7 @@ const [DefineThreadLiItem, ReuseThreadLiItem] = createReusableTemplate<{ thread:
     </SidebarHeader>
     <SidebarContent class="p-2">
       <SidebarGroup v-if="!threads?.length">
-        <div class="text-gray-500 py-4 text-center dark:text-gray-400">
+        <div class="text-sm text-muted-foreground py-4 text-center">
           {{ isFetching
             ? $t('chat.sidebar.threads.loading')
             : $t('chat.sidebar.threads.empty') }}
@@ -207,7 +208,7 @@ const [DefineThreadLiItem, ReuseThreadLiItem] = createReusableTemplate<{ thread:
                   <!-- Using [&.active] instead of :active-class because of reactivity bug -->
                   <NuxtLink
                     :to="`/chat/${thread._id}`"
-                    class="group/thread text-sm p-2 px-3 rounded-md flex gap-2 items-center relative overflow-hidden $BGCOLOR=$primary-200 [&.router-link-exact-active]:(bg-$BGCOLOR/30) hover:bg-$BGCOLOR/70 dark:$BGCOLOR=$primary-800"
+                    class="group/thread text-sm px-3 py-2 kit-focus rounded-md flex gap-2 transition-colors items-center relative overflow-hidden [&.router-link-exact-active]:(text-sidebar-accent-foreground font-semibold bg-sidebar-accent) hover:bg-sidebar-accent"
                     @mousedown.left="navigateTo(`/chat/${thread._id}`);"
                     @click="navigateTo(`/chat/${thread._id}`); sidebarContext.setOpenMobile(false)"
                   >
@@ -228,14 +229,14 @@ const [DefineThreadLiItem, ReuseThreadLiItem] = createReusableTemplate<{ thread:
                     </Tooltip>
 
                     <div
-                      class="px-2 pr-1 will-change-transform bg-$BGCOLOR flex gap-1 h-full translate-x-[calc(100%+1rem)] transition-transform items-center right-0 top-0 group-hover/thread:translate-x-0 absolute!"
+                      class="px-2 pr-1 will-change-transform bg-sidebar-accent flex gap-1 h-full translate-x-[calc(100%+1rem)] transition-transform items-center right-0 top-0 group-hover/thread:translate-x-0 absolute!"
                       @click.stop.prevent
                     >
-                      <div class="opacity-0 h-12 w-8 pointer-events-none transition-opacity bottom-0 right-[100%] top-0 absolute from-$BGCOLOR to-transparent bg-gradient-to-l group-hover/thread:opacity-100" />
+                      <div class="opacity-0 h-12 w-8 pointer-events-none transition-opacity bottom-0 right-[100%] top-0 absolute from-sidebar-accent to-transparent bg-gradient-to-l group-hover/thread:opacity-100" />
                       <Tooltip>
                         <TooltipTrigger as-child>
                           <Button
-                            tabindex="-1" variant="ghost" size="icon" class="size-7 transition-none hover:bg-surface-200/20!"
+                            tabindex="-1" variant="ghost" size="icon" class="size-7 transition-none hover:bg-foreground/10!"
                             @pointerdown.stop.prevent @click.stop.prevent="pinned ? unpinThread(thread) : pinThread(thread)"
                           >
                             <div :class="[pinned ? 'i-hugeicons:pin-off' : 'i-hugeicons:pin']" />
@@ -279,7 +280,7 @@ const [DefineThreadLiItem, ReuseThreadLiItem] = createReusableTemplate<{ thread:
         </div>
 
         <SidebarGroup v-show="threadsPartitioned[1].length" class="flex flex-col gap-2">
-          <h4 class="text-xs text-primary mx-1 flex gap-1">
+          <h4 class="text-xs text-muted-foreground font-medium mx-3 flex gap-1 items-center">
             <div class="i-hugeicons:pin" /><div>{{ $t('pinned') }}</div>
           </h4>
           <ul class="space-y-1">
@@ -288,7 +289,7 @@ const [DefineThreadLiItem, ReuseThreadLiItem] = createReusableTemplate<{ thread:
         </SidebarGroup>
 
         <SidebarGroup v-show="filteredThreads.length" class="flex flex-col gap-2">
-          <h4 class="text-xs text-primary mx-1 flex gap-1">
+          <h4 class="text-xs text-muted-foreground font-medium mx-3 flex gap-1 items-center">
             <div>{{ $t('recent') }}</div>
           </h4>
           <ul class="space-y-1">

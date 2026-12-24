@@ -3,16 +3,16 @@
  * the rest comes from `locals/nuxt-layer-common/app/assets/css` (`palette.css`, `shadcn.css`).
  */
 :root {
-  /* Primary - Rose */
-  --primary-50: oklch(97.0% 0.015 350);
-  --primary-100: oklch(94.0% 0.032 350);
-  --primary-200: oklch(89.0% 0.060 350);
-  --primary-300: oklch(81.5% 0.108 351);
-  --primary-400: oklch(71.5% 0.180 353);
-  --primary-500: oklch(58.0% 0.225 357);
-  --primary-600: oklch(52.5% 0.213 358);
-  --primary-700: oklch(45.5% 0.185 359);
-  --primary-800: oklch(38.5% 0.155 0);
-  --primary-900: oklch(32.0% 0.120 2);
-  --primary-950: oklch(22.0% 0.080 4);
+  /* Primary - Grape */
+  --primary-50: oklch(97.2% 0.014 320);
+  --primary-100: oklch(94.0% 0.034 320);
+  --primary-200: oklch(89.0% 0.064 320);
+  --primary-300: oklch(82.0% 0.108 320);
+  --primary-400: oklch(73.5% 0.155 320);
+  --primary-500: oklch(48.0% 0.200 320);
+  --primary-600: oklch(43.0% 0.185 320);
+  --primary-700: oklch(38.0% 0.165 320);
+  --primary-800: oklch(33.0% 0.138 320);
+  --primary-900: oklch(28.5% 0.110 320);
+  --primary-950: oklch(22.0% 0.072 320);
 }

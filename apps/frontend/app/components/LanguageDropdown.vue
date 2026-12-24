@@ -8,20 +8,20 @@ const locales = getLocales()
   <DropdownMenu :modal="true">
     <DropdownMenuTrigger as-child>
       <Button
-        class="font-medium px-2 py-1 h-fit w-11.5 uppercase text-xl!"
-        variant="ghost"
+        class="uppercase"
+        variant="ghost" size="icon"
         :aria-label="$ts('language')"
       >
         {{ locale?.substring(0, 2) }}
       </Button>
     </DropdownMenuTrigger>
-    <DropdownMenuContent>
+    <DropdownMenuContent align="end">
       <DropdownMenuItem
         v-for="l of locales" :key="l.code"
-        class="font-medium uppercase"
         @click="switchLocale(l.code)"
       >
-        {{ l.code }} ({{ l.displayName }})
+        {{ l.displayName }}
+        <DropdownMenuShortcut>{{ l.code }}</DropdownMenuShortcut>
       </DropdownMenuItem>
     </DropdownMenuContent>
   </DropdownMenu>

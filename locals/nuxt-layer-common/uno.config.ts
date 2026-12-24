@@ -58,42 +58,15 @@ const nthChildMatcher = /^nth-\[(.+?)\]:/
 export default defineConfig({
   outputToCssLayers: true,
   theme: {
-    // text: {
-    //   h1: {
-    //     fontSize: '40px',
-    //     lineHeight: '48px',
-    //   },
-    //   h2: {
-    //     fontSize: '32px',
-    //     lineHeight: '40px',
-    //   },
-    //   h3: {
-    //     fontSize: '24px',
-    //     lineHeight: '32px',
-    //   },
-    //   h4: {
-    //     fontSize: '20px',
-    //     lineHeight: '28px',
-    //   },
-    //   body1: {
-    //     fontSize: '18px',
-    //     lineHeight: '26px',
-    //   },
-    //   body2: {
-    //     fontSize: '16px',
-    //     lineHeight: '24px',
-    //   },
-    //   body3: {
-    //     fontSize: '14px',
-    //     lineHeight: '20px',
-    //   },
-    //   body4: {
-    //     fontSize: '12px',
-    //     lineHeight: '16px',
-    //   },
-    // },
     ringWidth: {
       DEFAULT: '3px',
+    },
+    // Small parts are a little rounded, large plates a lot.
+    radius: {
+      sm: '7px',
+      md: '10px',
+      lg: '14px',
+      xl: '20px',
     },
     colors: {
       ...colorsPaletteMap,
@@ -104,6 +77,8 @@ export default defineConfig({
       'border': 'var(--border)',
       'input': 'var(--input)',
       'ring': 'var(--ring)',
+      'success': 'var(--success)',
+      'warning': 'var(--warning)',
       ...colorPalettePresets.reduce((acc, cur) => {
         Object.assign(acc, commonColorVarsGen(cur))
         return acc
@@ -140,9 +115,20 @@ export default defineConfig({
   ],
   shortcuts: [
     ['bg-mainGradient', 'bg-gradient-to-b from-primary via-primary to-secondary'],
+    // The one focus outline of the kit. Don't add `outline-none` next to it: that would win.
+    ['kit-focus', 'focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2'],
+    ['kit-plate', 'border bg-card text-card-foreground rounded-xl elevate-plate'],
+    ['kit-output', 'p-3.5 rounded-md bg-surface-900 text-surface-100 text-xs leading-relaxed overflow-x-auto dark:bg-surface-950'],
+    ['kit-title', 'font-display font-medium tracking-tight text-balance'],
     ['text-mainGradient', 'bg-mainGradient bg-clip-text text-transparent transition-color duration-200'],
   ],
   rules: [
+    // Edges that make parts look moulded, values in `shadcn.css`:
+    // `part` for what can be pressed, `plate` for panels, `float` for what lies above the page.
+    [
+      /^elevate-(part|pressed|plate|float)$/,
+      ([, v]) => ({ 'box-shadow': `var(--elevate-${v})` }),
+    ],
     // Declaring css variable with theme color support: $mainColor=primary-500
     // Tip: you can use [--someVariable:var(--primary)] as native supported syntax for other variables
     [
@@ -198,14 +184,18 @@ export default defineConfig({
     presetTypography(),
     presetWebFonts({
       fonts: {
+        // All three cover every language of `@local/locales` except Chinese, which uses the system's font.
         sans: {
-          name: 'Chivo',
+          name: 'Onest',
           weights: ['100..900'],
-          italic: true,
+        },
+        display: {
+          name: 'Unbounded',
+          weights: ['200..900'],
         },
         mono: {
-          name: 'Chivo Mono',
-          weights: ['100..900'],
+          name: 'JetBrains Mono',
+          weights: ['100..800'],
           italic: true,
         },
       },

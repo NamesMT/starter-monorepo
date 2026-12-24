@@ -31,7 +31,7 @@ const props = withDefaults(defineProps<FlickeringGridProps>(), {
   squareSize: 4,
   gridGap: 6,
   flickerChance: 0.3,
-  color: 'rgb(0, 0, 0)',
+  color: 'currentColor',
   maxOpacity: 0.3,
 });
 
@@ -47,11 +47,11 @@ const canvasSize = ref({ width: 0, height: 0 });
 const computedColor = computed(() => {
   if (!context.value) return 'rgba(255, 0, 0,';
 
-  const hex = color.value.replace(/^#/, '');
-  const bigint = Number.parseInt(hex, 16);
-  const r = (bigint >> 16) & 255;
-  const g = (bigint >> 8) & 255;
-  const b = bigint & 255;
+  // Painted once and read back, so any CSS color works, `currentColor` included.
+  const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+  probe.fillStyle = color.value === 'currentColor' ? getComputedStyle(containerRef.value!).color : color.value;
+  probe.fillRect(0, 0, 1, 1);
+  const [r, g, b] = probe.getImageData(0, 0, 1, 1).data;
   return `rgba(${r}, ${g}, ${b},`;
 });
 

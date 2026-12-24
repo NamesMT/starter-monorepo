@@ -16,10 +16,10 @@ const open = ref(false)
 <template>
   <details
     v-if="embed"
-    class="text-sm my-2 border rounded-md overflow-hidden"
+    class="text-sm text-card-foreground my-2 border rounded-md bg-card overflow-hidden"
     @toggle="open = ($event.target as HTMLDetailsElement).open"
   >
-    <summary class="px-2 py-1 bg-surface-200/40 flex gap-2 cursor-pointer items-center">
+    <summary class="px-3 py-2 rounded-md flex gap-2 cursor-pointer transition-colors items-center hover:text-accent-foreground hover:bg-accent">
       <div class="i-hugeicons:browser shrink-0 h-4 w-4" />
       <span class="shrink-0">{{ $t('chat.message.embed') }}</span>
       <!-- Never truncated: the end of the host is what tells whose page it is. -->

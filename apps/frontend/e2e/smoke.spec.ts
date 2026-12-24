@@ -14,7 +14,7 @@ test.describe('home page', () => {
     await expect(page).toHaveTitle(/starter-monorepo/)
     // The shell paints first and hydrates a few seconds later in dev, so wait for a string
     // that only exists after the i18n bundles load rather than asserting on the initial HTML.
-    await expect(page.getByText('Shared `@common/vue` sample')).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 30_000 })
   })
 
   test('reaches the backend through the same-origin /api proxy', async ({ page }) => {

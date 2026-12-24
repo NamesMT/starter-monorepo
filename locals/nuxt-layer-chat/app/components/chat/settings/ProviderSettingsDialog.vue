@@ -143,7 +143,7 @@ function renameModel(oldModel: string, event: Event) {
         <div class="gap-3 grid">
           <div class="gap-1 grid">
             <Label>{{ $t('chat.settings.providerDialog.form.models') }}</Label>
-            <p class="text-xs opacity-70">
+            <p class="text-xs text-muted-foreground">
               {{ $t('chat.settings.providerDialog.models.hint') }}
             </p>
           </div>
@@ -177,10 +177,10 @@ function renameModel(oldModel: string, event: Event) {
                 <button
                   v-for="preset of ATTACHMENT_PRESETS" :key="preset.accept"
                   type="button"
-                  class="text-xs px-2 py-0.5 border rounded-full transition-colors"
+                  class="text-xs px-2 py-0.5 kit-focus border rounded-full transition-colors"
                   :class="hasAccept(modelSettings, preset.accept)
-                    ? 'bg-mainGradient text-white border-transparent'
-                    : 'border-secondary-300 dark:border-secondary-700 opacity-70 hover:opacity-100'"
+                    ? 'bg-primary text-primary-foreground border-transparent'
+                    : 'border-input text-muted-foreground hover:(bg-accent text-accent-foreground)'"
                   @click="toggleAccept(modelSettings, preset.accept)"
                 >
                   {{ $t(`chat.settings.providerDialog.capability.${preset.key}`) }}
@@ -201,10 +201,10 @@ function renameModel(oldModel: string, event: Event) {
 
               <button
                 type="button"
-                class="text-xs px-2 py-0.5 border rounded-full w-fit transition-colors"
+                class="text-xs px-2 py-0.5 kit-focus border rounded-full w-fit transition-colors"
                 :class="modelSettings.tools
-                  ? 'bg-mainGradient text-white border-transparent'
-                  : 'border-secondary-300 dark:border-secondary-700 opacity-70 hover:opacity-100'"
+                  ? 'bg-primary text-primary-foreground border-transparent'
+                  : 'border-input text-muted-foreground hover:(bg-accent text-accent-foreground)'"
                 @click="toggleTools(modelSettings)"
               >
                 {{ $t('chat.settings.providerDialog.capability.tools') }}
@@ -215,7 +215,7 @@ function renameModel(oldModel: string, event: Event) {
               <Label class="text-xs">{{ $t('chat.settings.providerDialog.model.generation') }}</Label>
               <div class="gap-2 grid grid-cols-3">
                 <div class="gap-1 grid">
-                  <Label class="text-xs opacity-70" :for="`temperature-${model}`">
+                  <Label class="text-xs text-muted-foreground" :for="`temperature-${model}`">
                     {{ $t('chat.settings.providerDialog.model.temperature') }}
                   </Label>
                   <Input
@@ -226,7 +226,7 @@ function renameModel(oldModel: string, event: Event) {
                 </div>
 
                 <div class="gap-1 grid">
-                  <Label class="text-xs opacity-70" :for="`topP-${model}`">
+                  <Label class="text-xs text-muted-foreground" :for="`topP-${model}`">
                     {{ $t('chat.settings.providerDialog.model.topP') }}
                   </Label>
                   <Input
@@ -237,7 +237,7 @@ function renameModel(oldModel: string, event: Event) {
                 </div>
 
                 <div class="gap-1 grid">
-                  <Label class="text-xs opacity-70" :for="`maxOutputTokens-${model}`">
+                  <Label class="text-xs text-muted-foreground" :for="`maxOutputTokens-${model}`">
                     {{ $t('chat.settings.providerDialog.model.maxOutputTokens') }}
                   </Label>
                   <Input

@@ -15,7 +15,7 @@ const canEdit = computed(() => message.role === 'user' && !message.isStreaming)
   <Tooltip v-if="canEdit">
     <TooltipTrigger as-child>
       <Button
-        variant="ghost" size="icon" class="p-1 rounded-full size-7"
+        variant="ghost" size="icon" class="size-7"
         :aria-label="$t('chat.message.edit')"
         @click="emit('edit')"
       >

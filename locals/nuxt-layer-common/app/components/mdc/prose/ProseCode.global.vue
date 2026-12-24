@@ -7,13 +7,12 @@
 <style scoped>
 .prose-inline-code {
   font-size: 0.875em;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--mdc-inline-code);
-  border: 1px solid var(--mdc-border);
   position: relative;
-  border-radius: 4px;
+  border-radius: 6px;
   background-color: var(--mdc-muted);
-  padding: 3px 5px;
+  padding: 2px 6px;
   font-family: var(--mdc-code-family);
 }
 

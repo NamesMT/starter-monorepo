@@ -1,85 +1,91 @@
+/* What each color is used for, and the shape of the parts. Raw colors live in `palette.css`. */
 @layer base {
   :root {
-    --background: var(--surface-0);
+    --background: var(--surface-100);
     --foreground: var(--surface-900);
-
-    --muted: var(--surface-200);
-    --muted-foreground: var(--surface-600);
-
-    --popover: var(--surface-0);
-    --popover-foreground: var(--surface-900);
 
     --card: var(--surface-0);
     --card-foreground: var(--surface-900);
 
+    --popover: var(--surface-0);
+    --popover-foreground: var(--surface-900);
+
+    --muted: var(--surface-200);
+    --muted-foreground: var(--surface-600);
+
     --border: var(--surface-200);
-    --input: var(--surface-200);
+    --input: var(--surface-300);
+    --ring: var(--primary);
 
     --primary: var(--primary-500);
     --primary-foreground: var(--surface-0);
 
-    --secondary: var(--secondary-500);
-    --secondary-foreground: var(--surface-900);
+    --secondary: var(--secondary-300);
+    --secondary-foreground: var(--secondary-950);
 
-    --accent: var(--secondary-100);
-    --accent-foreground: var(--secondary-900);
+    --accent: var(--primary-100);
+    --accent-foreground: var(--primary-800);
 
-    --destructive: oklch(61.3% 0.222 22.5);
-    --destructive-foreground: oklch(98.2% 0.004 244.7);
+    --destructive: oklch(54.5% 0.2 25);
+    --destructive-foreground: var(--surface-0);
+    --success: oklch(50% 0.12 150);
+    --warning: oklch(55% 0.12 70);
 
-    --ring: var(--primary);
+    --radius: 12px;
 
-    --radius: 10px;
+    /* Edges of the parts: `elevate-*` in `uno.config.ts` */
+    --elevate-shade: var(--surface-950);
+    --elevate-part:
+      inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -2px 0 rgb(0 0 0 / 0.16),
+      0 1px 2px color-mix(in oklab, var(--elevate-shade) 22%, transparent);
+    --elevate-pressed: inset 0 2px 3px rgb(0 0 0 / 0.22);
+    --elevate-plate: 0 2px 0 var(--border);
+    --elevate-float:
+      0 2px 0 var(--border), 0 18px 40px -14px color-mix(in oklab, var(--elevate-shade) 38%, transparent);
 
-    --sidebar: oklch(98.2% 0 0);
+    --sidebar: var(--surface-0);
     --sidebar-background: var(--sidebar);
-    --sidebar-foreground: oklch(26.1% 0.012 262.4);
-    --sidebar-primary: oklch(10.0% 0.013 262.9);
-    --sidebar-primary-foreground: oklch(98.2% 0 0);
-    --sidebar-accent: oklch(95.9% 0.011 261.8);
-    --sidebar-accent-foreground: oklch(10.0% 0.013 262.9);
-    --sidebar-border: oklch(91.0% 0.025 251.0);
-    --sidebar-ring: oklch(59.8% 0.182 247.2);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: var(--accent);
+    --sidebar-accent-foreground: var(--accent-foreground);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--ring);
   }
+
   .dark {
-    --background: var(--surface-900);
-    --foreground: var(--surface-0);
+    --background: var(--surface-950);
+    --foreground: var(--surface-100);
+
+    --card: var(--surface-900);
+    --card-foreground: var(--surface-100);
+
+    --popover: var(--surface-800);
+    --popover-foreground: var(--surface-100);
 
     --muted: var(--surface-800);
     --muted-foreground: var(--surface-400);
 
-    --popover: var(--surface-900);
-    --popover-foreground: var(--surface-0);
-
-    --card: var(--surface-900);
-    --card-foreground: var(--surface-0);
-
-    --border: var(--surface-700);
+    --border: var(--surface-800);
     --input: var(--surface-700);
 
     --primary: var(--primary-400);
-    --primary-foreground: var(--surface-900);
+    --primary-foreground: var(--primary-950);
 
-    --secondary: var(--secondary-400);
-    --secondary-foreground: var(--surface-900);
+    --accent: var(--primary-700);
+    --accent-foreground: var(--primary-100);
 
-    --accent: var(--secondary-800);
-    --accent-foreground: var(--secondary-100);
+    --destructive: oklch(72% 0.16 25);
+    --destructive-foreground: var(--surface-950);
+    --success: oklch(80% 0.15 150);
+    --warning: oklch(83% 0.15 80);
 
-    --destructive: oklch(38.7% 0.167 22.5);
-    --destructive-foreground: oklch(98.2% 0.004 244.7);
+    --elevate-shade: black;
+    --elevate-plate: 0 2px 0 rgb(0 0 0 / 0.28);
+    --elevate-float: 0 0 0 1px var(--surface-700), 0 18px 40px -14px rgb(0 0 0 / 0.7);
 
-    --ring: var(--primary);
-
-    --sidebar: oklch(10.0% 0.013 262.9);
-    --sidebar-background: var(--sidebar);
-    --sidebar-foreground: oklch(95.9% 0.011 261.8);
-    --sidebar-primary: oklch(48.0% 0.152 253.7);
-    --sidebar-primary-foreground: oklch(100% 0 0);
-    --sidebar-accent: oklch(15.9% 0.008 259.7);
-    --sidebar-accent-foreground: oklch(95.9% 0.011 261.8);
-    --sidebar-border: oklch(15.9% 0.008 259.7);
-    --sidebar-ring: oklch(59.8% 0.182 247.2);
+    --sidebar: var(--surface-900);
   }
 }
 

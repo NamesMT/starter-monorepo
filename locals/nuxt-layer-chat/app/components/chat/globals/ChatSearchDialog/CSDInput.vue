@@ -48,8 +48,8 @@ function _newChat() {
     />
     <div class="right-3 absolute -bottom-6">
       <div v-show="filterState.search" class="text-xs text-muted-foreground flex gap-1 items-center">
-        <kbd v-if="filterState.filtered.count" class="text-muted font-sans px-2 rounded bg-muted-foreground">Ctrl</kbd>
-        <kbd class="text-muted font-sans px-2 rounded bg-muted-foreground">↵</kbd>
+        <kbd v-if="filterState.filtered.count" class="text-xs font-sans px-1.5 border rounded-sm bg-card">Ctrl</kbd>
+        <kbd class="text-xs font-sans px-1.5 border rounded-sm bg-card">↵</kbd>
         <div>{{ $t('chat.components.chatSearchDialog.enterToSend.p2') }}</div>
       </div>
     </div>

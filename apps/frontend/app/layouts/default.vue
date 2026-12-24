@@ -17,27 +17,18 @@ watch(() => route.name, () => { windowsScroll.measure() })
 </script>
 
 <template>
-  <div>
-    <div class="flex flex-col w-full min-h-dvh">
-      <!-- Header -->
-      <div
-        v-motion-slide-visible-once-left
-        class="pr-[--scrollbar-width] w-full transition-top fixed"
-        :class="windowsScroll.arrivedState.top ? 'top-0' : '-top-20'"
-      >
-        <DefaultHeader class="px-5 2xl:px-20 lg:px-10 xl:px-15" />
-      </div>
-
-      <!-- NuxtPage -->
-      <div id="app-body" class="px-5 py-15 pt-20 flex grow 2xl:px-20 lg:px-10 xl:px-15">
-        <slot />
-      </div>
-
-      <!-- Footer -->
-      <DefaultFooter
-        class="w-full transition-bottom fixed"
-        :class="windowsScroll.arrivedState.bottom ? 'bottom-0' : '-bottom-20'"
-      />
+  <div class="px-5 flex flex-col w-full min-h-dvh lg:px-10">
+    <div
+      class="pl-5 pr-[calc(1.25rem+var(--scrollbar-width,0px))] bg-background transition-top inset-x-0 fixed z-20 lg:pl-10 lg:pr-[calc(2.5rem+var(--scrollbar-width,0px))]"
+      :class="windowsScroll.arrivedState.top ? 'top-0' : '-top-20'"
+    >
+      <DefaultHeader class="mx-auto max-w-6xl" />
     </div>
+
+    <main id="app-body" class="mx-auto pt-24 flex grow max-w-6xl w-full">
+      <slot />
+    </main>
+
+    <DefaultFooter class="mx-auto max-w-6xl w-full" />
   </div>
 </template>

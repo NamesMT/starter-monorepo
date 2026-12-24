@@ -15,7 +15,7 @@ const canRegenerate = computed(() => message.role === 'assistant' && !message.is
   <Tooltip v-if="canRegenerate">
     <TooltipTrigger as-child>
       <Button
-        variant="ghost" size="icon" class="p-1 rounded-full size-7"
+        variant="ghost" size="icon" class="size-7"
         :aria-label="$t('chat.message.regenerate')"
         @click="emit('regenerate')"
       >

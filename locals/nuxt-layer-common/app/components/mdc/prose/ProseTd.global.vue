@@ -6,7 +6,6 @@
 
 <style scoped>
 .prose-td {
-  border: 1px solid var(--mdc-border);
   text-align: left;
   padding: 0.5rem 1rem;
 }

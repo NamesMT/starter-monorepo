@@ -27,7 +27,7 @@ onAppOutdated((manifest) => {
   <!-- Register global Shadcn components -->
   <div>
     <ClientOnly>
-      <Sonner rich-colors />
+      <Sonner />
     </ClientOnly>
   </div>
 

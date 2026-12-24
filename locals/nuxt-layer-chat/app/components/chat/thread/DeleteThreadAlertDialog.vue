@@ -69,7 +69,7 @@ async function _deleteThread() {
       </AlertDialogHeader>
       <AlertDialogFooter>
         <AlertDialogCancel>{{ $t('cancel') }}</AlertDialogCancel>
-        <AlertDialogAction @click="_deleteThread()">
+        <AlertDialogAction class="text-destructive-foreground bg-destructive" @click="_deleteThread()">
           {{ $t('confirm') }}
         </AlertDialogAction>
       </AlertDialogFooter>

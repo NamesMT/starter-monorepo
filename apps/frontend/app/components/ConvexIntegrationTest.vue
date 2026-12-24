@@ -31,45 +31,39 @@ async function testConvexViaBackendTasksCTA() {
 </script>
 
 <template>
-  <div class="text-xl mb-4 w-full">
-    <div>
-      {{ $t('components.convexIntegrationTest.configuredUrl') }}: <code
-        class="text-base px-1 py-0.5 rounded bg-gray-100 dark:bg-gray-800"
-      >{{ convexClient.client.url }}</code>
-    </div>
-    <div>
-      {{ $t('components.convexIntegrationTest.authenticated') }}: <code
-        class="text-base px-1 py-0.5 rounded bg-gray-100 dark:bg-gray-800"
-      >{{ Boolean(authInfo) }}</code>
-    </div>
-  </div>
-  <div class="flex flex-col gap-5 max-w-md w-full">
-    <VanishingInput
-      v-model="taskInputRef"
-      :placeholders="getThoughtPlaceholders()"
-      @submit="addTask()"
-    />
-  </div>
+  <div class="flex flex-col gap-6">
+    <dl class="text-sm flex flex-col gap-3 [&_dt]:text-muted-foreground [&_dd]:(font-mono break-all)">
+      <div>
+        <dt>{{ $t('components.convexIntegrationTest.configuredUrl') }}</dt>
+        <dd>{{ convexClient.client.url }}</dd>
+      </div>
+      <div>
+        <dt>{{ $t('components.convexIntegrationTest.authenticated') }}</dt>
+        <dd>{{ Boolean(authInfo) }}</dd>
+      </div>
+    </dl>
 
-  <div class="max-w-md w-full">
-    <h3 class="text-lg font-semibold mb-2">
-      {{ $t('components.convexIntegrationTest.tasksList.title') }}
-    </h3>
-    <ul
-      v-if="tasks && tasks.length > 0"
-      class="p-3 pl-5 text-left list-disc rounded-md bg-gray-50 space-y-1 dark:bg-gray-800"
-    >
-      <li v-for="task in tasks" :key="task._id" class="text-sm">
-        {{ task.text }}
-      </li>
-    </ul>
-    <p v-else class="text-sm text-gray-500 dark:text-gray-400">
-      {{ $t('components.convexIntegrationTest.tasksList.empty') }}
-    </p>
-  </div>
+    <div>
+      <h3 class="text-sm font-semibold mb-3">
+        {{ $t('components.convexIntegrationTest.tasksList.title') }}
+      </h3>
+      <VanishingInput
+        v-model="taskInputRef"
+        class="mb-3 max-w-none!"
+        :placeholders="getThoughtPlaceholders()"
+        @submit="addTask()"
+      />
+      <ul v-if="tasks && tasks.length > 0" class="text-sm border rounded-md divide-border divide-y">
+        <li v-for="task in tasks" :key="task._id" class="px-4 py-2.5 break-words">
+          {{ task.text }}
+        </li>
+      </ul>
+      <p v-else class="text-sm text-muted-foreground">
+        {{ $t('components.convexIntegrationTest.tasksList.empty') }}
+      </p>
+    </div>
 
-  <div class="my-8 flex flex-col gap-4">
-    <Button :loading="isFetchingTasks" @click="testConvexViaBackendTasksCTA()">
+    <Button class="text-left h-auto min-h-10 whitespace-normal self-start" variant="secondary" :loading="isFetchingTasks" @click="testConvexViaBackendTasksCTA()">
       {{ $t('components.convexIntegrationTest.testBackendButton.fetchTasks') }}
     </Button>
   </div>

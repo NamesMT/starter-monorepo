@@ -6,10 +6,17 @@
 
 <style scoped>
 .prose-blockquote {
-  border-left: 0.25em solid var(--mdc-border);
-  font-style: italic;
+  border-left: 4px solid var(--secondary);
   padding-left: 1em;
   margin: 1em 0;
   overflow-x: auto;
+}
+
+.prose-blockquote > :deep(:first-child) {
+  margin-top: 0;
+}
+
+.prose-blockquote > :deep(:last-child) {
+  margin-bottom: 0;
 }
 </style>

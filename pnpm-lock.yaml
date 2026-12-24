@@ -643,10 +643,6 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.9.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.104.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.0))
 
   apps/frontend:
-    dependencies:
-      '@unocss/reset':
-        specifier: 'catalog:'
-        version: 66.14.0
     devDependencies:
       '@dotenvx/dotenvx':
         specifier: 'catalog:'
