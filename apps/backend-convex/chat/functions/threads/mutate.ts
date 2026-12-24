@@ -20,16 +20,13 @@ export const create = mutation({
   args: {
     title: v.string(),
     sessionId: v.string(),
-    lockerKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const userId = (await ctx.auth.getUserIdentity())?.subject
 
-    // A guest's key is generated here, not accepted from the caller: it is this thread's only
-    // credential, so its strength must not depend on the client. A signed-in thread needs none
-    // until it is shared.
+    // A guest's key is this thread's only credential. A signed-in thread needs none until it is shared.
     const lockerKey = userId
-      ? args.lockerKey
+      ? undefined
       : generateLockerKey()
 
     const threadId = await ctx.db.insert('threads', {
@@ -104,8 +101,9 @@ export const branchThreadFromMessage = mutation({
       .withIndex('by_thread_and_timestamp', q => q.eq('threadId', thread._id).lte('timestamp', message.timestamp))
       .collect()).filter(m => !m.awaitingOutput?.edit)
 
-    const lockerKey = userIdentity?.subject
-      ? args.lockerKey
+    // Never the source's key: sharing the branch would then share the source too.
+    const lockerKey = userIdentity
+      ? undefined
       : generateLockerKey()
 
     const newThreadId = await ctx.db.insert('threads', {
@@ -202,8 +200,6 @@ export const migrateToUser = mutation({
 export const setLockerKey = mutation({
   args: {
     threadId: v.id('threads'),
-    /** Omit to have the server mint one; a caller-supplied key is accepted for compatibility. */
-    newLockerKey: v.optional(v.string()),
     /**
      * The thread's current key, when the caller is not signed in.
      *
@@ -230,7 +226,7 @@ export const setLockerKey = mutation({
       throw new ConvexError('You are not authorized to change this thread\'s share key')
     }
 
-    const lockerKey = args.newLockerKey ?? generateLockerKey()
+    const lockerKey = generateLockerKey()
 
     await ctx.db.patch(args.threadId, { lockerKey })
 
