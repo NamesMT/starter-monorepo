@@ -83,6 +83,8 @@ export const dummyDynamoRoute = appFactory.createApp()
         },
         ScanIndexForward: false,
         Limit: PAGE_SIZE,
+        // Otherwise the list could miss the last change.
+        ConsistentRead: true,
       })
       return c.json({
         notes: Items.map(toNote),
