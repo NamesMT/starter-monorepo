@@ -162,6 +162,7 @@ checksums:
     chat.toast.shareLinkReplaced: 97e7faa0e95227543bc562e407ba5d72
     chat.toast.threadBranched: edc2466649225081b38d4c6fe1dd27cf
     chat.toast.busyStreaming: 46ec31b9de9fecccf85d6d037063823f
+    chat.toast.rateLimited: 2462003c9671bfba4eadd2ae4f5d8962
     chat.toast.missingApiKey: 9c9d47e2065a7495279f90c067aa2f47
     chat.toast.missingCustomProvider: 9aba12fc87947da5e322516134ad4698
     chat.toast.notThreadOwner: 65f45a42b336c4c6bf7d54305255a667

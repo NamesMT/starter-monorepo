@@ -7,6 +7,7 @@ import { appendTextPart, getMessageText } from '@local/common/src/chat'
 import { applyStreamChunk, readStreamMetadata, readStreamVerdict } from '@local/common/src/chatStream'
 import { randomStr } from '@namesmt/utils'
 import { useConvexClient } from 'convex-vue'
+import { ConvexError } from 'convex/values'
 import { VueLenis } from 'lenis/vue'
 import { toast } from 'vue-sonner'
 
@@ -84,6 +85,16 @@ function returnRefusedDrafts() {
 watch([threadIdRef, isSubmitting], returnRefusedDrafts)
 
 /** Whether a thread was created and opened. */
+/** Why no thread could be made. */
+function threadErrorText(error: unknown) {
+  if (error instanceof ConvexError && error.data?.kind === 'RateLimited') {
+    return ts('chat.toast.rateLimited', {
+      seconds: Math.ceil(error.data.retryAfter / 1000),
+    })
+  }
+  return getConvexErrorMessage(error as Error)
+}
+
 async function startThread(title: string) {
   try {
     const { threadId, lockerKey } = await createNewThread(convex, { title })
@@ -99,7 +110,7 @@ async function startThread(title: string) {
   }
   catch (error) {
     console.error('Failed to create a thread:', error)
-    toast.error(getConvexErrorMessage(error as Error))
+    toast.error(threadErrorText(error))
     return false
   }
 }
@@ -439,7 +450,7 @@ async function _branchThreadFromMessage(message: CustomMessage) {
   }
   catch (error) {
     console.error('Failed to branch the thread:', error)
-    toast.error(getConvexErrorMessage(error as Error))
+    toast.error(threadErrorText(error))
     return false
   }
 }
