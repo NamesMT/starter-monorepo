@@ -44,7 +44,7 @@ What runs where:
 - **Prerendering:** every page is written to `.output/public` in the default language, with a Markdown copy. A visitor's own language is applied in the browser, so search engines only see the default one.
   - What differs between the build and the browser (dates, sign-in, saved settings) goes in `<ClientOnly>`. Await `$authReady` before anything that depends on being signed in.
   - Unknown addresses get `404.html` with status 404. A route that exists only in the browser needs `ssr: false` in `routeRules`, and a rule on the host that answers it with `200.html`.
-- **Server rendering:** `nuxt build` works in place of `nuxt generate`, but the session belongs to the API, and Nuxt's server doesn't know it. Sign-in then needs another solution. `NUXT_APP_SECRET`, which the build log mentions, only matters for social images made by a server.
+- **Server rendering:** `nuxt build` works in place of `nuxt generate`, but the session belongs to the API, and Nuxt's server doesn't know it. Sign-in then needs another solution. `NUXT_APP_SECRET`, which the logs mention, only matters for social images made by a server.
 - **Header links** are `navLinks` in the app config. A layer can add its own, as chat does.
 
 ## Translations
