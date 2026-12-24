@@ -8,13 +8,12 @@ name: Release
 #     package that is not `"private"` — publishes it to npm
 #
 # This is deliberately a base pipeline: one package per run, no workspace build. A package that
-# needs a build declares its own `prepack` hook (npm publish runs it). Anything more elaborate —
+# needs a build declares its own `prepack` hook (packing runs it). Anything more elaborate —
 # coordinated multi-package releases, extra artifacts — belongs in its own workflow.
 #
-# Publishing uses npm trusted publishing (OIDC, no token): configure it once per published package
-# on npmjs.com → the package → Settings → Trusted Publisher, naming this repository and the
-# `release.yml` workflow. Until that is set up the publish step fails — uncheck `publish` to ship
-# the changelog, tag and GitHub release on their own.
+# Publishing uses npm trusted publishing (OIDC, no token), set up once per package: see
+# packages/README.md. Until then the publish step fails — uncheck `publish` to ship the changelog,
+# tag and GitHub release on their own.
 
 on:
   workflow_dispatch:
@@ -58,8 +57,6 @@ jobs:
     env:
       PACKAGE: ${{ inputs.package }}
       VERSION: ${{ inputs.version }}
-      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
-      TURBO_TEAM: ${{ vars.TURBO_TEAM }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -79,7 +76,7 @@ jobs:
           package-manager-cache: false
 
       - name: Use a recent npm (trusted publishing needs >= 11.5.1)
-        run: npm install -g npm@latest
+        run: npm install -g npm@12
 
       - name: Install
         run: pnpm install --frozen-lockfile
@@ -114,7 +111,7 @@ jobs:
         working-directory: ${{ steps.target.outputs.path }}
         run: |
           out=$(mktemp -d)
-          npm pack --pack-destination "$out"
+          pnpm pack --pack-destination "$out"
           pnpm exec publint --strict "$out"/*.tgz
           tar -xOzf "$out"/*.tgz package/package.json |
             jq -e --arg url "git+https://github.com/$GITHUB_REPOSITORY.git" --arg name "$PACKAGE" '.repository.url == $url and .name == $name'
@@ -148,7 +145,7 @@ jobs:
               ARGS+=(--publish)
             fi
           fi
-          npx -y repo-release@latest "${ARGS[@]}"
+          pnpm dlx repo-release@^0.8.0 "${ARGS[@]}"
 
       - name: Retry only the npm upload
         if: ${{ inputs.publish-only && inputs.publish && !inputs.dry-run && steps.target.outputs.publish == 'true' }}
@@ -156,7 +153,10 @@ jobs:
         run: |
           tag=latest
           if [[ "$VERSION" == *-* ]]; then tag=next; fi
-          npm publish --access public --provenance --tag "$tag"
+          # pnpm resolves `workspace:` and `catalog:` versions, npm does the trusted upload
+          out=$(mktemp -d)
+          pnpm pack --pack-destination "$out"
+          npm publish "$out"/*.tgz --access public --provenance --tag "$tag"
 
       - name: Check npm visibility
         if: ${{ inputs.publish && !inputs.dry-run && steps.target.outputs.publish == 'true' }}

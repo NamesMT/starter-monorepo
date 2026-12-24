@@ -8,8 +8,6 @@
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
     "test:types": "tsc",
-    "quickcheck": "pnpm run lint && pnpm run test:types",
-    "check": "pnpm lint && pnpm test:types && vitest run --passWithNoTests",
     "dev": "convex dev",
     "dev:prepare": "convex dev --once",
     "_deploy": "convex deploy -y"

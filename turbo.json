@@ -21,16 +21,25 @@
         "dist/**"
       ]
     },
+    // Re-runs a task when a dependency's source changes, without running anything there first.
+    "transit": {
+      "dependsOn": ["^transit"]
+    },
     "lint": {},
-    "test": {},
-    "test:types": {},
-    "quickcheck": {},
-    "check": {},
+    // The files outside the workspace packages
+    "//#lint:root": {},
+    "test": {
+      "dependsOn": ["transit"]
+    },
+    // A dependency's `tsc` emits the declarations that the frontends' types come from.
+    "test:types": {
+      "dependsOn": ["^test:types"]
+    },
     // `NODE_TLS_REJECT_UNAUTHORIZED` is for the local HTTPS servers (`locals/common/dev/tls.env`).
     // Passed to dev tasks only, so `build` and `deploy` verify TLS even if the shell sets it.
     "dev": {
       "cache": false,
-      "passThroughEnv": ["NODE_TLS_REJECT_UNAUTHORIZED"],
+      "passThroughEnv": ["NODE_TLS_REJECT_UNAUTHORIZED", "SKIP_CONVEX"],
       "persistent": true
     },
     "dev:prepare": {
@@ -39,7 +48,7 @@
     },
     "deploy": {
       "cache": false,
-      "dependsOn": ["build", "check"]
+      "dependsOn": ["build", "lint", "test:types", "test"]
     }
   }
 }

@@ -1,22 +1,9 @@
-/* eslint-disable jsonc/comma-dangle */
-// For format details, see https://aka.ms/devcontainer.json.
+// Reference: https://containers.dev/implementors/json_reference/
 {
-  "name": "Arch-NamesMT",
-  "image": "namesmt/linux-stuff:arch-node-dev",
-  // "build": {
-  //   "dockerfile": "Dockerfile"
-  // },
-  // Features to add to the dev container. More info: https://containers.dev/features.
-  "features": {
-    "ghcr.io/stuartleeks/dev-container-features/shell-history:0": {
-      "version": "latest"
-    }
-  },
-  // Use 'forwardPorts' to make a list of ports inside the container available locally.
-  // "forwardPorts": [],
-  // Use 'postCreateCommand' to run commands after the container is created.
-  "postCreateCommand": "sh .devcontainer/postCreate.sh",
-  // Configure tool-specific properties.
+  "name": "starter-monorepo",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:24-bookworm",
+  "postCreateCommand": "pnpm install",
+  "forwardPorts": [3300, 3301, 3400, 3450],
   "customizations": {
     "vscode": {
       "extensions": [
@@ -25,29 +12,10 @@
         "arktypeio.arkdark",
         "csstools.postcss",
         "dbaeumer.vscode-eslint",
-        // "george-alisson.html-preview-vscode",
-        // "Gruntfuggly.todo-tree",
-        // "jock.svg",
         "lokalise.i18n-ally",
-        // "naumovs.color-highlight",
-        // "oderwat.indent-rainbow",
-        // "streetsidesoftware.code-spell-checker",
         "usernamehw.errorlens",
-        "Vue.volar",
-        // "yoavbls.pretty-ts-errors",
+        "vue.volar"
       ]
     }
-  },
-  // Uncomment to connect as root instead. More info: https://aka.ms/dev-containers-non-root.
-  // "remoteUser": "root",
-  "runArgs": [
-    // mount host pnpm store (XDG data dir) for shared caching/linking
-    // "--volume=${localEnv:HOME}/.local/share/pnpm/store:/root/.local/share/pnpm/store",
-    // // Enable both in this block if you want to mount home dir
-    // mount user home directory for things like git, ssh, and other configs
-    // "--volume=${env:HOME}:${env:HOME}",
-    // isolate the .vscode-server folder so you don't overwrite settings from remote ssh vscode
-    // "--volume=${localWorkspaceFolder}/.cache/vscode-server:${env:HOME}/.vscode-server",
-    // //
-  ],
+  }
 }

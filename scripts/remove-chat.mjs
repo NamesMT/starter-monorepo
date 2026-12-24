@@ -3,12 +3,13 @@
  * Removes AI chat from the project and keeps Convex, with its task list demo.
  *
  * Works at any time, but expects the files as the template ships them: an edit whose text is gone is
- * reported to do by hand, and everything else is still applied.
+ * reported to do by hand, and everything else is still applied. The root README.md is yours: it is left alone.
  */
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
+import { filterSections, readDependencies } from './workspace-yaml.mjs'
 
 const root = path.resolve(import.meta.dirname, '..')
 
@@ -35,6 +36,7 @@ const paths = [
   'locals/locales/src/sheets/chat',
   'locals/nuxt-layer-chat',
   'scripts/remove-chat.mjs',
+  'scripts/workspace-yaml.mjs',
 ]
 
 const chatDependencies = [
@@ -161,27 +163,6 @@ const edits = [
   ],
 
   [
-    'README.md',
-    ...dropMentions('(#highlight-features--components)', '(#ai--llm-chat)', '+ [`@local/nuxt-layer-chat`]'),
-    [
-    // Only up to the end of chat's own block, and never past another heading.
-      /^### Highlight Features \/ Components\n\n#### AI \/ LLM Chat\n(?:(?!#)[^\n]*\n)*?<\/details>\n\n/m,
-      '',
-    ],
-    [
-      ', utilized to power components like `AI Chat`',
-      '',
-    ],
-    [
-      ' (AI Chat)',
-      '',
-    ],
-    [
-      'Its crons wipe **all** threads and messages daily at 00:00 UTC for demo cost control — remove them before real use.',
-      'Its cron clears the demo\'s task list every hour — remove it before real use.',
-    ],
-  ],
-  [
     'apps/frontend/README.md',
     [/^It also extends \[`@local\/nuxt-layer-chat`\].*\n\n/m, ''],
   ],
@@ -207,6 +188,7 @@ const edits = [
     'docs/WORKFLOWS.md',
     ['`@local/nuxt-layer-chat`, ', ''],
     [/; `@local\/nuxt-layer-chat` therefore keeps .*(?=\.\n)/, ''],
+    ...dropMentions('- **AI chat**'),
   ],
   [
     'apps/backend-convex/README.md',
@@ -255,6 +237,22 @@ edit('apps/backend-convex/package.json', (text) => {
   }
   return `${JSON.stringify(manifest, null, 2)}\n`
 })
+
+const dependencies = readDependencies(root)
+filterSections(root, {
+  catalog: name => dependencies.has(name),
+  overrides: name => !name.startsWith('@ai-sdk/') || dependencies.has(name),
+})
+
+if (fs.existsSync(path.join(root, 'renovate.json'))) {
+  edit('renovate.json', (text) => {
+    const config = JSON.parse(text)
+    config.packageRules = config.packageRules?.filter(rule => rule.groupName !== 'AI SDK')
+    if (!config.packageRules?.length)
+      delete config.packageRules
+    return `${JSON.stringify(config, null, 2)}\n`
+  })
+}
 
 if (missed.length) {
   console.error(`[remove-chat] chat is removed, except for these, which look different here. Remove them by hand:\n${missed.map(entry => `  - ${entry}`).join('\n')}`)

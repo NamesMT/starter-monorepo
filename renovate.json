@@ -8,6 +8,11 @@
       "description": "@ark/aot accepts only the arktype of its own version",
       "groupName": "arktype",
       "matchPackageNames": ["arktype", "@ark/aot"]
+    },
+    {
+      "description": "Released together, and `trustPolicy` can reject them: keep them from holding up the other updates",
+      "groupName": "AI SDK",
+      "matchPackageNames": ["ai", "ai-fallback", "@ai-sdk/**", "@openrouter/ai-sdk-provider"]
     }
   ]
 }

@@ -1,0 +1,11 @@
+node_modules
+.pnpm-store
+dist
+coverage/
+.turbo/
+*.log
+*.tgz
+.DS_Store
+.idea/
+.env
+.env.*

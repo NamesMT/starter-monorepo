@@ -1,0 +1,4 @@
+{
+  "extends": "@local/tsconfig/base.tsconfig.json",
+  "include": ["src", "tsdown.config.ts"]
+}
