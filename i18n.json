@@ -15,6 +15,7 @@
       "include": [
         "locals/locales/src/sheets/i18n.csv",
         "locals/locales/src/sheets/frontend/i18n.csv",
+        "locals/locales/src/sheets/chat/i18n.csv",
         "locals/locales/src/sheets/backend/i18n.csv"
       ]
     }

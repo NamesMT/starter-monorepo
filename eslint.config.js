@@ -22,8 +22,8 @@ export default frontendNuxtConfig(await antfu(
     },
   },
   {
-    // Convex reads env with `process.env`, and `utils/**` runs in the same runtime as `convex/**`.
-    files: ['apps/backend-convex/convex/**', 'apps/backend-convex/utils/**'],
+    // Convex reads env with `process.env`, and `chat/**` and `utils/**` run in the same runtime as `convex/**`.
+    files: ['apps/backend-convex/{convex,chat,utils}/**'],
     rules: {
       'node/prefer-global/process': 'off',
     },
