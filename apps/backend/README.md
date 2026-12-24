@@ -6,20 +6,19 @@
 
 Set `COOKIE_STATE_SECRET` for general sessions and `AUTH_COOKIE_SECRET` for authentication before deploying. Generate each separately with `openssl rand -hex 32`. The backend rejects missing, identical or short values (under 32 characters). Changing a key invalidates its existing cookies.
 
-The Node development server generates temporary keys at startup. To keep sessions across restarts, put both keys in the ignored `apps/backend/.env.dev.local`. SST reads `apps/backend/.env.prod.local` or deployment environment variables. For Workers, use Wrangler secrets and supply local bindings in an ignored `.dev.vars` file. Keep secrets out of source control and frontend configuration.
+The Node development server generates temporary keys at startup. To keep sessions across restarts, put both keys in the ignored `apps/backend/.env.dev.local`. SST reads `apps/backend/.env.prod.local` or deployment environment variables. For Workers, use Wrangler secrets, and copy `.dev.vars.example` to the ignored `.dev.vars` for local ones. Keep secrets out of source control and frontend configuration.
 
 ## Features
-- Easy cross-function calls / Lambda triggers support with [hono-adapter-aws-lambda](https://github.com/NamesMT/hono-adapter-aws-lambda).
+- Easy cross-function calls / Lambda triggers support with [hono-adapter-aws-lambda](https://github.com/NamesMT/hono-adapter-aws-lambda), in [`aws.ts`](./src/aws.ts).
 - [RPC](https://hono.dev/docs/guides/rpc) & [OpenAPI](https://github.com/rhinobase/hono-openapi): You can access the OpenAPI spec and Scalar UI under the public prefix, at: https://127.0.0.1:3400/api/openapi/ui.
 - Shared i18n with monorepo via [`@local/locales`](../../locals/locales/README.md) (using [@i18n-micro/core](./src/helpers/i18n.ts)).
-- [Arktype](https://arktype.io/) validation setup.
+- [Arktype](https://arktype.io/) validation setup, precompiled by the build with [`@ark/aot`](https://arktype.io/docs/precompile).
 - Cookie session management with [hono-cookie-state](https://github.com/NamesMT/hono-cookie-state), set up in [`app.ts`](./src/app.ts).
 - Multi-platform support, one codebase that works for Node, Cloudflare Workers, AWS Lambda, and more.
-- Efficient providers management pattern, auto-optimize depends on platforms, with on-demand initialization support, sample providers include:
+- Providers are created when a route first needs them, sample providers include:
   - WorkOS AuthKit
   - Convex
   - grammY telegram bot. Its sample routes refuse every request until `GRAMMY_MAIN_TOKEN`, `GRAMMY_MAIN_WEBHOOK_SECRET_TOKEN` and `DUMMY_GRAMMY_API_KEY` are set.
-  - DynamoDB and Cloudflare R2
 - And more minor goodies!
 
 *You can view the OpenAPI UI live demo [HERE](https://starter-monorepo.isthe.top/api/openapi/ui).*
@@ -53,6 +52,6 @@ Again, the recommended structure is to mirror the api url path, but, if for some
 
 ## Notes & Guides
 
-### Deploying to AWS Lambda for medium / big functions
+### Running on Node
 
-When deploying to AWS Lambda, the best practice is that you'll use something like `https://github.com/0x80/isolate-package` to isolate and create a zip file for all prod dependencies packages, zip it, and deploy it as a "layer" for the Lambda function.
+`pnpm -F=backend build`, then `pnpm -F=backend start`. It serves the API only, over HTTP on `PORT` (3000 by default), and reads its settings from the environment, not from `.env` files. `dist/server` needs no `node_modules`.

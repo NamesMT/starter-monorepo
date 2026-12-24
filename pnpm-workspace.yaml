@@ -46,6 +46,7 @@ allowBuilds:
   simple-git-hooks: true
   unrs-resolver: true
   vue-demi: true
+  workerd: true
 
 catalog:
   # The `@ai-sdk/*` versions here and `ai` below were released together: update them together.
@@ -56,9 +57,8 @@ catalog:
   '@ai-sdk/openai-compatible': 3.0.107
   '@ai-sdk/provider': 4.0.43
   '@antfu/eslint-config': ^10.0.0
-  '@aws-sdk/client-dynamodb': ^3.1196.0
-  '@aws-sdk/client-s3': ^3.1196.0
-  '@aws-sdk/lib-dynamodb': ^3.1196.0
+  # Accepts only the `arktype` of its own version: update them together.
+  '@ark/aot': ^3.0.11
   '@convex-dev/rate-limiter': ^0.5.0
   '@convex-dev/sharded-counter': ^0.2.4
   '@dotenvx/dotenvx': ^2.38.2
@@ -153,6 +153,5 @@ catalog:
   vue-router: ^5.7.6
   vue-sonner: ^2.1.0
   vue-tsc: ^3.4.4
+  wrangler: ^4.177.0
   zod: ^4.6.7
-  # Optional peer of `hono-openapi`'s converter, which the Worker bundler must still resolve.
-  zod-to-json-schema: ^3.25.2

@@ -49,7 +49,8 @@ Welcome! Use this template to configure your new project based on the `starter-m
    4. **SST removal (optional):** If `REMOVE_SST` is true, SST files, scripts, dependencies, and references will be removed.
      <!-- + Context for Agent: SST removal guide:
      * Remove `sst.config.ts`, `.env.sst`
-     * Remove `sst`, `pathe` and `@types/aws-lambda` from `package.json`
+     * Remove `sst` and `@types/aws-lambda` from `package.json`
+     * Remove `apps/backend/src/aws.ts` and its entry in `apps/backend/tsdown.config.ts`
      * Remove related mentions from documents like `README.md`. -->
    5. **Project context update:** The agent will update all related documents like `README.md` and Memory Bank with your (revised) goals and descriptions.
    6. **Initialize local secret env files:** Scan the project for `.env.dev` files and copy each to `.env.dev.local` only if the destination is missing. Never overwrite local secrets. If keeping `backend`, document that deployments need distinct `COOKIE_STATE_SECRET` and `AUTH_COOKIE_SECRET` values of at least 32 characters each. Keep secret values out of chat and version control.
@@ -95,7 +96,7 @@ MONOREPO_ROOT_NAME="<your-project-name-here>"
       * Remove the Convex ESLint override and update dev:noConvex. Check surviving Nuxt configs, .env variants and turbo.json for Convex settings.
       * In locals/nuxt-layer-common check app/plugins/initConvex.ts, auth.ts and app/utils/convex.ts. Preserve independent auth flows.
       * In apps/frontend remove ConvexIntegrationTest.vue and its usage in pages/test.vue. Run `node scripts/remove-chat.mjs` first if chat is still there.
-      * In apps/backend remove src/providers/baas/convex-main.ts and src/api/dummy/convexTasks.ts. Update provider registration, src/dev.ts, dummy/hello.ts, src/api/$.ts and test/api.test.ts.
+      * In apps/backend remove src/providers/baas/convex-main.ts and src/api/dummy/convexTasks.ts. Update src/dev.ts, dummy/hello.ts, src/api/$.ts and test/api.test.ts.
     * For each removed app
       * Check package.json dependencies and tsconfig.json references in all remaining apps and locals. Check locals/locales/entry.ts and i18n.json before deleting an unused sheet under locals/locales/src/sheets.
       * Search tracked files for the removed package name and path. Update README.md and Memory Bank if present. Regenerate generated files through their owning tools.

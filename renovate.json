@@ -2,5 +2,12 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "github>unjs/renovate-config"
+  ],
+  "packageRules": [
+    {
+      "description": "@ark/aot accepts only the arktype of its own version",
+      "groupName": "arktype",
+      "matchPackageNames": ["arktype", "@ark/aot"]
+    }
   ]
 }

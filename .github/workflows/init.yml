@@ -56,6 +56,9 @@ jobs:
         if: runner.os == 'Linux'
         env:
           NUXT_PUBLIC_CONVEX_URL: https://example-animal-123.convex.cloud
+      - name: Bundle the Worker
+        run: pnpm run deploy:worker --dry-run
+        if: runner.os == 'Linux'
       - name: Look for the template in the built site
         if: runner.os == 'Linux'
         run: |

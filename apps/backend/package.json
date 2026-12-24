@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "private": true,
   "imports": {
-    "#src/*": "./src/*"
+    "#src/*.js": "./src/*.ts"
   },
   "scripts": {
     "lint": "eslint .",
@@ -13,18 +13,13 @@
     "test:types": "tsc",
     "quickcheck": "pnpm run lint && pnpm run test:types",
     "check": "pnpm lint && pnpm test:types && vitest run --coverage",
-    "openapi:assert": "dotenvx run -f .env.dev.local -f .env.dev -f .env -- tsx scripts/assert-openapi.ts",
     "dev": "dotenvx run -f .env.dev.local -f .env.dev -f .env -- tsx watch src/dev.ts",
     "build": "dotenvx run -f .env.prod.local -f .env.prod -f .env -- tsdown",
+    "start": "node dist/server/node.mjs",
     "deploy": "dotenvx run -f .env.prod.local -f .env.prod -f .env -- sh scripts/deploy.sh"
   },
-  "dependencies": {
-    "@aws-sdk/client-dynamodb": "catalog:",
-    "@aws-sdk/client-s3": "catalog:",
-    "@aws-sdk/lib-dynamodb": "catalog:",
-    "srvx": "catalog:"
-  },
   "devDependencies": {
+    "@ark/aot": "catalog:",
     "@i18n-micro/core": "catalog:",
     "@local/common": "workspace:*",
     "@local/locales": "workspace:*",
@@ -42,9 +37,9 @@
     "hono-adapter-aws-lambda": "catalog:",
     "hono-cookie-state": "catalog:",
     "hono-openapi": "catalog:",
+    "srvx": "catalog:",
     "std-env": "catalog:",
     "tsdown": "catalog:",
-    "vitest": "catalog:",
-    "zod-to-json-schema": "catalog:"
+    "vitest": "catalog:"
   }
 }

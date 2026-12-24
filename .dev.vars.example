@@ -1,0 +1,13 @@
+# Copy to `.dev.vars`, which `wrangler dev` reads over the `vars` of wrangler.jsonc.
+
+# Two different values, each from `openssl rand -hex 32`
+COOKIE_STATE_SECRET=
+AUTH_COOKIE_SECRET=
+
+# Where the frontend is opened: port 3450 when Wrangler serves it too, 3300 with `pnpm run dev`
+FRONTEND_URL=https://127.0.0.1:3450
+WORKOS_REDIRECT_URI=https://127.0.0.1:3450/api/auth/callback
+WORKOS_CLIENT_ID=
+WORKOS_API_KEY=
+
+CONVEX_URL=https://dazzling-panther-382.convex.cloud

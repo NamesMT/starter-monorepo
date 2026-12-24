@@ -1,4 +1,5 @@
 import antfu from '@antfu/eslint-config'
+import { configs as arktypeAot } from '@ark/aot/eslint'
 import frontendNuxtConfig from 'frontend/.nuxt/eslint.config.mjs'
 
 export default frontendNuxtConfig(await antfu(
@@ -20,6 +21,11 @@ export default frontendNuxtConfig(await antfu(
       // Disable automatically transform `type` to `interface`, because Hono require the Bindings to be type.
       'ts/consistent-type-definitions': 'off',
     },
+  },
+  {
+    // Reports a Type the backend's build cannot precompile.
+    ...arktypeAot.recommended,
+    files: ['apps/backend/src/**/*.ts'],
   },
   {
     // Convex reads env with `process.env`, and `chat/**` and `utils/**` run in the same runtime as `convex/**`.

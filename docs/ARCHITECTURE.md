@@ -17,29 +17,30 @@
 - `locals/nuxt-layer-common` — the Nuxt layer both frontends extend (modules, shadcn kit, plugins, proxy).
 - `locals/nuxt-layer-chat` — AI chat as a layer on top of it, extended by `apps/frontend`; see [`CHAT.md`](./CHAT.md).
 - `scripts/` — `release-target.mjs` resolves a release package and validates its requested version; `verify-release.mjs` tests it.
-- Deployment surfaces: `sst.config.ts` (backend Lambda), `wrangler.jsonc` (fullstack Workers), `.github/workflows/frontend-to-gh-pages.yml` (static frontend).
+- Deployment surfaces: `sst.config.ts` (backend Lambda), `wrangler.jsonc` (fullstack Workers; runs the backend's build first, then bundles `apps/backend/dist/worker`), `.github/workflows/frontend-to-gh-pages.yml` (static frontend).
 
 ## Layering rules
 
 - Code used by more than one app goes in `locals/*`, never duplicated inside an app.
 - `locals/*` is imported by source path (`@local/common/src/...`) because the packages declare no `exports`/`main`.
 - Apps must provide every dependency that `@local/common` sources import; it declares only `dayjs`/`pathe` itself, so consumers supply the rest.
-- Backend `#src/providers` = 3rd-party connectors grouped by purpose (`auth/`, `baas/`, `db/`, `storage/`, `telegram/`).
+- Backend `#src/providers` = 3rd-party connectors grouped by purpose (`auth/`, `baas/`, `telegram/`).
 - Backend `#src/services` = orchestration over providers — reserved by convention, `src/services/` does not exist yet.
-- Backend `#src/helpers` = globally reusable code (`arktype`, `error`, `factory`, `i18n`, `openapi`).
+- Backend `#src/helpers` = globally reusable code (`arktype`, `error`, `factory`, `i18n`, `lazy`, `openapi`).
 - Backend locally reusable code sits beside its consumer as `*.helper.ts`.
 - Frontend app-specific code stays in the app, shared setup in the layer; read the layer README before touching either.
 
 ## Backend composition
 
-- `src/app.ts` is the root app: `providersInit` → notFound → errorHandler → logger → trigger routes → CORS → cookie sessions → `.route('/api', apiApp)`. `checkAuth` refreshes a session's token when it is due, so routes without it never wait on WorkOS.
-- `src/dev.ts` serves the app on `srvx` with TLS from `@local/common/dev/cert`; `src/aws.ts` adapts it to Lambda, using `streamHandle` when `STREAMING_ENABLED` and not `SST_LIVE`.
+- `src/app.ts` is the root app: notFound → errorHandler → logger → CORS → security headers and cookie sessions (`/api/*` only) → `.route('/api', apiApp)`. `checkAuth` refreshes a session's token when it is due, so routes without it never wait on WorkOS.
+- `src/dev.ts` serves the app on `srvx` with TLS from `@local/common/dev/cert`; `src/node.ts` serves it on plain HTTP for production; `src/aws.ts` adapts it to Lambda and holds the routes for AWS triggers, using `streamHandle` when `STREAMING_ENABLED` and not `SST_LIVE`.
 - `api/` mirrors the URL path; app entries (`app.ts`, `$.ts`) only `.use` middlewares and `.route` routes.
 - `$$.ts` is the index route for its folder (`src/api/$$.ts`); `$.routes.ts` holds several routes in one file.
 - App entries are named `<Name>App`; route definitions are named `<Name>Route`.
-- Providers initialize once per process on sharing platforms and per request on `workerd` (`nonSharingPlatforms`); the Convex init is allowed to fail.
-- Validation uses `customArktypeValidator` + `describeRoute`; errors are normalized by `errorHandler` for `HTTPException` and `DetailedError`.
-- `setupOpenAPI` serves the spec and the Scalar UI under the public prefix: `/api/openapi/spec.json` and `/api/openapi/ui`. The auth middleware documents its own `security`/401, tags are assigned by path prefix, and the generated spec is cached until it rejects.
+- A provider is a function that creates its client when a route needs it. `lazy()` keeps clients that hold no request state (WorkOS); Convex and grammY get a new one per call, because requests must not share them.
+- `tsdown` precompiles ArkType Types with `@ark/aot` (as do the tests), so the parser does not ship; `pnpm run dev` and SST use them uncompiled. A Type built from runtime values fails the build unless marked `// @ark-runtime`.
+- Validation uses `customArktypeValidator` + `describeRoute`; errors are normalized by `errorHandler` for `HTTPException` and `DetailedError`; any other answers a generic `INTERNAL_ERROR` outside development.
+- `setupOpenAPI` serves the spec and the Scalar UI under the public prefix: `/api/openapi/spec.json` and `/api/openapi/ui`. The auth middleware documents its own `security`/401, tags come from `describeRoute({ tags })` on a prefix in `api/$.ts`, and hono-openapi caches the generated spec.
 
 ## Frontend composition
 

@@ -30,7 +30,7 @@
 ## CI pipelines (`.github/workflows/`)
 
 - `quickcheck.yml` (the file keeps its name, but runs `pnpm run check`) — every push and PR to `main`, by hand, and called by `frontend-to-gh-pages.yml`; `pnpm install --frozen-lockfile`, then `pnpm run check`.
-- `init.yml` — every push and PR to `main`; runs `pnpm run init` in each variant, then looks for leftovers, checks and builds the result.
+- `init.yml` — every push and PR to `main`; runs `pnpm run init` in each variant, then looks for leftovers, checks and builds the result, and bundles the Worker without deploying it.
 - `frontend-to-gh-pages.yml` — `workflow_dispatch` (the `push` block is commented out); calls `quickcheck.yml`, builds `--filter=frontend`, uploads `./apps/frontend/dist` as the Pages artifact, then deploys via `actions/deploy-pages`.
 - `release.yml` — `workflow_dispatch` with inputs `package` (required), `version`, `publish` (default true), `dry-run` and `publish-only` (both default false); it is the only release path.
 - Release steps: checkout with `fetch-depth: 0`, pnpm/Node 24, `npm install -g npm@latest`, `pnpm install --frozen-lockfile`, `release-target.mjs`, `pnpm run check`, then `npm pack` and `publint --strict` on the resulting tarball in the selected public package for publish or preview, followed by `npx -y repo-release@latest`.

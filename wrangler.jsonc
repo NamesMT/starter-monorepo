@@ -1,7 +1,19 @@
 {
   "name": "starter-monorepo",
-  "main": "./apps/backend/src/app.ts",
-  "compatibility_date": "2025-06-01",
+  // Wrangler takes no plugins, so the backend's own build precompiles its ArkType Types first. For a
+  // plain setup, delete `build` and point `main` at ./apps/backend/src/app.ts.
+  "main": "./apps/backend/dist/worker/worker.mjs",
+  "build": {
+    "command": "pnpm -F=backend run build",
+    "watch_dir": [
+      "./apps/backend/src",
+      "./apps/backend-convex/convex/_generated",
+      "./locals/common/src",
+      "./locals/locales/dist"
+    ]
+  },
+  "minify": true,
+  "compatibility_date": "2026-11-16",
   "compatibility_flags": [
     "nodejs_compat",
     "assets_navigation_has_no_effect"
@@ -33,11 +45,16 @@
    * Bindings allow your Worker to interact with resources on the Cloudflare Developer Platform, including
    * databases, object storage, AI inference, real-time communication and more.
    * https://developers.cloudflare.com/workers/runtime-apis/bindings/
+   *
+   * Handlers read them from `c.env`; add their types to `Bindings` in apps/backend/src/types.ts.
    */
+  // "r2_buckets": [{ "binding": "MY_BUCKET", "bucket_name": "my-bucket" }],
 
   /**
    * Environment Variables
    * https://developers.cloudflare.com/workers/wrangler/configuration/#environment-variables
+   *
+   * For `wrangler dev`, .dev.vars overrides these: copy it from .dev.vars.example.
    *
    * Note: Use secrets to store sensitive data.
    * https://developers.cloudflare.com/workers/configuration/secrets/
@@ -49,12 +66,6 @@
     "WORKOS_REDIRECT_URI": "https://starter-monorepo.isthe.top/api/auth/callback",
     "FRONTEND_URL": "https://starter-monorepo.isthe.top",
     "CONVEX_URL": "https://amiable-octopus-367.convex.cloud",
-
-    // The block below is intended for local development
-    // "WORKOS_REDIRECT_URI": "https://127.0.0.1:3450/api/auth/callback",
-    // "FRONTEND_URL": "https://127.0.0.1:3450",
-    // "CONVEX_URL": "https://dazzling-panther-382.convex.cloud",
-
     "NO_COLOR": "true"
   },
 
@@ -64,5 +75,5 @@
    */
   // "services": [{ "binding": "MY_SERVICE", "service": "my-service" }],
 
-  "$schema": "https://esm.sh/wrangler@4/config-schema.json"
+  "$schema": "./node_modules/wrangler/config-schema.json"
 }

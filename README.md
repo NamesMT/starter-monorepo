@@ -187,14 +187,15 @@ Before running Wrangler or deploying, [configure the two backend cookie secrets]
 
 #### Wrangler / Cloudflare Workers (Local dev via workerd)
 
-Both local setups need [two session secrets](./apps/backend/README.md#cookie-secrets). Generate two different values with `openssl rand -hex 32` and add them as `COOKIE_STATE_SECRET` and `AUTH_COOKIE_SECRET` to `.dev.vars` next to `wrangler.jsonc`. Wrangler reads local bindings separately from the Node dev server. Use different values for production.
+Both local setups need [two session secrets](./apps/backend/README.md#cookie-secrets). Copy `.dev.vars.example` to `.dev.vars`, generate two different values with `openssl rand -hex 32` and set them there. It also replaces the production addresses of `wrangler.jsonc` with local ones. Wrangler reads local bindings separately from the Node dev server, and builds the backend itself. Use different values for production.
 
 ##### API-only setup `workerd` for Workers bindings:
 
 * Initial one-time setup:
   * Configure `apps/frontend/.env.dev.local`: set `NUXT_PUBLIC_BACKEND_URL=https://127.0.0.1:3450`
+  * In `.dev.vars`, change port 3450 to 3300: the frontend is opened there
   * Run `mkdir -p apps/frontend/.output/public` so that wrangler does not error about assets folder not found
-* Run `pnpm dlx wrangler dev` in one terminal, and `pnpm run dev` in another terminal, you can develop with HMR just like normal! (`127.0.0.1:3300`).
+* Run `pnpm run dev:worker` in one terminal, and `pnpm run dev` in another terminal, you can develop with HMR just like normal! (`127.0.0.1:3300`).
 
 ##### **Full** setup (everything behaves like `workerd`) for 100% Cloudflare `workerd` runtime testing:
 * Initial one-time setup:
@@ -204,7 +205,7 @@ Both local setups need [two session secrets](./apps/backend/README.md#cookie-sec
   * Run `build:workerdLocal` script for `frontend` to generate SSG assets
   * Close the `backend` server
 * (Optional) Run the convex dev server if you use convex.
-* Run `pnpm dlx wrangler dev` to start wrangler dev server, and you can connect via `127.0.0.1:3450`.
+* Run `pnpm run dev:worker` to start wrangler dev server, and you can connect via `127.0.0.1:3450`.
   * The included Dev Container uses a glibc-based Arch Linux image (`namesmt/linux-stuff:arch-node-dev`), so `workerd` works out of the box. If you swap in another base image, note that `workerd` does not work with Alpine (musl).
 
 #### IMPORTANT:
@@ -217,21 +218,21 @@ For the best development experience, for VSCode and its forks, you should use th
 
 If Cloudflare builds the project, turn on **Settings → Build → Build cache** of the Worker. Each deploy then keeps the frontend files of earlier ones, so pages that are still open keep working until they are reloaded. Cloudflare drops the cache after 7 days without a build. If a build ever fails on these files, clear the cache there.
 
-Even public API routes use the session middleware. A 500 response with `Invalid session configuration` means a secret is missing, shorter than 32 characters, or identical to the other secret.
+Even public API routes use the session middleware; pages do not. A 500 response with `Invalid session configuration` means a secret is missing, shorter than 32 characters, or identical to the other secret.
 
 For an existing Worker, open **Workers & Pages → your Worker → Settings → Variables and Secrets**. Add both names as encrypted secrets and deploy. To use Wrangler instead, run the following from the repository root with the Worker name from [wrangler.jsonc](./wrangler.jsonc). Check the account and replace the example name if you renamed the Worker.
 
 ```sh
 worker=starter-monorepo
-wrangler whoami
-wrangler secret list --name "$worker"
+pnpm exec wrangler whoami
+pnpm exec wrangler secret list --name "$worker"
 ```
 
 Run only the lines for missing secrets. Each write updates the live Worker. Replacing a valid key invalidates sessions that depend on it.
 
 ```sh
-openssl rand -hex 32 | wrangler secret put COOKIE_STATE_SECRET --name "$worker"
-openssl rand -hex 32 | wrangler secret put AUTH_COOKIE_SECRET --name "$worker"
+openssl rand -hex 32 | pnpm exec wrangler secret put COOKIE_STATE_SECRET --name "$worker"
+openssl rand -hex 32 | pnpm exec wrangler secret put AUTH_COOKIE_SECRET --name "$worker"
 ```
 
 If you use a named Wrangler environment, add the same `--env` selection to the list and put commands as you use for deployment. Verify that `/api/dummy/hello` on your deployed domain returns HTTP 200 if you kept the demo route.
@@ -241,9 +242,10 @@ If you use a named Wrangler environment, add the same `--env` selection to the l
 * You can add your custom deploy instructions in `deploy` script and `scripts/deploy.sh` in each app, it could be a full script that deploys to a platform, or necessary actions before for some platform integration deploys it, `frontend` will only start [build and deploy after all backends are deployed](./apps/frontend/turbo.json), to have context for SSG.
 * The repo also contains some deployment presets samples:
   + [GitHub Action to deploy `frontend` to GitHub Pages](./.github/workflows/frontend-to-gh-pages.yml). Set `NUXT_PUBLIC_FRONTEND_URL` and `NUXT_PUBLIC_BACKEND_URL`, and `NUXT_PUBLIC_CONVEX_URL` if you use Convex, as variables of the repository.
-  + [Wrangler configured to deploy fullstack to Cloudflare](./wrangler.jsonc), just run `npx wrangler deploy` or connect and deploy it through the Cloudflare Dashboard.
+  + [Wrangler configured to deploy fullstack to Cloudflare](./wrangler.jsonc), just run `pnpm run deploy:worker` or connect and deploy it through the Cloudflare Dashboard.
     + Wrangler will deploy `backend` and `frontend` at the same time, which might cause `frontend` to have old context for SSG, you should trigger a redeploy in such case.
   + [Deploy backend to Lambda via SST](./sst.config.ts)
+  + Run the backend on any Node host: `pnpm -F=backend build`, then `pnpm -F=backend start`. See [its README](./apps/backend/README.md#running-on-node).
 + Some more deploying notes:
   + `backend-convex` is disabled by default, to enable:
     + rename `_deploy` script to `deploy` in `backend-convex/package.json`
