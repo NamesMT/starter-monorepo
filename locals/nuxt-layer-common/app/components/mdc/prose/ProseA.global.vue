@@ -2,23 +2,25 @@
 import { computed } from '#imports'
 
 const props = defineProps<{
-  href: string
+  /** Missing when the markdown has none or the sanitizer removed it. */
+  href?: string
   external?: boolean
 }>()
 
 const refinedTarget = computed(() => {
-  if (props.href.startsWith('/') && !props.href.startsWith('//'))
+  if (props.href?.startsWith('/') && !props.href.startsWith('//'))
     return '_self'
-  if (props.href.startsWith('#'))
+  if (props.href?.startsWith('#'))
     return '_self'
   return '_blank'
 })
 </script>
 
 <template>
-  <NuxtLink :href="props.href" :target="refinedTarget" :external="props.external" class="prose-a">
+  <NuxtLink v-if="props.href" :href="props.href" :target="refinedTarget" :external="props.external" class="prose-a">
     <slot />
   </NuxtLink>
+  <span v-else><slot /></span>
 </template>
 
 <style scoped>
