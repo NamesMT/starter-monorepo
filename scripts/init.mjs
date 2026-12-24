@@ -6,6 +6,8 @@
  *   pnpm run init --name my-app [--scope my-org] [--url https://my-app.com] [--no-chat]
  *   pnpm run init --preset packages --name my-libs [--scope my-org]
  *
+ * `node scripts/init.mjs` does the same without pnpm installing the template's dependencies first.
+ *
  * `scripts/init/<preset>/` holds the files that replace the template's own.
  */
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -14,6 +16,7 @@ import path from 'node:path'
 import process from 'node:process'
 import readline from 'node:readline/promises'
 import { parseArgs } from 'node:util'
+import { filterSections, readDependencies } from './workspace-yaml.mjs'
 
 const root = path.resolve(import.meta.dirname, '..')
 const TEMPLATE_REPO = 'https://github.com/NamesMT/starter-monorepo'
@@ -229,9 +232,12 @@ function resetSiteTexts() {
   replace('apps/frontend/app/components/layouts/default/DefaultFooter.vue', [/(?<=getFullYear\(\) \}\} )NamesMT/, name])
 }
 
-/** Keeps `packages/`, the release workflow and what checks them. */
+/**
+ * Keeps `packages/`, the release workflow and what checks them. The lockfile starts over: pnpm would
+ * keep optional peers that only the web app brought in, such as Sass for Vite.
+ */
 function keepOnlyPackages() {
-  keepOnly('.', '.devcontainer', '.github', '.gitignore', '.vscode', 'AGENTS.md', 'LICENSE', 'README.md', 'eslint.config.js', 'locals', 'package.json', 'packages', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'renovate.json', 'scripts', 'turbo.json')
+  keepOnly('.', '.devcontainer', '.github', '.gitignore', '.vscode', 'AGENTS.md', 'LICENSE', 'README.md', 'eslint.config.js', 'locals', 'package.json', 'packages', 'pnpm-workspace.yaml', 'renovate.json', 'scripts', 'turbo.json')
   keepOnly('.github', 'workflows')
   keepOnly('.github/workflows', 'quickcheck.yml', 'release.yml')
   keepOnly('.vscode', 'extensions.json', 'settings.json')
@@ -268,32 +274,24 @@ function keepOnlyPackages() {
     delete manifest.dependencies
     manifest.scripts = pickKeys(manifest.scripts, key => scripts.includes(key))
     // Quick to build here, and publint then checks every package.
-    manifest.scripts.check += ' build'
+    manifest.scripts.check = manifest.scripts.check.replace(' --continue', ' build --continue')
     manifest.scripts.build = 'turbo run build'
     manifest.scripts['lint:root'] = manifest.scripts['lint:root'].replace(' --ignore-pattern "apps/*/"', '')
     manifest.devDependencies = pickKeys(manifest.devDependencies, key => tools.includes(key))
   })
 
-  const used = new Set(run('git', 'ls-files', '-z', '--', 'package.json', '*/package.json').split('\0').filter(file => file && fs.existsSync(path.join(root, file))).flatMap((file) => {
-    const { dependencies, devDependencies } = JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'))
-    return Object.keys({
-      ...dependencies,
-      ...devDependencies,
-    })
-  }))
+  const dependencies = readDependencies(root)
   const builds = ['esbuild', 'simple-git-hooks', 'unrs-resolver']
-  edit('pnpm-workspace.yaml', text => text
-    .replace(/^ {2}- apps\/\*\n/m, '')
-    // Without it, a package that forgets to declare a dependency fails here and not at its users.
-    .replace(/^shamefullyHoist: .*\n/m, '')
-    .replace(/^(?:minimumReleaseAgeExclude|trustPolicyExclude|overrides):\n(?: .*\n)+\n?/gm, '')
-    .replace(/(?<=^(?:allowBuilds|catalog):\n)(?: .*\n)+/gm, entries => entries
-      .split(/(?<=\n)/)
-      .filter((line) => {
-        const [, entry] = line.match(/^ {2}'?([^'#:]+)'?:/) ?? []
-        return used.has(entry) || builds.includes(entry)
-      })
-      .join('')))
+  filterSections(root, {
+    allowBuilds: name => builds.includes(name),
+    catalog: name => dependencies.has(name),
+    minimumReleaseAgeExclude: () => false,
+    overrides: () => false,
+    packages: name => name !== 'apps/*',
+    trustPolicyExclude: () => false,
+  })
+  // Without it, a package that forgets to declare a dependency fails here and not at its users.
+  edit('pnpm-workspace.yaml', text => text.replace(/^shamefullyHoist: .*\n/m, ''))
 }
 
 // It lists what it could not remove; the rest of the setup is still worth doing.
@@ -351,7 +349,7 @@ try {
   if (preset === 'web')
     pnpm('--filter=@local/locales', 'run', 'postinstall')
   // The new scope can change the order that dependencies and imports are sorted in.
-  pnpm('exec', 'eslint', '--fix', 'packages')
+  pnpm('exec', 'eslint', '--fix', 'packages', 'pnpm-workspace.yaml')
 }
 catch {
   problems.push('installing dependencies failed: see above, then run `pnpm install --no-frozen-lockfile`')

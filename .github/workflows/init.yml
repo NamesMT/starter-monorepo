@@ -52,12 +52,12 @@ jobs:
         if: matrix.flags == '--no-chat'
         run: |
           ! git grep -nIiE 'nuxt-layer-chat|chat\.md|ai chat|/chat\b|chat/|remove-chat|shardedCounter|threads and messages|@ai-sdk|openrouter' \
-            -- ':!pnpm-workspace.yaml' ':!pnpm-lock.yaml'
+            -- ':!pnpm-lock.yaml'
       - name: Look for leftovers of the web app
         if: env.WEB == 'false'
         run: |
-          ! git grep -nIiE 'nuxt|vue|hono|convex|unocss|wrangler|\bsst\b|dotenvx|frontend|backend|i18n|\bapps/|docs/' -- ':!pnpm-lock.yaml'
-          ! grep -nE '^  .?(nuxt|vue|hono|convex|unocss|ai|sst)@' pnpm-lock.yaml
+          ! git grep -nIiE 'nuxt|vue|hono|convex|unocss|wrangler|\bsst\b|dotenvx|frontend|backend|i18n|\bapps/|docs/' -- ':!pnpm-lock.yaml' &&
+            ! grep -nE '^  .?(nuxt|vue|hono|convex|unocss|ai|sst)@' pnpm-lock.yaml
       - run: pnpm run check
         if: runner.os == 'Linux'
       - run: pnpm run build --filter=frontend --filter=backend

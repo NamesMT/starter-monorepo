@@ -9,6 +9,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
+import { filterSections, readDependencies } from './workspace-yaml.mjs'
 
 const root = path.resolve(import.meta.dirname, '..')
 
@@ -35,6 +36,7 @@ const paths = [
   'locals/locales/src/sheets/chat',
   'locals/nuxt-layer-chat',
   'scripts/remove-chat.mjs',
+  'scripts/workspace-yaml.mjs',
 ]
 
 const chatDependencies = [
@@ -225,6 +227,12 @@ edit('apps/backend-convex/package.json', (text) => {
     delete manifest.devDependencies?.[name]
   }
   return `${JSON.stringify(manifest, null, 2)}\n`
+})
+
+const dependencies = readDependencies(root)
+filterSections(root, {
+  catalog: name => dependencies.has(name),
+  overrides: name => !name.startsWith('@ai-sdk/') || dependencies.has(name),
 })
 
 if (fs.existsSync(path.join(root, 'renovate.json'))) {

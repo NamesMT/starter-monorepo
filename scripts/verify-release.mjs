@@ -11,9 +11,9 @@ try {
   const script = 'scripts/release-target.mjs'
   fs.copyFileSync(new URL('./release-target.mjs', import.meta.url), path.join(root, script))
   fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ name: 'fixture', version: '1.0.0-rc.2', private: true }))
-  fs.writeFileSync(path.join(root, 'pnpm-workspace.yaml'), 'packages: ["apps/*"]\n')
-  fs.mkdirSync(path.join(root, 'apps/example'), { recursive: true })
-  fs.writeFileSync(path.join(root, 'apps/example/package.json'), JSON.stringify({ name: '@fixture/example', version: '0.0.0' }))
+  fs.writeFileSync(path.join(root, 'pnpm-workspace.yaml'), 'packages: ["packages/*"]\n')
+  fs.mkdirSync(path.join(root, 'packages/example'), { recursive: true })
+  fs.writeFileSync(path.join(root, 'packages/example/package.json'), JSON.stringify({ name: '@fixture/example', version: '0.0.0' }))
 
   const env = { ...process.env }
   for (const name of [
@@ -58,7 +58,7 @@ try {
 
   const publishable = spawnSync(process.execPath, [script, '@fixture/example', '0.1.0'], { cwd: root, env, encoding: 'utf8' })
   assert.equal(publishable.status, 0, publishable.stderr)
-  assert.equal(publishable.stdout.trim(), 'path=apps/example\npublish=true')
+  assert.equal(publishable.stdout.trim(), 'path=packages/example\npublish=true')
 
   const retry = (name, version) => spawnSync(process.execPath, [
     script,
