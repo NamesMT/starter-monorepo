@@ -27,9 +27,9 @@ const generate = computed(
   text-wrap: balance;
   text-decoration: none;
 
-  font-size: 0.86em;
+  font-size: 0.92em;
   line-height: 1.25;
-  font-weight: 500;
+  font-weight: 800;
 }
 
 .prose-h6 > a {

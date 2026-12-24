@@ -11,7 +11,7 @@ const convexVueContext = inject<ConvexVueContext>('convex-vue')
 <template>
   <div class="pb-6 flex flex-col gap-8 max-w-2xl w-full">
     <div>
-      <h1 class="text-3xl kit-title font-semibold mb-3">
+      <h1 class="kit-title text-4xl mb-3">
         {{ $t('pages.test.title') }}
       </h1>
       <p class="text-lg text-muted-foreground">

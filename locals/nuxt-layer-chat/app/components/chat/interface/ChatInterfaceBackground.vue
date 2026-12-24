@@ -26,7 +26,7 @@ const colorMode = useColorMode()
       <IUIMaybeGlassCard
         v-if="!messages.length"
         :key="chatContext.interfaceSRK.value"
-        class="text-2xl kit-title mx-auto mb-30 px-8 py-6 text-center max-w-xl w-fit whitespace-pre-wrap relative z-2 sm:text-3xl"
+        class="kit-title text-3xl mx-auto mb-30 px-8 py-6 text-center max-w-xl w-fit whitespace-pre-wrap relative z-2 sm:text-4xl"
       >
         <p>
           {{ threadIdRef ? $t('chat.interface.sendToStart') : $t('chat.interface.selectOrStart') }}

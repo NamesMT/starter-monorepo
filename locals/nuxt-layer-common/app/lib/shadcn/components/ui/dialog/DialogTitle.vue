@@ -16,7 +16,7 @@ const forwardedProps = useForwardProps(delegatedProps)
     v-bind="forwardedProps"
     :class="
       cn(
-        'kit-title text-lg leading-snug',
+        'kit-title text-xl leading-tight',
         props.class,
       )
     "

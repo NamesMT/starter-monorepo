@@ -54,7 +54,7 @@ const { isPending, isError, data, error } = useQuery({
       </div>
 
       <div class="flex flex-col gap-6 items-start">
-        <h1 class="text-3xl leading-[1.15] kit-title font-semibold sm:text-4xl xl:text-5xl">
+        <h1 class="kit-title text-4xl leading-none sm:text-5xl xl:text-7xl">
           {{ $t('pages.home.hero.title') }}
         </h1>
         <p class="text-lg text-muted-foreground leading-relaxed max-w-xl text-pretty">
@@ -193,7 +193,7 @@ const { isPending, isError, data, error } = useQuery({
                 class="p-6 rounded-lg flex flex-col gap-3 h-full"
                 :class="index % 2 ? 'bg-accent text-accent-foreground' : 'bg-secondary text-secondary-foreground'"
               >
-                <h3 class="text-xl kit-title">
+                <h3 class="kit-title text-2xl">
                   {{ $t('pages.home.carousel.cardTitle', { index }) }}
                 </h3>
                 <p class="text-sm leading-relaxed line-clamp-5">

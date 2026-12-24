@@ -27,9 +27,9 @@ const generate = computed(
   text-wrap: balance;
   text-decoration: none;
 
-  font-size: 1.12em;
+  font-size: 1.3em;
   line-height: 1.25;
-  font-weight: 500;
+  font-weight: 800;
   margin: 1.5rem 0 0.5em;
 }
 

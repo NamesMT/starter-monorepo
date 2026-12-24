@@ -28,8 +28,8 @@ const generate = computed(
   text-decoration: none;
 
   line-height: 1.25;
-  font-weight: 500;
-  font-size: 1.6em;
+  font-weight: 800;
+  font-size: 1.9em;
   margin: 1rem 0;
 }
 

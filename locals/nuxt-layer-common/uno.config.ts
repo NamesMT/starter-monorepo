@@ -119,7 +119,7 @@ export default defineConfig({
     ['kit-focus', 'focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2'],
     ['kit-plate', 'border bg-card text-card-foreground rounded-xl elevate-plate'],
     ['kit-output', 'p-3.5 rounded-md bg-surface-900 text-surface-100 text-xs leading-relaxed overflow-x-auto dark:bg-surface-950'],
-    ['kit-title', 'font-display font-medium tracking-tight text-balance'],
+    ['kit-title', 'font-display font-black text-xl leading-tight tracking-tight text-balance'],
     ['text-mainGradient', 'bg-mainGradient bg-clip-text text-transparent transition-color duration-200'],
   ],
   rules: [
@@ -184,18 +184,19 @@ export default defineConfig({
     presetTypography(),
     presetWebFonts({
       fonts: {
-        // All three cover every language of `@local/locales` except Chinese, which uses the system's font.
+        // `sans` and `display` cover every language of `@local/locales` except Chinese, `mono` also lacks
+        // Cyrillic. Those fall back to the system's font.
         sans: {
-          name: 'Onest',
-          weights: ['100..900'],
+          name: 'Finlandica Text',
+          weights: ['400..700'],
         },
         display: {
-          name: 'Unbounded',
+          name: 'SN Pro',
           weights: ['200..900'],
         },
         mono: {
-          name: 'JetBrains Mono',
-          weights: ['100..800'],
+          name: 'Chivo Mono',
+          weights: ['100..900'],
           italic: true,
         },
       },
