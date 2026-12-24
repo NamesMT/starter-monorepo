@@ -34,7 +34,9 @@ export default defineNuxtConfig({
 
   // Without a Convex URL no page links to the chat, so the crawler would not find it.
   nitro: {
-    prerender: { routes: ['/chat'] },
+    prerender: {
+      routes: ['/chat'],
+    },
   },
 
   vite: {
