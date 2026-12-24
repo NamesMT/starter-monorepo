@@ -41,14 +41,18 @@ export default defineNuxtPlugin({
         auth.token = null
       }
 
-      if (import.meta.client) {
-        setTimeout(refreshAuth, authState
-          ? authRefreshDelay(auth.token)
-          : 60_000)
-      }
+      setTimeout(refreshAuth, authState
+        ? authRefreshDelay(auth.token)
+        : 60_000)
     }
 
-    await refreshAuth()
+    if (import.meta.client) {
+      // The app starts after this. A slow backend must not hold it up: `auth` then changes later.
+      await Promise.race([
+        refreshAuth(),
+        new Promise(resolve => setTimeout(resolve, 3000)),
+      ])
+    }
 
     return {
       provide: {

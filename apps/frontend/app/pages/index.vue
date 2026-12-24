@@ -73,7 +73,7 @@ const { isPending, isError, data, error } = useQuery({
             <template #fallback>
               <Button>...</Button>
             </template>
-            <Button @pointerdown="colorMode.preference = (colorMode.value !== 'dark') ? 'dark' : 'light'">
+            <Button @click="colorMode.preference = (colorMode.value !== 'dark') ? 'dark' : 'light'">
               {{ colorMode.preference }}
             </Button>
           </ClientOnly>
@@ -81,7 +81,7 @@ const { isPending, isError, data, error } = useQuery({
 
         <div class="flex gap-2 items-center">
           <p>{{ $t('language') }}:</p>
-          <Button @pointerdown="switchLocale(computedNextLocale)">
+          <Button @click="switchLocale(computedNextLocale)">
             {{ locale?.substring(0, 2) }}
           </Button>
         </div>
@@ -131,7 +131,7 @@ const { isPending, isError, data, error } = useQuery({
       <div class="flex flex-col gap-3 items-center">
         <pre class="text-xs text-white p-2 px-4 text-left rounded bg-black max-w-full w-full overflow-x-auto">{{ isPending
           ? $t('pages.home.tanstackQuery.loading') : isError ? error : data }}</pre>
-        <Button @pointerdown="queryClient.invalidateQueries({ queryKey: ['hello_test'] })">
+        <Button @click="queryClient.invalidateQueries({ queryKey: ['hello_test'] })">
           {{ $t('pages.home.tanstackQuery.staleButton') }}
         </Button>
       </div>

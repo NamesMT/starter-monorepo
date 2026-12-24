@@ -12,10 +12,10 @@ const { mutate: mutateAddTask } = useConvexMutation(api.tasks.add)
 const taskInputRef = ref('')
 async function addTask() {
   await mutateAddTask({ text: taskInputRef.value })
-    .catch((e) => { toast.error(getConvexErrorMessage(e)) })
     .then(() => {
       taskInputRef.value = ''
     })
+    .catch((e) => { toast.error(getConvexErrorMessage(e)) })
 }
 
 const isFetchingTasks = ref(false)
@@ -69,7 +69,7 @@ async function testConvexViaBackendTasksCTA() {
   </div>
 
   <div class="my-8 flex flex-col gap-4">
-    <Button :loading="isFetchingTasks" @pointerdown="testConvexViaBackendTasksCTA()">
+    <Button :loading="isFetchingTasks" @click="testConvexViaBackendTasksCTA()">
       {{ $t('components.convexIntegrationTest.testBackendButton.fetchTasks') }}
     </Button>
   </div>

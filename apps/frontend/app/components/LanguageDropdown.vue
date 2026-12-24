@@ -6,10 +6,11 @@ const locales = getLocales()
 
 <template>
   <DropdownMenu :modal="true">
-    <DropdownMenuTrigger>
+    <DropdownMenuTrigger as-child>
       <Button
         class="font-medium px-2 py-1 h-fit w-11.5 uppercase text-xl!"
         variant="ghost"
+        :aria-label="$ts('language')"
       >
         {{ locale?.substring(0, 2) }}
       </Button>

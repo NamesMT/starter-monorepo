@@ -65,7 +65,7 @@ const [DefineShortcutLi, ReuseShortcutLi] = createReusableTemplate<{ title: stri
         <div class="flex flex-col gap-3">
           <div class="flex items-center justify-between">
             <div class="flex gap-2 items-center">
-              <Button class="w-fit uppercase" variant="outline" @pointerdown="switchLocale(computedNextLocale)">
+              <Button class="w-fit uppercase" variant="outline" @click="switchLocale(computedNextLocale)">
                 <div class="text-mainGradient flex items-center">
                   <div class="i-hugeicons:translate bg-mainGradient" />: <p class="ml-1">
                     {{ locale?.substring(0, 2) }}

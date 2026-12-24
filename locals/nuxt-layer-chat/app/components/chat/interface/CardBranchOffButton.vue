@@ -15,7 +15,7 @@ const emit = defineEmits<{
 <template>
   <Tooltip>
     <TooltipTrigger as-child>
-      <Button v-show="message.isStreaming === false" variant="ghost" size="icon" class="size-7" @click="emit('click')">
+      <Button v-show="message.isStreaming === false" variant="ghost" size="icon" class="size-7" :aria-label="$ts('chat.message.branch')" @click="emit('click')">
         <Split />
       </Button>
     </TooltipTrigger>

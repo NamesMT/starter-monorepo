@@ -65,6 +65,7 @@ export default defineNuxtConfig({
     viewTransition: false,
     head: {
       link: [
+        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
         { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
         { rel: 'mask-icon', href: '/favicon.svg', color: '#333' },
       ],

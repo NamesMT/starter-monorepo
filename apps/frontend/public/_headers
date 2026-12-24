@@ -1,0 +1,9 @@
+# Cloudflare: https://developers.cloudflare.com/workers/static-assets/headers/
+# The names of these files change with their content.
+/_nuxt/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Except these, which tell open pages about new versions.
+/_nuxt/builds/*
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate

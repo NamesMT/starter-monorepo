@@ -117,3 +117,8 @@ pages.chat.aiLabel,,AI,IA,IA,ИИ,AI,AI
 pages.chat.loginPrompt,,Please login to try this feature,Por favor inicia sesión para probar esta función,Veuillez vous connecter pour essayer cette fonctionnalité,"Пожалуйста, войдите в систему, чтобы попробовать эту функцию",Vui lòng đăng nhập để thử tính năng này,请登录以尝试此功能
 pages.chat.title,,Chat,Chat,Chat,Trò chuyện,Trò chuyện,聊天
 pages.chat.userLabel,,You,Tú,Vous,Вы,Bạn,您
+chat.scrollToTop,,Scroll to top,Ir al principio,Aller en haut,Прокрутить вверх,Cuộn lên đầu,滚动到顶部
+chat.scrollToBottom,,Scroll to bottom,Ir al final,Aller en bas,Прокрутить вниз,Cuộn xuống cuối,滚动到底部
+chat.attachFiles,,Attach files,Adjuntar archivos,Joindre des fichiers,Прикрепить файлы,Đính kèm tệp,添加附件
+chat.send,,Send message,Enviar mensaje,Envoyer le message,Отправить сообщение,Gửi tin nhắn,发送消息
+chat.sidebar.search.clear,,Clear search,Borrar búsqueda,Effacer la recherche,Очистить поиск,Xóa tìm kiếm,清除搜索

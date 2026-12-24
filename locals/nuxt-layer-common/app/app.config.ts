@@ -2,9 +2,7 @@ export default defineAppConfig({
   /**
    * Enable `/api/*` proxy to the backendUrl.
    *
-   * Possible values: true | false | 'auto.
-   *
-   * See [README#apps-and-packages](../../../README.md)
+   * `'auto'`: when both have the same hostname. See `frontend` in the root README.
    */
   enableProxy: 'auto' as 'auto' | true | false,
 })

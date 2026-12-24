@@ -98,13 +98,13 @@ function handleSubmit({ confirmMultiStream = false } = {}) {
     <div class="mb-2 flex flex-col gap-2 bottom-100% right-6 absolute">
       <Button
         variant="outline" size="icon" class="p-1 rounded-xl opacity-100 transition-opacity duration-500"
-        :class="props.nearTopBottom[0] ? 'invisible opacity-0' : ''" @click="props.lenisRef!.lenis.scrollTo('top')"
+        :class="props.nearTopBottom[0] ? 'invisible opacity-0' : ''" :aria-label="$ts('chat.scrollToTop')" @click="props.lenisRef!.lenis.scrollTo('top')"
       >
         <div class="i-hugeicons:circle-arrow-up-03 h-full w-full" />
       </Button>
       <Button
         variant="outline" size="icon" class="p-1 rounded-xl opacity-100 transition-opacity duration-500"
-        :class="props.nearTopBottom[1] ? 'invisible opacity-0' : ''" @click="props.lenisRef!.lenis.scrollTo('bottom')"
+        :class="props.nearTopBottom[1] ? 'invisible opacity-0' : ''" :aria-label="$ts('chat.scrollToBottom')" @click="props.lenisRef!.lenis.scrollTo('bottom')"
       >
         <div class="i-hugeicons:circle-arrow-down-03 h-full w-full" />
       </Button>
@@ -148,6 +148,7 @@ function handleSubmit({ confirmMultiStream = false } = {}) {
               v-if="canAttach"
               variant="ghost" size="icon" class="p-1 rounded-full size-7"
               :disabled="!props.attachments.canAddMore.value"
+              :aria-label="$ts('chat.attachFiles')"
               @click="() => fileInput?.click()"
             >
               <div class="i-hugeicons:attachment-01 h-5 w-5" />
@@ -164,7 +165,7 @@ function handleSubmit({ confirmMultiStream = false } = {}) {
             size="icon"
             class="i-hugeicons:stop-circle"
             :title="$t('chat.stopGenerating')"
-            :aria-label="$t('chat.stopGenerating')"
+            :aria-label="$ts('chat.stopGenerating')"
             @click="emit('stop')"
           />
           <Button
@@ -174,6 +175,7 @@ function handleSubmit({ confirmMultiStream = false } = {}) {
             class="i-hugeicons:upload-square-01 disabled:bg-surface-500 enabled:bg-mainGradient"
             :class="chatContext.insaneUI.value ? 'enabled:animate-spin' : 'motion-safe:enabled:animate-bounce'"
             :disabled="(!chatInputTA && !hasAttachments) || isUploading || hasErrors"
+            :aria-label="$ts('chat.send')"
             @click="handleSubmit({})"
           />
         </div>

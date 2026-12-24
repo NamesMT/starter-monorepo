@@ -1,4 +1,5 @@
 KEY,Description,en,es,fr,ru,vi,zh-CN
+copy,Button that copies code or text,Copy,Copiar,Copier,Копировать,Sao chép,复制
 hello,,Hello,Hola,Bonjour,Привет,Xin chào,你好
 update.available,Shown when a newer version of the site was deployed,A new version is available,Hay una nueva versión disponible,Une nouvelle version est disponible,Доступна новая версия,Đã có phiên bản mới,有新版本可用
 update.reload,Button that reloads the page,Reload,Recargar,Recharger,Обновить,Tải lại,重新加载

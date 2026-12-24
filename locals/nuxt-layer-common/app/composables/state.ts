@@ -1,3 +1,6 @@
+/** Keys already being saved. */
+const savedKeys = new Set<string>()
+
 /**
  * @credit modified from pmucha/nuxt3-local-storage
  *
@@ -11,39 +14,25 @@
 export function useLocalState<T>(key: string, defaultValue?: () => T): Ref<T> {
   const state = useState<T>(key, defaultValue)
 
-  // Keep the keys so there are no duplicate watch-ers.
-  // The keys also should be only on the client side.
-  let keys = ref<string[]>([])
-  if (import.meta.client && localStorage) {
-    keys = useState<string[]>('useLocalState-watch-keys', () => [] as string[])
-    const storedState = localStorage.getItem(key)
-    if (storedState)
-      state.value = JSON.parse(storedState)
-  }
+  if (import.meta.server)
+    return state
 
-  // Watch only if there are no other watchers
-  if (!keys.value.includes(key)) {
-    watch(
-      () => state.value,
-      (newValue) => {
-        if (import.meta.client && localStorage) {
-          if (newValue === undefined) { // clear the state
-            keys.value = keys.value.filter(v => v !== key)
-            try {
-              localStorage.removeItem(key)
-            }
-            catch { }
-          }
-          else { // set state
-            keys.value.push(key)
-            try {
-              localStorage.setItem(key, JSON.stringify(state.value))
-            }
-            catch { }
-          }
-        }
-      },
-    )
+  const storedState = localStorage.getItem(key)
+  if (storedState)
+    state.value = JSON.parse(storedState)
+
+  if (!savedKeys.has(key)) {
+    savedKeys.add(key)
+    // Detached: one watcher serves every component using the key, so it must outlive the first.
+    effectScope(true).run(() => watch(state, (value) => {
+      try {
+        if (value === undefined)
+          localStorage.removeItem(key)
+        else
+          localStorage.setItem(key, JSON.stringify(value))
+      }
+      catch { }
+    }))
   }
 
   return state

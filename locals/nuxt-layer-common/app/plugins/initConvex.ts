@@ -2,7 +2,7 @@ import type { ConvexVueContext } from 'convex-vue'
 
 export default defineNuxtPlugin({
   enforce: 'post',
-  name: 'local-init',
+  name: 'local-initConvex',
   dependsOn: ['local-auth'],
   parallel: true,
   async setup() {
@@ -13,10 +13,10 @@ export default defineNuxtPlugin({
     // Don't init if on server, see https://github.com/chris-visser/convex-vue/issues/6
     if (import.meta.client && convexVueContext?.options?.url) {
       convexVueContext.initClient(convexVueContext.options)
-      // Also set auth hook for the client
-      convexVueContext.clientRef.value?.setAuth(async () => {
-        return $auth.token
-      })
+      // Again on every sign-in or out: without a token, Convex stops asking for one.
+      watch(() => $auth.loggedIn, () => {
+        convexVueContext.clientRef.value?.setAuth(async () => $auth.token)
+      }, { immediate: true })
     }
   },
 })

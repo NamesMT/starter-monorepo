@@ -73,7 +73,8 @@ provideChatContext({
   <SidebarProvider>
     <ChatGlobalsProvider>
       <ChatHotkeysHook />
-      <ChatSidebar class="z-5" />
+      <!-- Keyed: it asks for the threads once, as a user or as a guest. -->
+      <ChatSidebar :key="`${$auth.loggedIn}`" class="z-5" />
       <ChatInterface class="h-full w-full" />
       <ChatFloatingMenu class="left-2 top-2 absolute z-10" />
     </ChatGlobalsProvider>

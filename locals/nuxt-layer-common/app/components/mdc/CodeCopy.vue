@@ -38,6 +38,7 @@ onScopeDispose(() => {
     class="code-copy"
     role="button"
     tabindex="0"
+    :aria-label="$ts('copy')"
     :data-copied="copied"
     @click="handleCopy"
     @keydown.enter.prevent="handleCopy"

@@ -4,6 +4,7 @@ import { keyBy } from '@namesmt/utils'
 import { api } from 'backend-convex/convex/_generated/api'
 import { useConvexQuery } from 'convex-vue'
 import { computed, ref } from 'vue'
+import { toast } from 'vue-sonner'
 import { useChatGlobalsContext } from '#layers/nuxt-layer-chat/app/components/chat/ChatGlobalsProvider.vue'
 import { Button } from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/button'
 import {
@@ -121,7 +122,10 @@ async function _freezeThread(thread: Doc<'threads'>) {
     threadId: thread._id,
     lockerKey: getLockerKey(thread._id),
   })
-    .catch(() => { thread.frozen = prevVal })
+    .catch((e) => {
+      thread.frozen = prevVal
+      toast.error(getConvexErrorMessage(e))
+    })
 }
 
 async function _unfreezeThread(thread: Doc<'threads'>) {
@@ -132,7 +136,10 @@ async function _unfreezeThread(thread: Doc<'threads'>) {
     threadId: thread._id,
     lockerKey: getLockerKey(thread._id),
   })
-    .catch(() => { thread.frozen = prevVal })
+    .catch((e) => {
+      thread.frozen = prevVal
+      toast.error(getConvexErrorMessage(e))
+    })
 }
 
 const [DefineDeleteBtn, ReuseDeleteBtn] = createReusableTemplate<{ thread: Doc<'threads'> }>()
@@ -144,7 +151,7 @@ const [DefineThreadLiItem, ReuseThreadLiItem] = createReusableTemplate<{ thread:
     <SidebarHeader class="px-4 py-2">
       <div class="right-3 top-3 absolute">
         <Button
-          variant="ghost" size="icon" class="size-7"
+          variant="ghost" size="icon" class="size-7" :aria-label="$ts('pages.home.themeSwitcher.label')"
           @click="colorMode.preference = (colorMode.value === 'dark') ? 'light' : 'dark'"
         >
           <div>{{ colorMode.value === 'dark' ? '🌙' : '🌞' }}</div>
@@ -152,7 +159,7 @@ const [DefineThreadLiItem, ReuseThreadLiItem] = createReusableTemplate<{ thread:
       </div>
 
       <div class="flex justify-center">
-        <NuxtLink to="/">
+        <NuxtLink to="/" :aria-label="$ts('pages.home.title')">
           <Logo class="h-10" />
         </NuxtLink>
       </div>
