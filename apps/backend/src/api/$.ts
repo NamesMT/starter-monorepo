@@ -3,9 +3,12 @@ import { appFactory } from '#src/helpers/factory.js'
 import { apiRoute } from './$$'
 import { authApp } from './auth/$'
 import { dummyConvexTasksRoute } from './dummy/convexTasks'
+import { dummyDynamoRoute } from './dummy/dynamo'
 import { dummyGrammyRoute } from './dummy/grammy'
 import { dummyGreetRoute } from './dummy/greet'
 import { dummyHelloRoute } from './dummy/hello'
+import { dummyPostgresRoute } from './dummy/postgres'
+import { dummyStorageRoute } from './dummy/storage'
 
 export const apiApp = appFactory.createApp()
   // Simple health check route
@@ -25,3 +28,6 @@ export const apiApp = appFactory.createApp()
   .route('/dummy/hello', dummyHelloRoute)
   .route('/dummy/greet', dummyGreetRoute)
   .route('/dummy/grammy', dummyGrammyRoute)
+  .route('/dummy/dynamo', dummyDynamoRoute)
+  .route('/dummy/postgres', dummyPostgresRoute)
+  .route('/dummy/storage', dummyStorageRoute)

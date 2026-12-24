@@ -6,6 +6,14 @@ import type { HonoEnv } from '#src/types.js'
 import { HTTPException } from 'hono/http-exception'
 import { isDevelopment } from 'std-env'
 
+/** A failed query of Drizzle's: its message and its cause hold the values, such as a user's text. */
+function withoutValues(err: Error) {
+  if (!('query' in err && 'params' in err))
+    return err
+  const cause = err.cause as { code?: string, message?: string } | undefined
+  return `Failed query (${cause?.code ?? cause?.message}): ${err.query}`
+}
+
 export const errorHandler: ErrorHandler<HonoEnv> = (err, c) => {
   const _e = err as any
   // If Error is not server exception, log to debug only
@@ -16,7 +24,7 @@ export const errorHandler: ErrorHandler<HonoEnv> = (err, c) => {
     console.debug(err)
   }
   else {
-    console.error(err)
+    console.error(withoutValues(err))
   }
 
   // Handling of default Hono's HTTPException

@@ -11,3 +11,6 @@ WORKOS_CLIENT_ID=
 WORKOS_API_KEY=
 
 CONVEX_URL=https://dazzling-panther-382.convex.cloud
+
+# The sample databases and storage: copy the lines you need from apps/backend/.env.services
+# POSTGRES_MAIN_URL=

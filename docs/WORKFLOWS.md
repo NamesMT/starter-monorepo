@@ -28,7 +28,7 @@
 
 ## CI pipelines (`.github/workflows/`)
 
-- `quickcheck.yml` (the file keeps its name, but runs `pnpm run check`) — every push and PR to `main`, by hand, and called by `frontend-to-gh-pages.yml`; `pnpm install --frozen-lockfile`, then `pnpm run check`.
+- `quickcheck.yml` (the file keeps its name, but runs `pnpm run check`) — every push and PR to `main`, by hand, and called by `frontend-to-gh-pages.yml`; `pnpm install --frozen-lockfile`, then `pnpm run check`. Its `services` job tests the backend's sample databases and storage against real servers from `apps/backend/compose.yaml`.
 - `init.yml` — every push and PR to `main`; runs `pnpm run init` in each variant, then looks for leftovers, checks and builds the result, and bundles the Worker without deploying it.
 - `docker.yml` — every push and PR to `main`; builds the image of `Dockerfile`, starts it and checks pages, unknown paths, the API and shutdown. It publishes nothing.
 - `frontend-to-gh-pages.yml` — `workflow_dispatch` (the `push` block is commented out); calls `quickcheck.yml`, builds `--filter=frontend`, uploads `./apps/frontend/dist` as the Pages artifact, then deploys via `actions/deploy-pages`.

@@ -51,6 +51,18 @@
   // "r2_buckets": [{ "binding": "MY_BUCKET", "bucket_name": "my-bucket" }],
 
   /**
+   * Postgres through Hyperdrive, which keeps connections open near the database. Create it with
+   * `wrangler hyperdrive create my-db --caching-disabled --connection-string="postgres://..."`: its
+   * cache could answer with a list from before the last change. Without Hyperdrive, set the secret
+   * POSTGRES_MAIN_URL instead. `wrangler dev` connects to `localConnectionString`.
+   */
+  // "hyperdrive": [{
+  //   "binding": "HYPERDRIVE",
+  //   "id": "...",
+  //   "localConnectionString": "postgres://postgres:local@127.0.0.1:5432/postgres"
+  // }],
+
+  /**
    * Environment Variables
    * https://developers.cloudflare.com/workers/wrangler/configuration/#environment-variables
    *
@@ -66,6 +78,11 @@
     "WORKOS_REDIRECT_URI": "https://starter-monorepo.isthe.top/api/auth/callback",
     "FRONTEND_URL": "https://starter-monorepo.isthe.top",
     "CONVEX_URL": "https://amiable-octopus-367.convex.cloud",
+    // R2 through S3's protocol. Its two keys are secrets: S3_MAIN_ACCESS_KEY_ID and S3_MAIN_SECRET_ACCESS_KEY.
+    // "S3_MAIN_BUCKET_URL": "https://ACCOUNT_ID.r2.cloudflarestorage.com/my-bucket",
+    // DynamoDB also needs the secrets DYNAMO_MAIN_ACCESS_KEY_ID and DYNAMO_MAIN_SECRET_ACCESS_KEY.
+    // "DYNAMO_MAIN_TABLE": "main",
+    // "DYNAMO_MAIN_REGION": "eu-central-1",
     "NO_COLOR": "true"
   },
 

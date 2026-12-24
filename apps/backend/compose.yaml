@@ -1,0 +1,57 @@
+# The three services of the samples, for local development and CI only: `pnpm -F=backend services`.
+# Their keys are public, so never deploy this file. Remove what you don't use.
+name: starter-monorepo-services
+
+services:
+  postgres:
+    image: postgres:18.7-alpine3.25
+    ports: ['127.0.0.1:5432:5432']
+    environment:
+      POSTGRES_PASSWORD: local
+    volumes: ['postgres:/var/lib/postgresql']
+    healthcheck:
+      # Over TCP: the first start answers on its socket before it is ready.
+      test: [CMD, pg_isready, --host=127.0.0.1, --username=postgres]
+      interval: 1s
+      retries: 60
+
+  # Keeps its data in memory: run `pnpm -F=backend services` again after a restart to recreate the table.
+  dynamo:
+    image: amazon/dynamodb-local:3.3.2
+    ports: ['127.0.0.1:8000:8000']
+
+  storage:
+    image: dxflrs/garage:v2.6.0
+    command: [/garage, server, --single-node, --default-bucket]
+    ports: ['127.0.0.1:3900:3900']
+    environment:
+      GARAGE_RPC_SECRET: '0000000000000000000000000000000000000000000000000000000000000000'
+      GARAGE_DEFAULT_BUCKET: uploads
+      GARAGE_DEFAULT_ACCESS_KEY: GK00000000000000000000000000000000
+      GARAGE_DEFAULT_SECRET_KEY: '0000000000000000000000000000000000000000000000000000000000000000'
+    configs:
+      - source: garage
+        target: /etc/garage.toml
+    volumes: ['storage:/var/lib/garage']
+    healthcheck:
+      test: [CMD, /garage, bucket, info, uploads]
+      interval: 1s
+      retries: 60
+
+configs:
+  garage:
+    content: |
+      metadata_dir = "/var/lib/garage/meta"
+      data_dir = "/var/lib/garage/data"
+      db_engine = "sqlite"
+      replication_factor = 1
+      rpc_bind_addr = "[::]:3901"
+      rpc_public_addr = "127.0.0.1:3901"
+
+      [s3_api]
+      api_bind_addr = "[::]:3900"
+      s3_region = "us-east-1"
+
+volumes:
+  postgres:
+  storage:

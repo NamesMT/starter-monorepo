@@ -11,6 +11,9 @@ export interface HonoEnv {
      * Cloudflare Workers binding
      */
     ASSETS: { fetch: (reqOrUrl: Request | string) => Promise<Response> }
+
+    /** Only when bound in wrangler.jsonc */
+    HYPERDRIVE?: { connectionString: string }
   }
   Variables: {
     'session': CookieState<any>
