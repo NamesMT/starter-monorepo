@@ -45,6 +45,7 @@
     "hono-openapi": "catalog:",
     "std-env": "catalog:",
     "tsdown": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "zod-to-json-schema": "catalog:"
   }
 }
