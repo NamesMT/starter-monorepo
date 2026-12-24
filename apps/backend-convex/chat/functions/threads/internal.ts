@@ -43,8 +43,6 @@ export const clearAll = internalMutation({
 export const finishDelete = internalMutation({
   args: {
     threadId: v.id('threads'),
-    /** Unused: still sent by deletions that were scheduled before this was deployed. */
-    lockerKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const { deleted, remaining } = await deleteInBatches(

@@ -49,7 +49,7 @@ export const chatTables = {
      * `timestamp`: a slow but healthy generation must not be killed for being old.
      */
     lastActivityAt: v.optional(v.number()),
-    /** Unused: a stop is seen by the changed `streamId`. Kept while stored rows may still have it. */
+    /** No longer written. Remove it, and the patches that clear it, once no stored row has it. */
     cancelRequested: v.optional(v.boolean()),
     /** The stream a stop closed: the only one whose last save is still accepted. */
     stoppedStreamId: v.optional(v.string()),

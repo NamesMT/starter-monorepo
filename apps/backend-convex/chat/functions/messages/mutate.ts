@@ -14,12 +14,11 @@ export interface StoppableMessage {
  * Pure so it can be tested without a deployment, and so the "what does stopping write"
  * decision lives in one place.
  */
-export function stopPatch(message: StoppableMessage): { cancelRequested: true, isStreaming: false, streamId: undefined, stoppedStreamId: string | undefined } | null {
+export function stopPatch(message: StoppableMessage): { isStreaming: false, streamId: undefined, stoppedStreamId: string | undefined } | null {
   if (!message.isStreaming)
     return null
 
   return {
-    cancelRequested: true,
     isStreaming: false,
     streamId: undefined,
     stoppedStreamId: message.streamId,

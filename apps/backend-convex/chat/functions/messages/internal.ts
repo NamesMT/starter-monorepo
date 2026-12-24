@@ -122,8 +122,6 @@ export const updateStreamingMessage = internalMutation({
     streamId: v.string(),
     parts: v.array(partValidator),
     isStreaming: v.optional(v.boolean()),
-    /** Unused: still sent by actions that were running when this was deployed. */
-    lockerKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const message = await ctx.db.get(args.messageId)
