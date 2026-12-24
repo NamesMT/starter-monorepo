@@ -132,6 +132,8 @@ export default defineNuxtConfig({
     highlight: {
       wrapperStyle: true,
       noApiRoute: true,
+      // The default engine is a 160 KB WebAssembly file.
+      shikiEngine: 'javascript',
       langs: bundledLanguagesInfo.map(l => l.id) as BundledLanguage[],
     },
     keepComments: true,
