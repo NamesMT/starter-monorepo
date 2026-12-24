@@ -53,38 +53,51 @@ const chatDependencies = [
   'zod',
 ]
 
-/** Drops the line containing each text. */
+/** Your own code in the Convex app, which may use some of the same packages by now. */
+const ownCode = git('ls-files', '--', 'apps/backend-convex/*.ts', ':!apps/backend-convex/convex/_generated', ':!apps/backend-convex/convex/convex.config.ts')
+  .split('\n')
+  .filter(file => !paths.some(entry => file === entry || file.startsWith(`${entry}/`)))
+  .map(file => fs.readFileSync(path.join(root, file), 'utf8'))
+  .join('\n')
+const isUsed = name => ownCode.includes(`'${name}'`) || ownCode.includes(`'${name}/`)
+const keepCounter = isUsed('@convex-dev/sharded-counter')
+
+/** Drops the lines that are exactly these, so that nothing sharing a line with them gets lost. */
 function dropLines(...texts) {
-  return texts.map(text => [text, undefined])
+  return texts.map(text => [text, line => line.trim() !== text])
 }
 
-/** `[file, [text or pattern to find, replacement]...]` */
+/** Drops the lines containing these. */
+function dropMentions(...texts) {
+  return texts.map(text => [text, line => !line.includes(text)])
+}
+
+/** `[file, [text or pattern to find, replacement or filter for the lines to keep]...]` */
 const edits = [
   ['apps/frontend/nuxt.config.ts', [`'@local/nuxt-layer-chat', `, '']],
-  ['apps/frontend/package.json', ...dropLines('"@local/nuxt-layer-chat"')],
+  ['apps/frontend/package.json', ...dropLines('"@local/nuxt-layer-chat": "workspace:*",')],
 
-  ['apps/backend-convex/convex/schema.ts', ...dropLines('import { chatTables }', '...chatTables')],
-  ['apps/backend-convex/convex/crons.ts', ...dropLines('import { registerChatCrons }', 'registerChatCrons(')],
-  ['apps/backend-convex/convex/http.ts', ...dropLines('import { registerChatRoutes }', 'registerChatRoutes(')],
-  ['apps/backend-convex/convex/convex.config.ts', ...dropLines('import shardedCounter', 'app.use(shardedCounter)')],
+  ['apps/backend-convex/convex/schema.ts', ...dropLines(`import { chatTables } from '../chat/schema'`, '...chatTables,')],
+  ['apps/backend-convex/convex/crons.ts', ...dropLines(`import { registerChatCrons } from '../chat/crons'`, 'registerChatCrons(crons)')],
+  ['apps/backend-convex/convex/http.ts', ...dropLines(`import { registerChatRoutes } from '../chat/http'`, 'registerChatRoutes(app)')],
+  ['apps/backend-convex/convex/convex.config.ts', ...keepCounter ? [] : dropLines(`import shardedCounter from '@convex-dev/sharded-counter/convex.config'`, 'app.use(shardedCounter)')],
   // Needs a dev deployment to regenerate, so it is edited to what Convex would generate.
   ['apps/backend-convex/convex/_generated/api.d.ts', ...dropLines(
-    'import type * as files ',
-    'import type * as messages ',
-    'import type * as threads ',
+    'import type * as files from "../files.js";',
+    'import type * as messages from "../messages.js";',
+    'import type * as threads from "../threads.js";',
     'files: typeof files;',
     'messages: typeof messages;',
     'threads: typeof threads;',
-    'shardedCounter:',
-  )],
-  ['apps/backend-convex/tsconfig.json', ...dropLines('"./chat/**/*"')],
+  ), ...keepCounter ? [] : dropMentions('shardedCounter: import(')],
+  ['apps/backend-convex/tsconfig.json', ...dropLines('"./chat/**/*",')],
   ['eslint.config.js', ['`chat/**` and `utils/**` run', '`utils/**` runs'], ['{convex,chat,utils}', '{convex,utils}']],
 
   ['locals/locales/entry.ts', ['frontend|backend|chat/', 'frontend|backend/'], ['the shared (global) and chat buckets', 'the shared (global) bucket'], [`, 'chat/i18n.csv'`, '']],
-  ['i18n.json', ...dropLines('sheets/chat/i18n.csv')],
+  ['i18n.json', ...dropLines('"locals/locales/src/sheets/chat/i18n.csv",')],
   ['i18n.lock', [/^ {2}bd22b587bf4cf4eae181319b2d5ecf0a:\n(?: {4}.*\n)*/m, '']],
 
-  ['README.md', ...dropLines('(#highlight-features--components)', '(#ai--llm-chat)'), [
+  ['README.md', ...dropMentions('(#highlight-features--components)', '(#ai--llm-chat)'), [
     // Only up to the end of chat's own block, and never past another heading.
     /^### Highlight Features \/ Components\n\n#### AI \/ LLM Chat\n(?:(?!#)[^\n]*\n)*?<\/details>\n\n/m,
     '',
@@ -98,10 +111,10 @@ const edits = [
     'Its crons wipe **all** threads and messages daily at 00:00 UTC for demo cost control — remove them before real use.',
     'Its cron clears the demo\'s task list every hour — remove it before real use.',
   ]],
-  ['AGENTS.md', [', [`docs/CHAT.md`](./docs/CHAT.md)', ''], ...dropLines('- [`docs/CHAT.md`]'), [' touching chat', ' touching Convex'], [/, `nuxt-layer-chat` \([^)]*\)/, ''], [', `remove-chat.mjs` removes AI chat', ''], [', and `frontend` also `@local/nuxt-layer-chat`', '']],
-  ['docs/ARCHITECTURE.md', [' everything for AI chat is in its `chat/`;', ''], ...dropLines('`chat/crons.ts` wipes', 'Attachment bytes live', '- `locals/nuxt-layer-chat`'), ['`src/chat.ts`, ', ''], [', as chat does', ''], ['`dist/chat/*`, ', ''], ['the global and chat buckets are', 'the global bucket is']],
+  ['AGENTS.md', [', [`docs/CHAT.md`](./docs/CHAT.md)', ''], ...dropMentions('- [`docs/CHAT.md`]'), [' touching chat', ' touching Convex'], [/, `nuxt-layer-chat` \([^)]*\)/, ''], [', `remove-chat.mjs` removes AI chat', ''], [', and `frontend` also `@local/nuxt-layer-chat`', '']],
+  ['docs/ARCHITECTURE.md', [' everything for AI chat is in its `chat/`;', ''], ...dropMentions('`chat/crons.ts` wipes', 'Attachment bytes live', '- `locals/nuxt-layer-chat`'), ['`src/chat.ts`, ', ''], [', as chat does', ''], ['`dist/chat/*`, ', ''], ['the global and chat buckets are', 'the global bucket is']],
   ['docs/WORKFLOWS.md', ['`@local/nuxt-layer-chat`, ', ''], [/; `@local\/nuxt-layer-chat` therefore keeps .*(?=\.\n)/, '']],
-  ['apps/backend-convex/README.md', ...dropLines('`OPENROUTER_API_KEY`', '`OPENAI_API_KEY`'), [/^Prompt caching needs no variable.*\n(?:.+\n)*\n/m, ''], [/^The hosted free chain in.*\n(?:.+\n)*\n/m, '']],
+  ['apps/backend-convex/README.md', ...dropMentions('`OPENROUTER_API_KEY`', '`OPENAI_API_KEY`'), [/^Prompt caching needs no variable.*\n(?:.+\n)*\n/m, ''], [/^The hosted free chain in.*\n(?:.+\n)*\n/m, '']],
 ]
 
 const missed = []
@@ -118,8 +131,8 @@ function edit(file, change) {
 
 for (const [file, ...changes] of edits) {
   edit(file, text => changes.reduce((current, [find, replacement]) => {
-    const next = replacement === undefined
-      ? current.split('\n').filter(line => !line.includes(find)).join('\n')
+    const next = typeof replacement === 'function'
+      ? current.split('\n').filter(replacement).join('\n')
       : current.replace(find, () => replacement)
     if (next === current)
       missed.push(`${file}: ${find}`)
@@ -132,15 +145,8 @@ for (const entry of paths)
 
 edit('apps/backend-convex/package.json', (text) => {
   const manifest = JSON.parse(text)
-  const sources = git('ls-files', '--', 'apps/backend-convex/*.ts')
-    .split('\n')
-    .map(file => path.join(root, file))
-    .filter(file => fs.existsSync(file))
-    .map(file => fs.readFileSync(file, 'utf8'))
-    .join('\n')
   for (const name of chatDependencies) {
-    // Your own code may use one of them by now.
-    if (sources.includes(`'${name}'`) || sources.includes(`'${name}/`))
+    if (isUsed(name))
       continue
     delete manifest.dependencies?.[name]
     delete manifest.devDependencies?.[name]
