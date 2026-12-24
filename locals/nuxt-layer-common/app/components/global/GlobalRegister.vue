@@ -4,7 +4,13 @@ import { toast } from 'vue-sonner'
 // Checked once an hour. Open pages keep working on the old version until reloaded.
 const { ts } = useI18n()
 const { onAppOutdated } = useSkewProtection()
-onAppOutdated(() => {
+let shownId: string | undefined
+onAppOutdated((manifest) => {
+  // Other tabs report the same version again.
+  if (manifest?.id === shownId)
+    return
+  shownId = manifest?.id
+
   toast.info(ts('update.available'), {
     id: 'app-outdated',
     duration: Infinity,

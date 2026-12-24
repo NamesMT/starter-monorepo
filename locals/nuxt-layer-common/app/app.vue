@@ -37,8 +37,13 @@ onMounted(async () => {
 
   // Prerendered pages come in the default language. Nothing translated shows before `mounted`.
   const savedLocale = localeCookie.value
-  if (isValidLocale(savedLocale) && savedLocale !== locale.value)
-    await switchLocale(savedLocale!).catch(console.error)
+  if (isValidLocale(savedLocale) && savedLocale !== locale.value) {
+    // A slow download must not hold up the page: it then switches when the translations arrive.
+    await Promise.race([
+      switchLocale(savedLocale!).catch(console.error),
+      new Promise(resolve => setTimeout(resolve, 3000)),
+    ])
+  }
 
   $init.mounted = true
 })
