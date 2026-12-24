@@ -19,6 +19,11 @@ const emit = defineEmits<{
 }>()
 
 const chatContext = useChatContext()
+const { ts } = useI18n()
+
+const author = computed(() => message.role === 'user'
+  ? message.context?.from || ts('pages.chat.userLabel')
+  : `${ts('pages.chat.aiLabel')} ${message.model ?? ''}`)
 
 const messageComponents = { [EMBED_TAG]: ChatMessageEmbed }
 
@@ -46,7 +51,7 @@ const isGenerating = computed(() =>
           ? (message.role === 'user' ? 'bg-secondary/40' : 'bg-primary/10 py-3')
           : message.role === 'user' && 'bg-accent text-accent-foreground rounded-br-sm',
         isEditing && 'w-full',
-      ]" tabindex="0"
+      ]" tabindex="0" role="article" :aria-label="author"
     >
       <!-- Editing replaces the rendered text in place, so the thread keeps its shape. -->
       <CardEditMessage

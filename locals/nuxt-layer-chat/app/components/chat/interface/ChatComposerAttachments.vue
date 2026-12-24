@@ -42,7 +42,7 @@ const emit = defineEmits<{
       <button
         type="button"
         class="opacity-60 transition-opacity right-1 top-1 absolute hover:opacity-100"
-        :aria-label="`Remove ${item.name}`"
+        :aria-label="$ts('chat.removeAttachment', { name: item.name })"
         @click="emit('remove', item.id)"
       >
         <div class="i-hugeicons:cancel-01 h-4 w-4" />

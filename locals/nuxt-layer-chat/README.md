@@ -11,4 +11,6 @@ export default defineNuxtConfig({
 })
 ```
 
+The app must provide a `<Logo>` component, for the sidebar.
+
 It talks to `apps/backend-convex/chat`. How it works and how to remove it: [`docs/CHAT.md`](../../docs/CHAT.md).
