@@ -190,8 +190,10 @@ export const finishStreaming = internalMutation({
   },
 })
 
-/** Reads a message by id, for callers that already hold the id and checked access. */
-/** Takes any string, as callers pass on what the client sent; a malformed id finds nothing. */
+/**
+ * Reads a message by id, for callers that already checked access. Takes any string, as they pass
+ * on what the client sent; a malformed id finds nothing.
+ */
 export const getById = internalQuery({
   args: { messageId: v.string() },
   handler: async (ctx, args) => {
