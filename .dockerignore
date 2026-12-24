@@ -1,0 +1,16 @@
+.git
+.dev.vars*
+!.dev.vars.example
+.sst
+.wrangler
+**/.cache
+**/.convex
+**/.env.local
+**/.env.*.local
+**/.nuxt
+**/.output
+**/.turbo
+**/*.pem
+!locals/common/dev/*.pem
+**/dist
+**/node_modules

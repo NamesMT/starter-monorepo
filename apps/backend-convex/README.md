@@ -23,7 +23,7 @@ Ref: https://docs.convex.dev/auth/authkit/#debugging-authentication
 
 ## Environment
 
-Set these on the deployment with `pnpm -F=backend-convex exec convex env set <NAME> <value>`.
+Set these on the deployment with `pnpm -F=backend-convex exec convex env set <NAME> <value>`. That is the development one; add `--prod` for production.
 
 | Variable | Purpose |
 | --- | --- |

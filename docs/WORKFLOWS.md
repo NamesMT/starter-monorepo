@@ -4,7 +4,7 @@
 
 - Install: `pnpm install`; `postinstall` runs `nuxt prepare` (apps + layer) and `@local/locales`' CSV→JSON generation.
 - `lint` and the layer's tests read generated files (`apps/frontend/.nuxt/eslint.config.mjs`, the layer's `.nuxt/tsconfig.*.json`), so run `pnpm install`/`nuxt prepare` first — deleting `.nuxt` breaks `lint` until it is regenerated.
-- Root tasks go through Turbo: `lint`, `test`, `test:types`, `quickcheck`, `check`, `build`, `deploy`.
+- Root tasks go through Turbo: `lint`, `test`, `test:types`, `quickcheck`, `check`, `build`, `deploy`. `deploy` only checks and builds, until you give an app a `deploy` script; [Deploy](../README.md#deploy) has the commands per host.
 - `pnpm run quickcheck` = per-package `lint && test:types` (fast; no tests). `pnpm run check` adds each package's tests — the gate CI, `deploy` and `release` use. `pnpm run lint` / `pnpm run test:types` / `pnpm run test` run one piece each.
 - `pnpm run dev` = `dev:prepare` then `dev`; `pnpm run dev:noConvex` adds `--filter=!backend-convex`.
 - Env loading: root `dev`/`build`/`deploy` wrap Turbo in `dotenvx run`; only the `dev*` scripts add `locals/common/dev/tls.env`, which turns off Node's TLS verification for the local certificates, and Turbo hides that variable from every other task; `backend`/`backend-convex` scripts layer `.env.<mode>.local` → `.env.<mode>` → `.env` through `dotenvx`; each frontend's `nuxt.config.ts` loads `.env.<mode>.local` → `.env.<mode>` with `dotenv` (never the root `.env`), plus `.env.workerd.dev*` when `TARGET=workerdLocal`.
@@ -16,7 +16,7 @@
 - `@local/common`, `@local/nuxt-layer-common`, `@local/nuxt-layer-chat`, `@local/common-vue`, `apps/frontend` and the backends all have vitest (`test`/`test:watch`); a layer's `test/` dir is outside `app/`, so Nuxt never auto-imports test files as utils. `@local/common-vue` and `apps/frontend` add `happy-dom` and `@vitejs/plugin-vue` so SFCs compile.
 - Frontend unit tests can't reach Nuxt's auto-imports or `useRuntimeConfig`, so they cover plain helpers and composables; `@local/nuxt-layer-chat` therefore keeps its request building in pure functions (e.g. `buildChatStreamForm`) rather than inside the fetch call.
 - Frontend E2E is Playwright, outside `quickcheck` because it needs a browser and a server: `pnpm -F=frontend test:e2e` reuses a running dev server or starts one with `locals/common/dev/tls.env` (without it the dev proxy's outbound TLS call fails and every `/api` request 500s).
-- `apps/frontend` extras: `build:workerdLocal` (sets `TARGET=workerdLocal`) and `preview`; `deploy` runs the build itself.
+- `apps/frontend` extras: `build:workerdLocal` (sets `TARGET=workerdLocal`) and `preview`.
 - Turbo outputs cached for `build`: `.nuxt/**`, `.output/**`, `dist/**`; `globalDependencies` are `**/.env`, `**/.env.*` and `eslint.config.js`.
 - After changing a dependency, restart the dev server — Vite/HMR does not pick up new deps.
 
@@ -24,13 +24,13 @@
 
 - `build` depends on `^build`; `deploy` depends on `build` + `check` and is not cached; `dev`/`dev:prepare` are persistent/uncached, and neither is marked `interactive` so `pnpm run dev` also works without a TTY (background job, container, CI).
 - `test` and `lint` are cacheable. Each package's `check` is self-contained (`lint && test:types && test`), so `check` needs no `dependsOn` — adding one ran every suite twice. A package with no tests has no `check`; turbo simply skips it, so a fork can add tests anywhere without touching Turborepo.
-- `apps/frontend/turbo.json` (extends `//`): `deploy` does not wait for its own `build` task, since the script builds; it waits on `backend#deploy` and `backend-convex#deploy` so SSG runs against deployed backends, and `quickcheck`/`check` depend on their `^` counterpart so a dependency's `tsc` runs first.
-- `frontend#deploy` therefore pulls in both backend deploys; `frontend-second#deploy` does not.
+- `apps/frontend/turbo.json` (extends `//`): `quickcheck`/`check` depend on their `^` counterpart so a dependency's `tsc` runs first.
 
 ## CI pipelines (`.github/workflows/`)
 
 - `quickcheck.yml` (the file keeps its name, but runs `pnpm run check`) — every push and PR to `main`, by hand, and called by `frontend-to-gh-pages.yml`; `pnpm install --frozen-lockfile`, then `pnpm run check`.
 - `init.yml` — every push and PR to `main`; runs `pnpm run init` in each variant, then looks for leftovers, checks and builds the result, and bundles the Worker without deploying it.
+- `docker.yml` — every push and PR to `main`; builds the image of `Dockerfile`, starts it and checks pages, unknown paths, the API and shutdown. It publishes nothing.
 - `frontend-to-gh-pages.yml` — `workflow_dispatch` (the `push` block is commented out); calls `quickcheck.yml`, builds `--filter=frontend`, uploads `./apps/frontend/dist` as the Pages artifact, then deploys via `actions/deploy-pages`.
 - `release.yml` — `workflow_dispatch` with inputs `package` (required), `version`, `publish` (default true), `dry-run` and `publish-only` (both default false); it is the only release path.
 - Release steps: checkout with `fetch-depth: 0`, pnpm/Node 24, `npm install -g npm@latest`, `pnpm install --frozen-lockfile`, `release-target.mjs`, `pnpm run check`, then `npm pack` and `publint --strict` on the resulting tarball in the selected public package for publish or preview, followed by `npx -y repo-release@latest`.

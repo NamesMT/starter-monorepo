@@ -36,6 +36,4 @@ Please refer to monorepo root [README](../../README.md).
 
 ## Notes
 
-The `deploy` script runs the build itself, and [`turbo.json`](./turbo.json) starts it only after the backends are deployed, so prerendering sees the new ones. Keep the build in it when you add your own steps to `scripts/deploy.sh`.
-
-`public/_headers` lets browsers keep the built files. Cloudflare reads it; other hosts need the same rules in their own format.
+`public/_headers` lets browsers keep the built files. Cloudflare and the backend's Node server read it. [`sst.config.ts`](../../sst.config.ts) has the same rules for AWS, other hosts need them in their own format.

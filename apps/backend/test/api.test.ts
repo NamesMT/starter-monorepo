@@ -18,6 +18,11 @@ describe('backend runtime', () => {
     await expect(res.text()).resolves.toBe('OK')
   })
 
+  it('keeps answers out of shared caches', async () => {
+    for (const path of ['/api/auth/authState', '/api/unknown', '/api/dummy/greet'])
+      expect((await app.request(path)).headers.get('Cache-Control'), path).toBe('private, no-store')
+  })
+
   it('greets from /api/dummy/hello without requiring Convex', async () => {
     const res = await app.request('/api/dummy/hello')
 

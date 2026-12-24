@@ -64,10 +64,10 @@ An AI agent can adapt the rest to your needs, see [Utilities](#utilities).
 🌩️ [SST](https://sst.dev/), an Infrastructure-as-Code solution, with powerful [Live](https://sst.dev/docs/live) development.  
 - SST is 100% opt-in, by using `sst` CLI commands yourself, like `sst dev`,  
   simply remove `sst` dependency and `sst.config.ts` if you want to use another solution.
-- *currently only `backend` app is configured, which will deploy a Lambda with Function URL enabled*
+- `sst dev` runs the `backend` on Lambda, a [deploy](#deploy) also hosts the `frontend`.
 
 🔐 Comes with authentication boilerplate via [**WorkOS AuthKit**](https://workos.com/), see: [`apps/backend/src/api/auth`](./apps/backend/src/api/auth)
-- *Add the `WORKOS_*` env variables, DONE!*
+- Add the `WORKOS_*` env variables and register your address, see [Deploy](#deploy).
 - Please note that by default `backend` comes with a cookies-based session manager, which have great DX, security and does not require an external database (which also means great performance), but as the `backend` is decoupled with the Nuxt's SSR server, it will not work well with SSR (the session/auth state is not shared).  
 So, if you use SSR, you should implement another auth solution.
   - If you have a good session manager implementation, a PR is greatly appreciated!
@@ -183,11 +183,9 @@ By default, the access URL is set to: `127.0.0.1:3300` (`frontend`); `frontend-s
 
 For local environment variables and secrets, copy an app's `.env.dev` to `.env.dev.local`, which git ignores.
 
-Before running Wrangler or deploying, [configure the two backend cookie secrets](./apps/backend/README.md#cookie-secrets). The Node dev server generates temporary keys automatically.
-
 #### Wrangler / Cloudflare Workers (Local dev via workerd)
 
-Both local setups need [two session secrets](./apps/backend/README.md#cookie-secrets). Copy `.dev.vars.example` to `.dev.vars`, generate two different values with `openssl rand -hex 32` and set them there. It also replaces the production addresses of `wrangler.jsonc` with local ones. Wrangler reads local bindings separately from the Node dev server, and builds the backend itself. Use different values for production.
+Both local setups need two cookie secrets, which the Node dev server makes up by itself. Copy `.dev.vars.example` to `.dev.vars`, generate two different values with `openssl rand -hex 32` and set them there. It also replaces the production addresses of `wrangler.jsonc` with local ones. Wrangler reads local bindings separately from the Node dev server, and builds the backend itself.
 
 ##### API-only setup `workerd` for Workers bindings:
 
@@ -214,42 +212,157 @@ For the best development experience, for VSCode and its forks, you should use th
 
 ### Deploy
 
-**Cloudflare Workers**
+The site and the API share one HTTPS address, on every host except a static one. Do the first part once, then open your host.
 
-If Cloudflare builds the project, turn on **Settings → Build → Build cache** of the Worker. Each deploy then keeps the frontend files of earlier ones, so pages that are still open keep working until they are reloaded. Cloudflare drops the cache after 7 days without a build. If a build ever fails on these files, clear the cache there.
+**1. Your address.** The pages contain it, so set it before you build. `pnpm run init` does that, and removes the template's own Convex address. By hand:
 
-Even public API routes use the session middleware; pages do not. A 500 response with `Invalid session configuration` means a secret is missing, shorter than 32 characters, or identical to the other secret.
+* In [`apps/frontend/.env.prod`](./apps/frontend/.env.prod), set `NUXT_PUBLIC_FRONTEND_URL` and `NUXT_PUBLIC_BACKEND_URL`. The steps for AWS, your own server and containers do this for you.
+* For Cloudflare, also set `FRONTEND_URL` and `WORKOS_REDIRECT_URI` in [`wrangler.jsonc`](./wrangler.jsonc), and empty `CONVEX_URL` there.
 
-For an existing Worker, open **Workers & Pages → your Worker → Settings → Variables and Secrets**. Add both names as encrypted secrets and deploy. To use Wrangler instead, run the following from the repository root with the Worker name from [wrangler.jsonc](./wrangler.jsonc). Check the account and replace the example name if you renamed the Worker.
+**2. Two cookie secrets.** The API answers 500 without `COOKIE_STATE_SECRET` and `AUTH_COOKIE_SECRET`. They need at least 32 characters and must differ: run `openssl rand -hex 32` for each. Changing one signs people out.
+
+**3. Optional features.** Everything else works without them.
+
+<details>
+<summary>Sign-in with WorkOS</summary>
+
+1. Give the API `WORKOS_CLIENT_ID`, `WORKOS_API_KEY` (a secret) and `WORKOS_REDIRECT_URI`, which is your address plus `/api/auth/callback`.
+2. In the WorkOS dashboard, add that redirect URI, and your address as the sign-out URI.
+
+</details>
+
+<details>
+<summary>Convex</summary>
+
+> ⚠️ Its scheduled jobs delete demo data, see [`backend-convex`](#backend-convex-a-convex-app). Remove them before real use.
+
+1. Do the [first run](./apps/backend-convex/README.md#first-run) with a Convex account, then set the same variables for production: add `--prod` to the command there, and use your own WorkOS client.
+2. Run `pnpm run deploy:convex`. It prints the production address.
+3. Set that address as `NUXT_PUBLIC_CONVEX_URL` for the frontend build (`apps/frontend/.env.prod`) and as `CONVEX_URL` for the API.
+
+When both change, deploy Convex before the site.
+
+</details>
+
+**Check it** on any host with `curl https://YOUR_ADDRESS/api/auth/authState`. It answers `{"configured":false,"userAuth":null,"tokens":null}`, with `true` once sign-in is set up. `Invalid session configuration` means that a cookie secret is missing, too short, or the same as the other.
+
+<details>
+<summary><b>Cloudflare Workers</b></summary>
+
+[`wrangler.jsonc`](./wrangler.jsonc) deploys the site and the API together. Settings of the API go in its `vars`, secrets do not.
+
+Your address is `https://<name>.<your subdomain>.workers.dev`, with the `name` of `wrangler.jsonc` and the subdomain that the dashboard shows under **Workers & Pages**. For your own domain, open the Worker's **Settings → Domains & Routes** after the first deploy and add a **Custom Domain**.
+
+**From your machine:**
 
 ```sh
-worker=starter-monorepo
-pnpm exec wrangler whoami
-pnpm exec wrangler secret list --name "$worker"
+pnpm exec wrangler login
+pnpm run build --filter=frontend
+pnpm run deploy:worker
+
+# Only the first time
+openssl rand -hex 32 | pnpm exec wrangler secret put COOKIE_STATE_SECRET
+openssl rand -hex 32 | pnpm exec wrangler secret put AUTH_COOKIE_SECRET
 ```
 
-Run only the lines for missing secrets. Each write updates the live Worker. Replacing a valid key invalidates sessions that depend on it.
+**On every push:**
+
+1. In the dashboard, create a Worker from your repository. It needs the `name` of `wrangler.jsonc`.
+2. Set the build command to `pnpm run build --filter=frontend`, and keep the deploy command `npx wrangler deploy`.
+3. Add the secrets under **Settings → Variables and Secrets**, with the type **Secret**. The next deploy deletes plain ones.
+4. Turn on **Settings → Build → Build cache**, so that open pages keep working after a deploy. Cloudflare empties it after 7 days without a build. If a build ever fails on these files, clear the cache there.
+
+</details>
+
+<details>
+<summary><b>AWS (CloudFront, S3 and Lambda)</b></summary>
+
+[`sst.config.ts`](./sst.config.ts) puts everything behind one CloudFront address and creates the cookie secrets.
+
+> Not yet tried on a real AWS account: only checked against SST's types and with a simulated AWS.
+
+1. [Set up AWS credentials](https://sst.dev/docs/iam-credentials/) on your machine.
+2. Optional: put `AWS_DOMAIN=app.example.com` and the API's settings and secrets in `apps/backend/.env.prod.local`, which git ignores. The domain has to be in Route 53, or see [SST's guide](https://sst.dev/docs/custom-domains/). `WORKOS_REDIRECT_URI` is set for you.
+3. Run `pnpm run deploy:aws`. It prints the address.
+
+Only the site's own client can send data to the API. For webhooks and other clients, set `protection` to `oac-with-edge-signing` in `sst.config.ts`.
+
+</details>
+
+<details>
+<summary><b>Your own server</b></summary>
+
+[home-hosted](https://github.com/NamesMT/home-hosted) runs the app, restarts it, updates it and gives it HTTPS. You need Node 24, pnpm, git, about 2 GB of free memory for the build, and a domain that points to the server.
 
 ```sh
-openssl rand -hex 32 | pnpm exec wrangler secret put COOKIE_STATE_SECRET --name "$worker"
-openssl rand -hex 32 | pnpm exec wrangler secret put AUTH_COOKIE_SECRET --name "$worker"
+npm install -g home-hosted
+hh up # prints how to sign in to its panel
+
+git clone <your repository> app && cd app
+url=https://app.example.com
+hh add app --port 3000 --autostart --cwd "$PWD" \
+  --secret-env COOKIE_STATE_SECRET,AUTH_COOKIE_SECRET,WORKOS_API_KEY \
+  --patch - -- node apps/backend/dist/server/node.mjs <<JSON
+{
+  "env": {
+    "HOST": "{host}",
+    "PORT": "{port}",
+    "FRONTEND_URL": "$url",
+    "NUXT_PUBLIC_FRONTEND_URL": "$url",
+    "NUXT_PUBLIC_BACKEND_URL": "$url"
+  },
+  "deploy": {
+    "steps": [
+      { "command": "git", "args": ["pull", "--ff-only"] },
+      { "command": "pnpm", "args": ["install", "--frozen-lockfile"] },
+      { "command": "pnpm", "args": ["run", "build", "--filter=frontend", "--filter=backend"], "timeoutMs": 900000 }
+    ]
+  }
+}
+JSON
+openssl rand -hex 32 | hh secret set app COOKIE_STATE_SECRET --stdin
+openssl rand -hex 32 | hh secret set app AUTH_COOKIE_SECRET --stdin
+hh deploy app
+hh start app
 ```
 
-If you use a named Wrangler environment, add the same `--env` selection to the list and put commands as you use for deployment. Verify that `/api/dummy/hello` on your deployed domain returns HTTP 200 if you kept the demo route.
+* **HTTPS:** open the panel at `http://127.0.0.1:3999` (from another computer, first run `ssh -L 3999:127.0.0.1:3999 <server>`). Under **Others → Reverse Proxy**, install the engine and, on Linux, run the `setcap` command shown there. Then enter your e-mail, add a route from your domain to `app`, switch the proxy on and press **Save**. The internet must reach ports 80 and 443 of the server.
+* **Start at boot:** `hh down`, then `hh service install`. On Linux, also run `loginctl enable-linger`.
+* **Update:** `hh deploy app`. If a step fails, the running server stays. While the frontend is being built, pages can be missing for some seconds.
+* **More settings:** `hh edit app --set env.NAME=value`, and `hh secret set app WORKOS_API_KEY` for that secret. Then `hh restart app`, or `hh deploy app` after changing a `NUXT_PUBLIC_*` value.
 
-**Other deployment options**
+Without home-hosted: the app is a plain Node server, so any process manager and HTTPS proxy work. Set your address as in part 1 and build with `pnpm run build --filter=frontend --filter=backend`. Then run `pnpm -F=backend start` with `FRONTEND_URL` and the two secrets in its environment, because it reads no `.env` files. `PORT` is 3000 unless you set it.
 
-* You can add your custom deploy instructions in `deploy` script and `scripts/deploy.sh` in each app, it could be a full script that deploys to a platform, or necessary actions before for some platform integration deploys it, `frontend` will only start [build and deploy after all backends are deployed](./apps/frontend/turbo.json), to have context for SSG.
-* The repo also contains some deployment presets samples:
-  + [GitHub Action to deploy `frontend` to GitHub Pages](./.github/workflows/frontend-to-gh-pages.yml). Set `NUXT_PUBLIC_FRONTEND_URL` and `NUXT_PUBLIC_BACKEND_URL`, and `NUXT_PUBLIC_CONVEX_URL` if you use Convex, as variables of the repository.
-  + [Wrangler configured to deploy fullstack to Cloudflare](./wrangler.jsonc), just run `pnpm run deploy:worker` or connect and deploy it through the Cloudflare Dashboard.
-    + Wrangler will deploy `backend` and `frontend` at the same time, which might cause `frontend` to have old context for SSG, you should trigger a redeploy in such case.
-  + [Deploy backend to Lambda via SST](./sst.config.ts)
-  + Run the backend on any Node host: `pnpm -F=backend build`, then `pnpm -F=backend start`. See [its README](./apps/backend/README.md#running-on-node).
-+ Some more deploying notes:
-  + `backend-convex` is disabled by default, to enable:
-    + rename `_deploy` script to `deploy` in `backend-convex/package.json`
-    + Run the `deploy` script once manually to get Convex's production url, set it to `NUXT_PUBLIC_CONVEX_URL` in `frontend/.env.prod` or CI / build machine env var.
+</details>
+
+<details>
+<summary><b>Container image</b></summary>
+
+For hosts that run containers and add HTTPS themselves. The image holds the site and the API, on port 3000.
+
+```sh
+url=https://app.example.com
+docker build -t app --build-arg NUXT_PUBLIC_FRONTEND_URL=$url --build-arg NUXT_PUBLIC_BACKEND_URL=$url .
+docker run -p 3000:3000 -e FRONTEND_URL=$url -e COOKIE_STATE_SECRET=... -e AUTH_COOKIE_SECRET=... app
+```
+
+The pages contain the address, so another address needs another build. The same goes for the build argument `NUXT_PUBLIC_CONVEX_URL`.
+
+</details>
+
+<details>
+<summary><b>Static host for the site, API elsewhere</b></summary>
+
+1. Deploy the API with one of the ways above, but set its `FRONTEND_URL` to the address of the site.
+2. In `apps/frontend/.env.prod`, set `NUXT_PUBLIC_FRONTEND_URL` to the address of the site and `NUXT_PUBLIC_BACKEND_URL` to that of the API.
+3. Run `pnpm run build --filter=frontend` and upload `apps/frontend/.output/public`.
+4. Let the host answer unknown paths with `404.html`, and follow `_headers` and `_redirects` if it does not read them.
+
+Sign-in only works when both share a domain, like `app.example.com` and `api.example.com`.
+
+For **GitHub Pages**, run the [included workflow](./.github/workflows/frontend-to-gh-pages.yml) instead of steps 2 to 4. First choose **GitHub Actions** under **Settings → Pages → Source**. The site has to be at the root of its address, so use a custom domain or a `<user>.github.io` repository. The workflow takes the addresses from the repository's variables `NUXT_PUBLIC_FRONTEND_URL`, `NUXT_PUBLIC_BACKEND_URL` and, for Convex, `NUXT_PUBLIC_CONVEX_URL`.
+
+</details>
 
 ### Release
 

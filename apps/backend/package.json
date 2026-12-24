@@ -15,8 +15,7 @@
     "check": "pnpm lint && pnpm test:types && vitest run --coverage",
     "dev": "dotenvx run -f .env.dev.local -f .env.dev -f .env -- tsx watch src/dev.ts",
     "build": "dotenvx run -f .env.prod.local -f .env.prod -f .env -- tsdown",
-    "start": "node dist/server/node.mjs",
-    "deploy": "dotenvx run -f .env.prod.local -f .env.prod -f .env -- sh scripts/deploy.sh"
+    "start": "node dist/server/node.mjs"
   },
   "devDependencies": {
     "@ark/aot": "catalog:",
