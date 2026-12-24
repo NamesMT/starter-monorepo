@@ -27,7 +27,7 @@ const siteConfig = {
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  extends: ['@local/nuxt-layer-common'],
+  extends: ['@local/nuxt-layer-chat', '@local/nuxt-layer-common'],
 
   devServer: {
     port: 3300,

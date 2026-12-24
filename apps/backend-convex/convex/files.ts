@@ -1,1 +1,1 @@
-export * from '../functions/files/mutate'
+export * from '../chat/functions/files/mutate'

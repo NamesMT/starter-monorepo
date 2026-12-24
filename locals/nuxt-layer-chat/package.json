@@ -1,0 +1,48 @@
+{
+  "name": "@local/nuxt-layer-chat",
+  "type": "module",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    ".": "./nuxt.config.ts"
+  },
+  "main": "./nuxt.config.ts",
+  "scripts": {
+    "lint": "eslint .",
+    "test": "vitest run --passWithNoTests",
+    "test:watch": "vitest",
+    "test:types": "nuxt typecheck",
+    "quickcheck": "pnpm run lint && pnpm run test:types",
+    "check": "pnpm run lint && pnpm run test:types && pnpm run test",
+    "postinstall": "nuxt prepare"
+  },
+  "dependencies": {
+    "@local/common": "workspace:*",
+    "@local/locales": "workspace:*",
+    "@local/nuxt-layer-common": "workspace:*",
+    "@namesmt/utils": "catalog:",
+    "@vueuse/core": "catalog:",
+    "@vueuse/integrations": "catalog:",
+    "ai": "catalog:",
+    "backend-convex": "workspace:*",
+    "convex": "catalog:",
+    "convex-vue": "catalog:",
+    "destr": "catalog:",
+    "kontroll": "catalog:",
+    "lenis": "catalog:",
+    "lucide-vue-next": "catalog:",
+    "reka-ui": "catalog:",
+    "vue": "catalog:",
+    "vue-sonner": "catalog:"
+  },
+  "devDependencies": {
+    "@local/tsconfig": "workspace:*",
+    "@nuxtjs/mdc": "catalog:",
+    "happy-dom": "catalog:",
+    "nuxt": "catalog:",
+    "typescript": "catalog:",
+    "unocss": "catalog:",
+    "vitest": "catalog:",
+    "vue-tsc": "catalog:"
+  }
+}

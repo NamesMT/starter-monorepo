@@ -12,7 +12,7 @@
   },
   "include": [
     "./convex/**/*",
-    "./functions/**/*",
+    "./chat/**/*",
     "./utils/**/*"
   ],
   "exclude": ["./convex/_generated"]
