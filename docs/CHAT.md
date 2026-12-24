@@ -30,7 +30,7 @@ Consequences:
 
 These are tradeoffs, not oversights — change them knowingly.
 
-- **Polling, not SSE.** Keeps the deployment to Convex alone: no pub-sub or Redis, which matters for the self-host/family use this template targets. The HTTP endpoint rejects `resumeStreamId` on purpose (`chat/http/chat.ts`); SSE resume needs a pub-sub wired into `ChatInterface`.
+- **Polling, not SSE.** Keeps the deployment to Convex alone: no pub-sub or Redis, which matters for the self-host/family use this template targets. SSE resume needs a pub-sub wired into `ChatInterface`.
 - **Cooperative stop.** Convex actions have no abort signal, so stop clears the message's `streamId`, and the generating action polls for that (`CANCEL_POLL_MS`) and aborts itself. `requestStop` finalizes the message, because aborting ends the HTTP response and the action's post-abort `onEnd` work is not guaranteed to survive that teardown — relying on it left `isStreaming` set and the client polling a reply that never ended.
 - **Messages store ordered `parts`.** An assistant reply interleaves text, reasoning and tool calls, so it is stored as the AI SDK's part list (`text`, `reasoning`, `dynamic-tool`, `step-start`) rather than a flat string plus a sibling tool array. That is the shape the SDK's `convertToModelMessages` expects, which is now what builds the prompt.
 - **No per-part `state`.** Whether a reply is still streaming is `message.isStreaming`. Keeping a second copy inside each part needed a final write to beat Convex tearing the action down as the response ended, and it lost that race.
@@ -133,7 +133,7 @@ blob that has not been attached yet looks exactly like an orphan.
 ## Why not `@ai-sdk/vue`
 
 The chat loop is written by hand on purpose. When this was last checked, `useChat` would have needed
-a custom transport (it sends JSON, our action takes a form), and it works differently in ways that matter here:
+a custom transport (the body of our action is its own), and it works differently in ways that matter here:
 
 - `regenerate()` gives the message a new id and drops the later ones. Ours rewrites one row in place.
 - `stop()` only aborts in the browser, so `requestStop` would stay.

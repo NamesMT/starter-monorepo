@@ -5,7 +5,7 @@ import { clearUndefined, objectPick } from '@namesmt/utils'
 import { ConvexError, v } from 'convex/values'
 import { internal } from '../../../convex/_generated/api'
 import { internalMutation, internalQuery } from '../../../convex/_generated/server'
-import { resolveMessageParts } from '../../utils/message'
+import { attachmentValidator } from '../../schema'
 import { partValidator } from '../../utils/validators'
 import { deleteInBatches } from '../shared/batch-delete'
 import { countMessages } from './utils'
@@ -25,12 +25,7 @@ export const internalAddTurn = internalMutation({
       from: v.optional(v.string()),
       uid: v.optional(v.string()),
     })),
-    attachments: v.optional(v.array(v.object({
-      storageId: v.id('_storage'),
-      name: v.string(),
-      type: v.string(),
-      size: v.number(),
-    }))),
+    attachments: v.optional(v.array(attachmentValidator)),
     streamId: v.string(),
     provider: v.string(),
     model: v.string(),
@@ -330,7 +325,7 @@ export const resolveStuckStreamMessages = internalMutation({
         cancelRequested: undefined,
         lastActivityAt: undefined,
         parts: [
-          ...resolveMessageParts(message),
+          ...message.parts,
           { type: 'text', text: '\nError: Streaming timed out' },
         ],
       })

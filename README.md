@@ -110,7 +110,7 @@ So, if you use SSR, you should implement another auth solution.
   * Fast ⚡ with local caching and optimistic updates.
 
 `*1`: new turns stream over HTTP, while the copy received when resuming or by other real-time users in the same thread is delivered by polling, not SSE. it is intentionally chosed to be this way for more minimal infrastructure setup and wider hosting support, so smaller user groups can host their own version easily, it is still very performant and efficient.
-  * The HTTP endpoint rejects `resumeStreamId` on purpose (see `apps/backend-convex/chat/http/chat.ts`); to get SSE resume you add a pub-sub and drive `ChatInterface` from it instead of its polling loop.
+  * To get SSE resume you add a pub-sub and drive `ChatInterface` from it instead of its polling loop.
 </details>
 
 ### Apps and Libraries

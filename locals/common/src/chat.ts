@@ -78,17 +78,6 @@ export function getMessageText(parts: readonly ChatPart[] | undefined): string {
     .join('')
 }
 
-/** Concatenated reasoning text, for callers that treat thinking separately from the answer. */
-export function getMessageReasoning(parts: readonly ChatPart[] | undefined): string {
-  if (!parts?.length)
-    return ''
-
-  return parts
-    .filter((part): part is ChatReasoningPart => part.type === 'reasoning')
-    .map(part => part.text)
-    .join('')
-}
-
 /**
  * Appends streamed text, continuing the trailing text part when there is one so a stream does
  * not produce one part per token.
@@ -206,9 +195,7 @@ export interface ChatStreamMetadata {
   messageId: string
   /** Convex id of the user message that triggered this stream, when known. */
   userMessageId?: string
-  /** The stream session id, used for resume + dedupe. */
   streamId: string
-  resuming: boolean
   /** Last chunk of a regenerate or edit: whether nothing was saved, so the thread is as it was. */
   discarded?: boolean
 }

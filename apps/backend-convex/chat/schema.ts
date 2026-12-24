@@ -3,7 +3,7 @@ import { v } from 'convex/values'
 import { partValidator } from './utils/validators'
 
 /** Metadata for a file stored in Convex file storage and attached to a message. */
-const attachmentValidator = v.object({
+export const attachmentValidator = v.object({
   storageId: v.id('_storage'),
   name: v.string(),
   type: v.string(),

@@ -1,15 +1,7 @@
-import type { ChatPart, PersonalContext } from '@local/common/src/chat'
+import type { PersonalContext } from '@local/common/src/chat'
 import type { ModelMessage, UIMessage } from 'ai'
 import type { Doc } from '../../convex/_generated/dataModel'
 import { convertToModelMessages } from 'ai'
-
-/**
- * Stored parts deliberately mirror the AI SDK's UI-message parts, so this is a narrow cast
- * rather than a translation; the two must stay in step.
- */
-function toUiPart(part: ChatPart): UIMessage['parts'][number] {
-  return part as UIMessage['parts'][number]
-}
 
 /**
  * A value that cannot break out of its quoted `MM` line.
@@ -45,13 +37,6 @@ export function buildMetadataHeader(message: Pick<Doc<'messages'>, '_id' | 'role
 }
 
 /**
- * The message's parts, cast from the stored validator shape to the shared `ChatPart` type.
- */
-export function resolveMessageParts(message: Pick<Doc<'messages'>, 'parts'>): ChatPart[] {
-  return message.parts as ChatPart[]
-}
-
-/**
  * Rebuilds a stored message as a UI message, prefixing the `MM` metadata header onto its
  * first text part.
  *
@@ -59,7 +44,8 @@ export function resolveMessageParts(message: Pick<Doc<'messages'>, 'parts'>): Ch
  * `convertToModelMessages` pair each call with its own result.
  */
 export function toUiMessage(message: Doc<'messages'>, header?: string): UIMessage {
-  const parts = resolveMessageParts(message).map(toUiPart)
+  // Stored parts mirror the SDK's on purpose; the two must stay in step.
+  const parts = [...message.parts] as UIMessage['parts']
 
   if (header) {
     const firstText = parts.findIndex(part => part.type === 'text')

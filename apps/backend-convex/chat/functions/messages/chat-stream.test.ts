@@ -146,11 +146,16 @@ const app = new Hono()
 app.onError(chatErrorHandler)
 app.route('/', chatApp as unknown as Hono)
 
-async function post(fields: Record<string, string>, env = {}) {
-  const body = new FormData()
-  for (const [key, value] of Object.entries({ threadId: 't1', lockerKey: 'k', ...fields }))
-    body.append(key, value)
-  const response = await app.request('/stream', { method: 'POST', body }, {
+function jsonRequest(fields: object) {
+  return {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ threadId: 't1', lockerKey: 'k', ...fields }),
+  }
+}
+
+async function post(fields: object, env = {}) {
+  const response = await app.request('/stream', jsonRequest(fields), {
     ...ctx,
     ...env,
   })
@@ -287,10 +292,44 @@ describe('a request whose model cannot run', () => {
   ])('leaves the thread untouched: %s', async (_name, fields) => {
     const before = structuredClone(rows)
 
-    expect((await post(fields as Record<string, string>)).status).toBe(400)
+    expect((await post(fields)).status).toBe(400)
 
     expect(writes).toEqual([])
     expect(rows).toEqual(before)
+  })
+})
+
+// Goes with `acceptLegacyForm`.
+it('still takes the form that tabs opened before the JSON body send', async () => {
+  respond = () => openAiStream('A3')
+  const body = new FormData()
+  for (const [key, value] of Object.entries({
+    threadId: 't1',
+    lockerKey: 'k',
+    provider: 'openai',
+    model: 'gpt-4o',
+    apiKey: 'OPENAI-KEY',
+    content: '{"not":"parsed"}',
+    modelOptions: JSON.stringify({ temperature: 0.5, traits: 'pirate' }),
+    personalContext: JSON.stringify({ aboutYou: 'a sailor' }),
+    context: JSON.stringify({ from: 'Ann' }),
+    streamId: 's1',
+  }))
+    body.append(key, value)
+
+  const response = await app.request('/stream', { method: 'POST', body }, ctx)
+  expect(await response.text()).toContain('A3')
+
+  expect(outbound[0]).toMatchObject({
+    auth: 'Bearer OPENAI-KEY',
+    body: { temperature: 0.5 },
+  })
+  expect(JSON.stringify(outbound[0]!.body)).toMatch(/pirate.*a sailor/)
+  expect(rows.at(-2)).toMatchObject({
+    context: { from: 'Ann' },
+    parts: [
+      { text: '{"not":"parsed"}' },
+    ],
   })
 })
 
@@ -896,18 +935,14 @@ describe('a start that fails after the row was opened', () => {
     const failing = new Hono()
     failing.onError(chatErrorHandler)
     failing.route('/', chatApp as unknown as Hono)
-    const body = new FormData()
-    for (const [key, value] of Object.entries({
-      threadId: 't1',
-      lockerKey: 'k',
+    const request = jsonRequest({
       provider: 'openai',
       model: 'gpt-4o',
       apiKey: 'K',
       ...fields,
-    }))
-      body.append(key, value as string)
+    })
 
-    expect((await failing.request('/stream', { method: 'POST', body }, ctx)).status).toBe(500)
+    expect((await failing.request('/stream', request, ctx)).status).toBe(500)
 
     expect(rows.filter(row => row.isStreaming)).toEqual([])
     expect(setInterval).not.toHaveBeenCalled()
@@ -920,6 +955,22 @@ describe('a start that fails after the row was opened', () => {
 })
 
 describe('a request the caller got wrong', () => {
+  const attachment = (storageId: string) => ({
+    storageId,
+    name: 'a.png',
+    type: 'image/png',
+    size: 1,
+  })
+
+  it('answers 400 for a body that is not JSON', async () => {
+    const response = await app.request('/stream', {
+      ...jsonRequest({}),
+      body: '{',
+    }, ctx)
+
+    expect(response.status).toBe(400)
+  })
+
   it.each([
     [
       'thread',
@@ -959,12 +1010,11 @@ describe('a request the caller got wrong', () => {
       provider: 'openai',
       model: 'gpt-4o',
       apiKey: 'K',
-      content: 'Q3',
-      resumeStreamId: 's',
+      attachments: Array.from({ length: 6 }, (_, index) => attachment(String(index))),
     })
 
     expect(status).toBe(400)
-    expect(JSON.parse(text)).toEqual({ message: 'SSE stream resume is disabled' })
+    expect(JSON.parse(text)).toEqual({ message: 'Too many attachments (max 5)' })
   })
 
   // The handlers above only see such an id if the validators let it through.
@@ -985,12 +1035,7 @@ describe('a request the caller got wrong', () => {
       provider: 'openai',
       model: 'gpt-4o',
       apiKey: 'K',
-      attachments: JSON.stringify(blobs.map((_, index) => ({
-        storageId: String(index),
-        name: 'a.png',
-        type: 'image/png',
-        size: 1,
-      }))),
+      attachments: blobs.map((_, index) => attachment(String(index))),
     }, {
       storage: {
         get: async (id: string) => blobs[Number(id)],
@@ -1034,16 +1079,7 @@ describe('a request the caller got wrong', () => {
     limit = () => {
       throw new ConvexError({ kind: 'RateLimited', name: 'aiChat', retryAfter: 5400 })
     }
-    const body = new FormData()
-    for (const [key, value] of Object.entries({
-      threadId: 't1',
-      lockerKey: 'k',
-      provider: 'openai',
-      model: 'gpt-4o',
-      content: 'Q3',
-    }))
-      body.append(key, value)
-    const response = await app.request('/stream', { method: 'POST', body }, ctx)
+    const response = await app.request('/stream', jsonRequest({ provider: 'openai', model: 'gpt-4o', content: 'Q3' }), ctx)
 
     expect(response.status).toBe(429)
     expect(response.headers.get('retry-after')).toBe('6')
@@ -1070,7 +1106,7 @@ describe('a thread stored before it had a message count', () => {
   ])('has its messages counted, then kept count of: %s', async (_name, fields, expected) => {
     expect(await count()).toBe(4)
 
-    await post(JSON.parse(JSON.stringify(fields)))
+    await post(fields)
 
     expect(await count()).toBe(expected)
     expect(rows).toHaveLength(expected)

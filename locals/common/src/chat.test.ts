@@ -1,6 +1,6 @@
 import type { ChatPart } from './chat'
 import { describe, expect, it } from 'vitest'
-import { appendReasoningPart, appendTextPart, attachmentCountError, attachmentTotalSizeError, CHAT_ATTACHMENT_LIMITS, getHostedFreeModel, getHostedProvider, getMessageReasoning, getMessageText, HOSTED_AUTO_MODEL, HOSTED_DEFAULT_MODEL, HOSTED_FREE_CHAIN, HOSTED_MODELS, matchesAttachmentAccept, upsertToolPart, windowChatHistory } from './chat'
+import { appendReasoningPart, appendTextPart, attachmentCountError, attachmentTotalSizeError, CHAT_ATTACHMENT_LIMITS, getHostedFreeModel, getHostedProvider, getMessageText, HOSTED_AUTO_MODEL, HOSTED_DEFAULT_MODEL, HOSTED_FREE_CHAIN, HOSTED_MODELS, matchesAttachmentAccept, upsertToolPart, windowChatHistory } from './chat'
 
 describe('matchesAttachmentAccept', () => {
   it('accepts nothing when the list is empty, which means the model takes no files', () => {
@@ -166,13 +166,11 @@ describe('chat parts', () => {
     ]
 
     expect(getMessageText(parts)).toBe('Hello world')
-    expect(getMessageReasoning(parts)).toBe('thinking...')
   })
 
   it('projects empty text for a missing or empty list', () => {
     expect(getMessageText(undefined)).toBe('')
     expect(getMessageText([])).toBe('')
-    expect(getMessageReasoning(undefined)).toBe('')
   })
 
   it('coalesces consecutive streamed text into one part', () => {
@@ -241,9 +239,10 @@ describe('chat parts', () => {
     appendReasoningPart(parts, 'ink')
     appendTextPart(parts, 'answer')
 
-    expect(getMessageReasoning(parts)).toBe('think')
-    expect(getMessageText(parts)).toBe('answer')
-    expect(parts.map(p => p.type)).toEqual(['reasoning', 'text'])
+    expect(parts).toEqual([
+      { type: 'reasoning', text: 'think' },
+      { type: 'text', text: 'answer' },
+    ])
   })
 })
 
