@@ -157,6 +157,16 @@ function tokenSessionId(token: string): string | undefined {
   }
 }
 
+/** The id of the key that signed the token, or `undefined` when it cannot be decoded. */
+function tokenKeyId(token: string): string | undefined {
+  try {
+    return decode(token).header.kid
+  }
+  catch {
+    return undefined
+  }
+}
+
 export type checkAuthParams = {
   /**
    * Throws when the user is simply not authenticated yet (expired/revoked is still valid).
@@ -188,7 +198,7 @@ export function checkAuth({ throwOnUnauthenticated = true, throwOnBadToken = tru
     }
 
     const payload = await verifyWithJwks(userAuth.private.accessToken, {
-      ...await getWorkOSJwks(),
+      ...await getWorkOSJwks(tokenKeyId(userAuth.private.accessToken)),
       allowedAlgorithms: ['RS256'],
     })
       .catch((e) => {

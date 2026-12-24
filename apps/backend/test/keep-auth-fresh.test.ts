@@ -28,10 +28,10 @@ const jwk = {
 }
 
 /** A signed token issued `age` seconds ago that lives for `lifetime` seconds. */
-async function token({ age, lifetime }: { age: number, lifetime: number }) {
+async function token({ age, lifetime, kid = 'k1' }: { age: number, lifetime: number, kid?: string }) {
   const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url')
   const iat = Math.floor(Date.now() / 1000) - age
-  const body = `${encode({ alg: 'RS256', typ: 'JWT', kid: 'k1' })}.${encode({
+  const body = `${encode({ alg: 'RS256', typ: 'JWT', kid })}.${encode({
     sub: 'user_1',
     sid: 'session_1',
     iat,
@@ -44,12 +44,19 @@ async function token({ age, lifetime }: { age: number, lifetime: number }) {
 /** Answers for WorkOS's refresh endpoint; the real SDK runs, so its error mapping is covered too. */
 let refresh: (signal?: AbortSignal | null) => Response | Promise<Response>
 let refreshCalls = 0
+/** What WorkOS's key endpoint lists. */
+let jwksKid = 'k1'
+let jwksDown = false
+let jwksCalls = 0
 /** Every delay asked for, since the stub below runs timers at once. */
 let refreshDelays: number[] = []
 
 beforeEach(() => {
   vi.resetModules()
   refreshCalls = 0
+  jwksKid = 'k1'
+  jwksDown = false
+  jwksCalls = 0
   refreshDelays = []
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.spyOn(console, 'debug').mockImplementation(() => {})
@@ -64,8 +71,13 @@ beforeEach(() => {
       ? input.url
       : input)
     if (url.includes('/jwks/')) {
+      jwksCalls++
+      if (jwksDown)
+        throw new TypeError('fetch failed')
       return Response.json({
-        keys: [jwk],
+        keys: [
+          { ...jwk, kid: jwksKid },
+        ],
       })
     }
     refreshCalls++
@@ -291,5 +303,39 @@ describe('session refresh', () => {
     finally {
       vi.unstubAllEnvs()
     }
+  })
+})
+
+describe('signing keys', () => {
+  it('are shared by requests', async () => {
+    const { app } = await setup(await token({ age: 5, lifetime: 60 * MINUTE }))
+
+    for (let i = 0; i < 3; i++)
+      expect((await app.request('/guarded')).status).toBe(200)
+
+    expect(jwksCalls).toBe(1)
+  })
+
+  it('are fetched again for a token signed with a new one', async () => {
+    const { app, session } = await setup(await token({ age: 5, lifetime: 60 * MINUTE }))
+    await app.request('/guarded')
+
+    jwksKid = 'k2'
+    session.data.userAuth!.private.accessToken = await token({ age: 5, lifetime: 60 * MINUTE, kid: 'k2' })
+
+    expect((await app.request('/guarded')).status).toBe(200)
+    expect(jwksCalls).toBe(2)
+  })
+
+  it('are fetched again once old, and still used when that fails', async () => {
+    const { app } = await setup(await token({ age: 5, lifetime: 60 * MINUTE }))
+    await app.request('/guarded')
+
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 11 * 60_000)
+    jwksDown = true
+
+    for (let i = 0; i < 3; i++)
+      expect((await app.request('/guarded')).status).toBe(200)
+    expect(jwksCalls).toBe(2)
   })
 })

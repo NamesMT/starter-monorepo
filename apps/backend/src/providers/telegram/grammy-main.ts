@@ -24,6 +24,8 @@ export async function initGrammy() {
 
   const requiredEnvs = {
     botToken: env.GRAMMY_MAIN_TOKEN!,
+    // Without it, anyone could send the webhook made-up updates.
+    webHookSecretToken: env.GRAMMY_MAIN_WEBHOOK_SECRET_TOKEN!,
   }
 
   const missingEnvs = Object.entries(requiredEnvs).flatMap(([key, value]) => value
@@ -34,7 +36,6 @@ export async function initGrammy() {
 
   const grammy = await setupGrammy({
     ...requiredEnvs,
-    webHookSecretToken: env.GRAMMY_MAIN_WEBHOOK_SECRET_TOKEN!,
     ...(env.GRAMMY_MAIN_BOT_INFO
       ? {
           botInfo: JSON.parse(env.GRAMMY_MAIN_BOT_INFO),
@@ -49,7 +50,7 @@ export async function initGrammy() {
 
 export type GrammyBotConfig = {
   botToken: string
-  webHookSecretToken?: string
+  webHookSecretToken: string
   botInfo?: BotFullInfo
 }
 export async function setupGrammy(config: GrammyBotConfig) {

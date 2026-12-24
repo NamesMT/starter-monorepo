@@ -36,7 +36,7 @@ export const dummyGrammyRoute = appFactory.createApp()
     async (c) => {
       const { message, apiKey, chatId } = c.req.valid('json')
 
-      if (apiKey !== env.DUMMY_GRAMMY_API_KEY)
+      if (!env.DUMMY_GRAMMY_API_KEY || apiKey !== env.DUMMY_GRAMMY_API_KEY)
         return c.text('Unauthorized', 401)
 
       const { bot } = getCachedGrammy() ?? await initGrammy()

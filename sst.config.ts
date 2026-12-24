@@ -40,7 +40,7 @@ export default $config({
       // If you need to process a big amount of data, you should create sub functions
       // instead of rising the spec of the main function.
       memory: '300 MB', // 300 MB is a sweet spot for good performance, capability, and cost from my own experience.
-      streaming: false,
+      streaming: !!env.STREAMING_ENABLED && !$dev,
       architecture: 'arm64',
       environment: {
         ...objectPick(env, [
@@ -48,6 +48,12 @@ export default $config({
           'WORKOS_API_KEY',
           'WORKOS_REDIRECT_URI',
           'FRONTEND_URL',
+          'CONVEX_URL',
+          'GRAMMY_MAIN_TOKEN',
+          'GRAMMY_MAIN_WEBHOOK_SECRET_TOKEN',
+          'GRAMMY_MAIN_BOT_INFO',
+          'DUMMY_GRAMMY_API_KEY',
+          'STREAMING_ENABLED',
           'COOKIE_STATE_SECRET',
           'AUTH_COOKIE_SECRET',
         ]),

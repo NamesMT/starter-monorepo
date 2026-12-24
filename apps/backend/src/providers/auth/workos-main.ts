@@ -56,15 +56,38 @@ async function initWorkOS(cacheKey = 'workos-main--workos', options: WorkOSOptio
   return workos
 }
 
-export async function getWorkOSJwks() {
-  const workos = await getWorkOS()
-  const jwks = await workos.userManagement.getJWKS()
+const JWKS_MAX_AGE_MS = 10 * 60_000
+const JWKS_RETRY_MS = 30_000
+/** Plain data, unlike the providers above, so requests can share it on every platform. */
+let jwksCache: { keys: HonoJsonWebKey[], fetchedAt: number } | undefined
 
-  if (!jwks)
-    throw new Error('Cannot initialize JWKS client')
+/** WorkOS's signing keys, fetched again when they are old or do not include `kid`. */
+export async function getWorkOSJwks(kid?: string): Promise<{ keys: HonoJsonWebKey[] }> {
+  const cached = jwksCache
+  const isKnown = !!cached?.keys.some(key => key.kid === kid)
+  if (cached && isKnown && Date.now() - cached.fetchedAt < JWKS_MAX_AGE_MS)
+    return cached
 
-  if (!jwks.jwks())
+  try {
+    const workos = await getWorkOS()
+    const jwks = await workos.userManagement.getJWKS()
+    if (!jwks)
+      throw new Error('Cannot initialize JWKS client')
+
     await jwks.reload()
-
-  return jwks.jwks()! as { keys: HonoJsonWebKey[] }
+    jwksCache = {
+      keys: jwks.jwks()!.keys as HonoJsonWebKey[],
+      fetchedAt: Date.now(),
+    }
+    return jwksCache
+  }
+  catch (e) {
+    // An old key still proves the token; only an unknown one needs the fetch.
+    if (cached && isKnown) {
+      // Not every request has to wait for WorkOS while it is down.
+      cached.fetchedAt = Date.now() - JWKS_MAX_AGE_MS + JWKS_RETRY_MS
+      return cached
+    }
+    throw e
+  }
 }
