@@ -1017,6 +1017,172 @@ describe('a custom provider', () => {
   })
 })
 
+describe('an endpoint that ignores the output limit it was given', () => {
+  const agent = {
+    provider: 'custom:x',
+    model: 'm',
+    custom: { type: 'openai', baseURL: 'https://api.x.com' },
+    modelOptions: { maxOutputTokens: 1, tools: true },
+  }
+  let isAborted: boolean
+  const text = (content: string) => ({ content })
+  const toolCall = (index: number, args: string) => ({
+    tool_calls: [
+      {
+        index,
+        id: `t${index}`,
+        type: 'function',
+        function: { name: 'calculate', arguments: args },
+      },
+    ],
+  })
+
+  /** Sends `deltas` and then `tail` again and again, for as long as it is read. */
+  function endless(deltas: object[], tail: object, ms = 0) {
+    isAborted = false
+    const encode = (delta: object) => new TextEncoder().encode(`data: ${JSON.stringify({
+      choices: [
+        { index: 0, delta },
+      ],
+    })}\n\n`)
+    return new Response(new ReadableStream({
+      start: controller => deltas.forEach(delta => controller.enqueue(encode(delta))),
+      async pull(controller) {
+        await new Promise(resolve => setTimeout(resolve, ms))
+        controller.enqueue(encode(tail))
+      },
+      cancel: () => { isAborted = true },
+    }), {
+      headers: { 'content-type': 'text/event-stream' },
+    })
+  }
+  const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length
+
+  it.each([
+    [
+      'text',
+      () => endless([
+        text('Hi.'),
+      ], text('字'.repeat(1000))),
+    ],
+    [
+      'reasoning',
+      () => endless([
+        text('Hi.'),
+      ], {
+        reasoning_content: '字'.repeat(1000),
+      }),
+    ],
+    [
+      'one huge piece',
+      () => endless([
+        text('Hi.'),
+      ], text('x'.repeat(1_200_000))),
+    ],
+    [
+      'a tool call that never ends',
+      () => endless([
+        text('Hi.'),
+        toolCall(0, '{"expression":"'),
+      ], toolCall(0, '1'.repeat(1000))),
+    ],
+  ])('is cut off, and the reply still closed: %s', async (_name, answer) => {
+    respond = answer
+    const { status } = await post({ ...agent, content: 'Q3' })
+
+    expect(status).toBe(200)
+    expect(isAborted).toBe(true)
+    expect(texts().at(-1)).toMatch(/^Hi\..*longer than 100000 characters$/s)
+    expect(rows.at(-1)!.isStreaming).toBe(false)
+    expect(bytes(rows.at(-1))).toBeLessThan(700_000)
+  })
+
+  it.each([
+    [
+      'one huge',
+      [
+        toolCall(0, JSON.stringify({
+          expression: '1'.repeat(90_000),
+        })),
+      ],
+    ],
+    [
+      'very many',
+      Array.from({ length: 5000 }, (_, index) => toolCall(index, '{}')),
+    ],
+  ])('cannot fill the reply with tool calls either: %s', async (_name, calls) => {
+    respond = () => new Response([
+      ...calls.map(delta => ({ delta })),
+      { delta: {}, finish_reason: 'tool_calls' },
+    ]
+      .map(choice => `data: ${JSON.stringify({
+        choices: [
+          { index: 0, ...choice },
+        ],
+      })}\n\n`)
+      .join(''), {
+      headers: { 'content-type': 'text/event-stream' },
+    })
+    await post({ ...agent, content: 'Q3' })
+
+    expect(outbound).toHaveLength(1)
+    expect(texts().at(-1)).toContain('longer than 100000 characters')
+    expect(rows.at(-1)!.isStreaming).toBe(false)
+    expect(bytes(rows.at(-1))).toBeLessThan(700_000)
+  })
+
+  it('cannot make an error message of any length', async () => {
+    respond = () => Response.json({
+      error: {
+        message: 'x'.repeat(1_200_000),
+      },
+    }, { status: 402 })
+    await post({ ...agent, content: 'Q3' })
+
+    expect(texts().at(-1)!.length).toBeLessThan(200)
+    expect(rows.at(-1)!.isStreaming).toBe(false)
+  })
+
+  it('leaves the reply it should have replaced alone when nothing of it was usable', async () => {
+    rows[1]!.provider = 'custom:x'
+    respond = () => endless([], text('x'.repeat(1_200_000)))
+    const { text: streamed } = await post({ ...agent, regenerateMessageId: 'a1' })
+
+    expect(streamed).toContain('longer than 100000 characters')
+    expect(texts()[1]).toBe('A1 precious')
+    expect(rows[1]!.isStreaming).toBe(false)
+  })
+
+  it.each([
+    [
+      'drips',
+      () => endless([
+        text('Hi.'),
+      ], text('.'), 1000),
+    ],
+    [
+      'never answers',
+      () => new Promise<Response>(() => {}),
+    ],
+  ])('is given up after 5 minutes: %s', async (_name, answer) => {
+    vi.useFakeTimers()
+    try {
+      respond = answer
+      const done = post({ ...agent, content: 'Q3' })
+      await vi.advanceTimersByTimeAsync(4 * 60_000)
+      expect(rows.at(-1)!.isStreaming).toBe(true)
+
+      await vi.advanceTimersByTimeAsync(2 * 60_000)
+      await done
+      expect(texts().at(-1)).toContain('longer than 5 minutes')
+      expect(rows.at(-1)!.isStreaming).toBe(false)
+    }
+    finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
 describe('a request the caller got wrong', () => {
   const attachment = (storageId: string) => ({
     storageId,

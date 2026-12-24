@@ -40,6 +40,8 @@ so a reply can only be regenerated there; anywhere else, edit the question to an
   gateway for Anthropic models that only takes a bearer token is not supported.
 - An Anthropic-compatible model the SDK doesn't know gets at most 4096 output tokens, unless the model's
   settings say otherwise.
+- An endpoint can ignore the output limit it is asked for, so any reply, whoever the provider is, ends with a
+  note at 100,000 characters or after 5 minutes (`chat/utils/reply-limit.ts`).
 
 The server makes these calls, so it only accepts `https://` and public host names (no IP addresses,
 `localhost`, `*.local`, `*.internal`, ...) and follows no redirects. Two

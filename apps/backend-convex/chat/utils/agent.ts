@@ -124,65 +124,70 @@ export function getHostedAttachmentAccept(model: string): readonly string[] {
  * streaming already leave partial output behind, which the AI SDK handles gracefully.
  */
 export function withProviderErrorAsText(model: LanguageModel, onFailure?: () => void): LanguageModel {
-  if (typeof model === 'string')
-    return model
-
-  const base = model as any
-  const doStream = base.doStream.bind(base)
-
-  const wrapped = Object.create(
-    Object.getPrototypeOf(base),
-    Object.getOwnPropertyDescriptors(base),
-  ) as any
-
-  wrapped.doStream = async (options: unknown) => {
+  return overrideStream(model, async (doStream) => {
     try {
-      return await doStream(options)
+      return await doStream()
     }
     catch (error) {
       console.error('[chat] model call failed before producing output:', error)
       onFailure?.()
-      return createErrorTextStream(error)
-    }
-  }
 
-  return wrapped as LanguageModel
+      const normalized = normalizePossibleSDKError(error)
+      const name = normalized?.name
+        ? `[${normalized.name}]: `
+        : ''
+      return {
+        stream: streamOf([
+          { type: 'stream-start', warnings: [] },
+          ...closingParts(`Error encountered, stream stopped: ${name}${getErrorMessage(normalized) ?? 'Unknown error'}`, 'error'),
+        ]),
+      }
+    }
+  })
 }
 
-/**
- * Synthesizes a minimal language-model stream that reports a provider failure as text,
- * so the AI SDK records a finished step instead of failing with no output.
- */
-function createErrorTextStream(error: unknown) {
-  const normalized = normalizePossibleSDKError(error)
-  const message = getErrorMessage(normalized) ?? 'Unknown error'
-  const text = `Error encountered, stream stopped: ${normalized?.name
-    ? `[${normalized.name}]: `
-    : ''}${message}`
-  const id = 'provider-error'
+/** The model with its `doStream` replaced by `override`, which gets the original call. */
+export function overrideStream(model: LanguageModel, override: (doStream: () => Promise<any>) => Promise<any>): LanguageModel {
+  if (typeof model === 'string')
+    return model
 
-  return {
-    stream: new ReadableStream({
-      start(controller) {
-        controller.enqueue({ type: 'stream-start', warnings: [] })
-        controller.enqueue({ type: 'text-start', id })
-        controller.enqueue({ type: 'text-delta', id, delta: text })
-        controller.enqueue({ type: 'text-end', id })
-        controller.enqueue({
-          type: 'finish',
-          finishReason: { unified: 'error', raw: undefined },
-          usage: {
-            inputTokens: {
-              total: undefined,
-              noCache: undefined,
-              cacheRead: undefined,
-              cacheWrite: undefined,
-            },
-            outputTokens: { total: undefined, text: undefined, reasoning: undefined },
-          },
-        })
-        controller.close()
+  const base = model as any
+  const wrapped = Object.create(
+    Object.getPrototypeOf(base),
+    Object.getOwnPropertyDescriptors(base),
+  )
+  wrapped.doStream = (options: unknown) => override(async () => await base.doStream(options))
+  return wrapped
+}
+
+/** The end of a language model's stream, saying `text` last. */
+export function closingParts(text: string, finishReason: 'error' | 'length') {
+  const id = 'closing-text'
+  return [
+    { type: 'text-start', id },
+    { type: 'text-delta', id, delta: text },
+    { type: 'text-end', id },
+    {
+      type: 'finish',
+      finishReason: { unified: finishReason, raw: undefined },
+      usage: {
+        inputTokens: {
+          total: undefined,
+          noCache: undefined,
+          cacheRead: undefined,
+          cacheWrite: undefined,
+        },
+        outputTokens: { total: undefined, text: undefined, reasoning: undefined },
       },
-    }),
-  }
+    },
+  ]
+}
+
+export function streamOf(parts: unknown[]) {
+  return new ReadableStream({
+    start(controller) {
+      parts.forEach(part => controller.enqueue(part))
+      controller.close()
+    },
+  })
 }

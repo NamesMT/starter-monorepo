@@ -11,6 +11,7 @@ import { getErrorMessage, normalizePossibleSDKError } from '../../utils/error'
 import { withProviderErrorAsText } from '../utils/agent'
 import { cachingCallProviderOptions, cachingStrategyFor, withAnthropicCacheBreakpoints } from '../utils/caching'
 import { buildSystemPrompt } from '../utils/message'
+import { withReplyLimit } from '../utils/reply-limit'
 import { chatTools } from '../utils/tools'
 
 /** Maximum tool-calling steps per response (issue #42). */
@@ -20,6 +21,8 @@ const MAX_TOOL_STEPS = 5
 function jsonClone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value))
 }
+
+const MIN_SAVE_INTERVAL_MS = 500
 
 /** How often a generating action checks whether the user asked it to stop. */
 const CANCEL_POLL_MS = 1000
@@ -102,6 +105,7 @@ function respondWithAiStream({
   let providerFailed = false
   /** Output reached the database, so what this reply replaces is gone. */
   let isStored = false
+  let saveInterval = MIN_SAVE_INTERVAL_MS
   function saveOutput() {
     hasOutput ||= !providerFailed
     doSave()
@@ -112,17 +116,20 @@ function respondWithAiStream({
       return
 
     throttle(
-      500,
+      saveInterval,
       async () => {
         // Queued before the end: the closing mutation has the final content.
         if (settled)
           return
 
+        // Deep-copied so a later mutation of `parts` cannot race the in-flight save.
+        const json = JSON.stringify(parts)
+        // Every save writes the whole reply, so a long one is saved less often: 2 seconds at 100 KB.
+        saveInterval = Math.max(MIN_SAVE_INTERVAL_MS, json.length / 50)
         isStored = await ctx.runMutation(internal.messages.updateStreamingMessage, {
           messageId: streamingMessageId,
           streamId,
-          // Deep-copied so a later mutation of `parts` cannot race the in-flight save.
-          parts: jsonClone(parts),
+          parts: JSON.parse(json),
         }) || isStored
       },
       // Per message: streams sharing a key would drop each other's saves.
@@ -189,9 +196,10 @@ function respondWithAiStream({
     : prompt
   const cacheProviderOptions = cachingCallProviderOptions(cachingStrategy, threadId)
 
+  const onProviderFailed = () => { providerFailed = true }
   const result = streamText({
     // Provider failures are converted to normal text output, see `withProviderErrorAsText`.
-    model: withProviderErrorAsText(languageModel, () => { providerFailed = true }),
+    model: withReplyLimit(withProviderErrorAsText(languageModel, onProviderFailed), onProviderFailed),
     instructions: cacheable.instructions,
     messages: cacheable.messages,
     ...(cacheProviderOptions
