@@ -348,11 +348,16 @@ try {
   // The name is also a translation, and pnpm skips this when no dependency changed.
   if (preset === 'web')
     pnpm('--filter=@local/locales', 'run', 'postinstall')
+}
+catch {
+  problems.push('installing dependencies failed: see above, then run `pnpm install --no-frozen-lockfile`')
+}
+try {
   // The new scope can change the order that dependencies and imports are sorted in.
   pnpm('exec', 'eslint', '--fix', 'packages', 'pnpm-workspace.yaml')
 }
 catch {
-  problems.push('installing dependencies failed: see above, then run `pnpm install --no-frozen-lockfile`')
+  problems.push('some files have lint errors: see `pnpm run lint`')
 }
 
 if (problems.length)

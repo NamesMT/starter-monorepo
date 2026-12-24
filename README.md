@@ -49,7 +49,7 @@ Out-of-the-box with the included apps, we have a fullstack project: with a `fron
   * General APIs, such as authentication, are handled by the main `backend`, which is designed to be serverless-compatible and can be deployed anywhere, allowing for the best possible latency, performance, and cost, according to your needs.
   * `backend-convex` is an optional, modular/add-in backend, utilized to power components like `AI Chat`.
 
-To make a copy yours, run `pnpm run init`.
+To make a copy yours, run `pnpm run init`. It makes either a web project or one with only npm packages, without any of the web app.
 To remove more, see [Removing parts](./docs/WORKFLOWS.md#removing-parts).
 
 ## What's inside?
@@ -158,7 +158,7 @@ This Turborepo has some additional tools already setup for you:
 + 📦📢 [`repo-release`](https://github.com/namesmt/repo-release) script, easily generates changelog, bump version, create GitHub release, and publish your packages to npm.
 + 📚 A few more goodies like:
   + [lint-staged](https://github.com/lint-staged/lint-staged) pre-commit hook
-  + 🚀 `pnpm run init` makes a fresh copy yours: it asks for a name, an address and whether to keep AI chat. Commit first, so you can review and undo its changes.
+  + 🚀 `pnpm run init` makes a fresh copy yours: it asks what you are building, for a name, an npm scope and an address, and whether to keep AI chat. Commit first, so you can review and undo its changes.
 
 ### Build
 

@@ -1,4 +1,4 @@
-/** Takes entries that nothing uses any more out of pnpm-workspace.yaml, for `init.mjs` and `remove-chat.mjs`. */
+/** Takes entries that nothing uses any more out of pnpm-workspace.yaml, when `remove-chat.mjs` or init removed parts. */
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
