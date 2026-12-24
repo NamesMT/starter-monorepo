@@ -12,11 +12,11 @@ How it works inside: [Architecture](../../docs/ARCHITECTURE.md#backend).
 
 ## Settings
 
-All settings are listed in [`.env`](./.env). For development, put yours in `.env.dev.local`, which git ignores.
+All settings are listed in [`.env`](./.env). For development, put yours in `.env.dev.local`, which git ignores. A route whose service is not set up answers 503 with a code such as `CONVEX_NOT_CONFIGURED`, and names what is missing.
 
 - **Cookie secrets:** `COOKIE_STATE_SECRET` signs general sessions, `AUTH_COOKIE_SECRET` those of signed-in users. The development server makes up both at each start; set them to stay signed in across restarts. For production, see [Deploy](../../README.md#deploy).
-- **Sign-in** needs `WORKOS_CLIENT_ID`, `WORKOS_API_KEY`, `WORKOS_REDIRECT_URI` and `FRONTEND_URL`. Without one of them its routes answer 503 `AUTH_NOT_CONFIGURED`.
-- **The Telegram samples** ([grammY](https://grammy.dev/)) refuse every request until `GRAMMY_MAIN_TOKEN`, `GRAMMY_MAIN_WEBHOOK_SECRET_TOKEN` and `DUMMY_GRAMMY_API_KEY` are set. Set `GRAMMY_MAIN_BOT_INFO` in production, or each update first asks Telegram for it.
+- **Sign-in** needs `WORKOS_CLIENT_ID`, `WORKOS_API_KEY`, `WORKOS_REDIRECT_URI` and `FRONTEND_URL`. Without one of them its routes answer 503 `AUTH_NOT_CONFIGURED`, and the site's sign-in buttons are disabled and say so.
+- **The Telegram samples** ([grammY](https://grammy.dev/)) need `GRAMMY_MAIN_TOKEN` and `GRAMMY_MAIN_WEBHOOK_SECRET_TOKEN`, and the one that sends messages also `DUMMY_GRAMMY_API_KEY`. Set `GRAMMY_MAIN_BOT_INFO` in production, or each update first asks Telegram for it.
 
 ## Where code goes
 
@@ -47,7 +47,7 @@ It needs no `node_modules`, only `apps/backend/dist/server` and `apps/frontend/.
 
 ## Database and storage
 
-Three independent samples, each for the signed-in user's own data. Without their settings they answer 503 and name what is missing.
+Three independent samples, each for the signed-in user's own data.
 
 | Sample | Files | Works with |
 | --- | --- | --- |

@@ -90,7 +90,7 @@ On every push to `main`, CI makes a new project of each kind and runs its checks
 
 The sites run at <https://127.0.0.1:3300> and <https://127.0.0.1:3301>, the API reference at <https://127.0.0.1:3400/api/openapi/ui>. More in [Workflows](./docs/WORKFLOWS.md).
 
-**Sign-in** needs your `WORKOS_*` keys: copy `apps/backend/.env.dev` to `.env.dev.local` beside it, which git ignores, and set them there. **Convex and the AI chat** need the [first run](./apps/backend-convex/README.md#first-run). The chat then answers without an AI key, through free services with low limits.
+**Sign-in** is off until it has your `WORKOS_*` keys: copy `apps/backend/.env.dev` to `.env.dev.local` beside it, which git ignores, and set them there. **Convex and the AI chat** need the [first run](./apps/backend-convex/README.md#first-run). The chat then answers without an AI key, through free services with low limits.
 
 ## Deploy
 
