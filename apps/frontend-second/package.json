@@ -13,7 +13,6 @@
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
-    "@unocss/reset": "catalog:",
     "vue-sonner": "catalog:"
   },
   "devDependencies": {

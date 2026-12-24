@@ -41,7 +41,9 @@ pages, components, `server/api` handlers) resolve app-first.
 Style-related contents are defaults an app overrides:
 
 * **CSS** — the layer adds `app/assets/css/main.scss` to `css`; an app adds its own
-  `css: ['~/assets/css/main.scss']` and wins by load order.
+  file to `css` and wins by load order. To change some colors, set only those variables
+  ([`frontend-second`'s `theme.css`](../../apps/frontend-second/app/assets/css/theme.css)); for a
+  separate theme, copy the folder ([`frontend`](../../apps/frontend/app/assets/css)).
 * **OG image** — the layer ships `OgImage/Frame.takumi.vue`; an app replaces it with the same name.
 
 ```ts

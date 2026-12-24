@@ -717,9 +717,6 @@ importers:
 
   apps/frontend-second:
     dependencies:
-      '@unocss/reset':
-        specifier: 'catalog:'
-        version: 66.14.0
       vue-sonner:
         specifier: 'catalog:'
         version: 2.1.0(d54c217eebfd8b00268708a00802c9a7)

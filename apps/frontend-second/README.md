@@ -8,8 +8,9 @@ dev proxy. This app keeps only what is specific to it, e.g.:
 
 * `app/pages/**` — `/` and `/showcase`
 * `app/components/SecondHero.vue` — an app-local component
-* `app/assets/css/**`, `app/components/OgImage/Frame.takumi.vue`, `uno.config.ts` — styling identity
-  (loaded after the layer's defaults, so it wins)
+* `app/assets/css/theme.css` — example of changing one color of the layer's palette (loaded after the
+  layer's styling, so it wins); everything else, OG image included, is the layer's
+* `uno.config.ts` — re-exports the shared UnoCSS config
 * `nuxt.config.ts` — env loading, site/runtime config, dev port, i18n translation dir
 
 ## Features

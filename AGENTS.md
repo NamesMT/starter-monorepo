@@ -109,7 +109,7 @@ Ports (all `127.0.0.1`, all HTTPS): `frontend` 3300 · `frontend-second` 3301 ·
 
 - Both frontends extend `@local/nuxt-layer-common`, and `frontend` also `@local/nuxt-layer-chat`: app-specific code stays in the app, shared setup in the layer. Read the layer README before touching the layer or shadcn kit.
 - Add shadcn components with `pnpm -F=@local/nuxt-layer-common shad-add <name>`, never from an app.
-- Per-app styling (`apps/<app>/app/assets/css/*`, `apps/<app>/app/components/OgImage/Frame.takumi.vue`) overrides layer defaults.
+- Per-app styling (`apps/<app>/app/assets/css/*`, `apps/<app>/app/components/OgImage/Frame.takumi.vue`) overrides layer defaults: `frontend` has its own full copy, so layer color changes don't reach it; `frontend-second` only overrides the primary color in `theme.css`.
 
 ## Backend (Hono)
 
