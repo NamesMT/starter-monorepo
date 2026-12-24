@@ -9,3 +9,6 @@ It changes one color of the layer in `app/assets/css/theme.css` and takes everyt
 1. Copy this folder: `cp -r apps/frontend-second apps/my-site`, and delete `.nuxt`, `.output`, `dist` and `node_modules` in the copy.
 2. Change `name` in its `package.json`, the port, name and description in `nuxt.config.ts`, and the addresses in `.env.dev` and `.env.prod`.
 3. Run `pnpm install`.
+4. To put it online, run `pnpm run build --filter=my-site` and upload its `.output/public` to a static host or a Worker of its own. The included [setups](../../README.md#deploy) only deploy `frontend`.
+
+The API works with one site: it accepts calls from `FRONTEND_URL` only, and returns there after sign-in. A second site that needs either has to be added in `src/app.ts` and `src/api/auth/` of [`apps/backend`](../backend/README.md).

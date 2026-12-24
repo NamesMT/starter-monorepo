@@ -10,11 +10,11 @@
 
 </div>
 
-Start with a [Nuxt](https://nuxt.com) site, a typed [Hono](https://hono.dev) API and shared code that already work together, or with a small workspace that holds only npm packages. One command puts your name everywhere and leaves out what you don't want.
+[Nuxt 4](https://nuxt.com) sites and a typed [Hono](https://hono.dev) API that already work together, with sign-in, a shadcn-vue UI kit, six languages and an OpenAPI reference. Convex, Postgres and an AI chat are there when you want them. It has setups for Cloudflare, AWS, containers and your own server.
 
-**A good fit** for TypeScript developers who like Vue, or who publish libraries, and want everything in one repository.
+Or start with a small workspace that holds only npm packages. One command puts your name everywhere and leaves out what you don't want.
 
-**Look elsewhere** if you want React, or payments, e-mail or an admin panel out of the box. Pages are built as static files: you can switch Nuxt to server rendering, but [sign-in then needs work](./docs/ARCHITECTURE.md#frontend).
+<img src="./.github/screenshot.png" alt="The home page of the demo" width="100%">
 
 ## Quick start
 
@@ -65,6 +65,8 @@ On GitHub you can also press **Use this template**, clone your new repository an
 
 On every push to `main`, CI makes a new project of each kind and runs its checks.
 
+**Look elsewhere** if you want React, or payments, e-mail or an admin panel out of the box. Pages are built as static files: you can switch Nuxt to server rendering, but [sign-in then needs work](./docs/ARCHITECTURE.md#frontend).
+
 ## Parts
 
 | Folder | |
@@ -90,11 +92,11 @@ On every push to `main`, CI makes a new project of each kind and runs its checks
 
 The sites run at <https://127.0.0.1:3300> and <https://127.0.0.1:3301>, the API reference at <https://127.0.0.1:3400/api/openapi/ui>. More in [Workflows](./docs/WORKFLOWS.md).
 
-**Sign-in** is off until it has your `WORKOS_*` keys: copy `apps/backend/.env.dev` to `.env.dev.local` beside it, which git ignores, and set them there. **Convex and the AI chat** need the [first run](./apps/backend-convex/README.md#first-run). The chat then answers without an AI key, through free services with low limits.
+**Sign-in** is off until it has your `WORKOS_*` keys: copy `apps/backend/.env.dev` to `.env.dev.local` beside it, which git ignores, and set them there. In the WorkOS dashboard, add `https://127.0.0.1:3300/api/auth/callback` as a redirect URI. **Convex and the AI chat** need the [first run](./apps/backend-convex/README.md#first-run). The chat then answers without an AI key, through free services with low limits.
 
 ## Deploy
 
-The site and the API share one HTTPS address, on every host except a static one. Do the first part once, then open your host.
+The site and the API share one HTTPS address, on every host except a static one. Do steps 1 to 3 once, then open your host.
 
 **1. Your address.** The pages contain it, so set it before you build:
 
@@ -119,7 +121,7 @@ The site and the API share one HTTPS address, on every host except a static one.
 
 > ⚠️ An hourly job empties the demo's task list: delete `clear tasks table` in [`convex/crons.ts`](./apps/backend-convex/convex/crons.ts) before you use that table.
 
-1. Do the [first run](./apps/backend-convex/README.md#first-run) with a Convex account, then set the same variables for production: add `--prod` to the command there, and use your own WorkOS client.
+1. Do the [first run](./apps/backend-convex/README.md#first-run) with a Convex account, then set the same variables for production: add `--prod` to the command there, with your own WorkOS client if you use sign-in.
 2. Run `pnpm run deploy:convex`. It prints the production address.
 3. Set that address as `NUXT_PUBLIC_CONVEX_URL` for the frontend build (`apps/frontend/.env.prod`) and as `CONVEX_URL` for the API.
 
@@ -127,7 +129,7 @@ When both change, deploy Convex before the site. No other command deploys it.
 
 </details>
 
-**Check it** on any host with `curl https://YOUR_ADDRESS/api/auth/authState`. It answers `{"configured":false,"userAuth":null,"tokens":null}`, with `true` once sign-in is set up. `Invalid session configuration` means that a cookie secret is missing, too short, or the same as the other.
+**4. Your host.** Open the one you use.
 
 <details>
 <summary><b>Cloudflare Workers</b></summary>
@@ -214,7 +216,7 @@ hh start app
 * **Update:** `hh deploy app`. If a step fails, the running server stays. While the frontend is being built, pages can be missing for some seconds.
 * **More settings:** `hh edit app --set env.NAME=value`, and `hh secret set app WORKOS_API_KEY` for that secret. Then `hh restart app`, or `hh deploy app` after changing a `NUXT_PUBLIC_*` value.
 
-Without home-hosted: the app is a plain Node server, so any process manager and HTTPS proxy work. Set your address as in part 1 and build with `pnpm run build --filter=frontend --filter=backend`. Then run `pnpm -F=backend start` with `FRONTEND_URL` and the two secrets in its environment, because it reads no `.env` files. `PORT` is 3000 unless you set it.
+Without home-hosted: the app is a plain Node server, so any process manager and HTTPS proxy work. Set your address as in step 1 and build with `pnpm run build --filter=frontend --filter=backend`. Then run `pnpm -F=backend start` with `FRONTEND_URL` and the two secrets in its environment, because it reads no `.env` files. `PORT` is 3000 unless you set it.
 
 </details>
 
@@ -222,6 +224,8 @@ Without home-hosted: the app is a plain Node server, so any process manager and 
 <summary><b>Container image</b></summary>
 
 For hosts that run containers and add HTTPS themselves. The image holds the site and the API, on port 3000.
+
+> Not yet tried on such a host. [`docker.yml`](./.github/workflows/docker.yml) builds the image and checks the running container on every push.
 
 ```sh
 url=https://app.example.com
@@ -246,6 +250,8 @@ Sign-in only works when both share a domain, like `app.example.com` and `api.exa
 For **GitHub Pages**, run the [included workflow](./.github/workflows/frontend-to-gh-pages.yml) instead of steps 2 to 4. First choose **GitHub Actions** under **Settings → Pages → Source**. The site has to be at the root of its address, so use a custom domain or a `<user>.github.io` repository. The workflow takes the addresses from the repository's variables `NUXT_PUBLIC_FRONTEND_URL`, `NUXT_PUBLIC_BACKEND_URL` and, for Convex, `NUXT_PUBLIC_CONVEX_URL`.
 
 </details>
+
+**5. Check it** with `curl https://YOUR_ADDRESS/api/auth/authState`. It answers `{"configured":false,"userAuth":null,"tokens":null}`, with `true` once sign-in is set up. `Invalid session configuration` means that a cookie secret is missing, too short, or the same as the other.
 
 ## Working with coding agents
 

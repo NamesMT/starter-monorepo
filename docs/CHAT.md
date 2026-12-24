@@ -67,7 +67,7 @@ custom providers off.
 
 These are tradeoffs, not oversights — change them knowingly.
 
-- **Convex subscriptions, not SSE.** Following the stored reply keeps the deployment to Convex alone: no pub-sub or Redis, which matters for the self-host/family use this template targets. SSE resume needs a pub-sub wired into `useThreadMessages`.
+- **Convex subscriptions, not SSE.** Following the stored reply keeps the deployment to Convex alone: no pub-sub or Redis, which matters when a person or a family hosts it themselves. SSE resume needs a pub-sub wired into `useThreadMessages`.
 - **Cooperative stop.** Convex actions have no abort signal, so stop clears the message's `streamId`, and the generating action polls for that (`CANCEL_POLL_MS`) and aborts itself. `requestStop` also finalizes the message, because Convex may end the action together with its response, before the action could.
 - **Messages store ordered `parts`.** An assistant reply interleaves text, reasoning and tool calls, so it is stored as the AI SDK's part list (`text`, `reasoning`, `dynamic-tool`, `step-start`) rather than a flat string plus a sibling tool array. The SDK's `convertToModelMessages` builds the prompt from it.
 - **No per-part `state`.** Whether a reply is still streaming is `message.isStreaming`. A second copy inside each part would need one more write after the response ended, when Convex may already have stopped the action.

@@ -53,8 +53,8 @@ Dev addresses, all `https://127.0.0.1` with a self-signed certificate: `frontend
              description: 'The answer',
              content: {
                'application/json': {
-                 schema: resolver(type({ pong: 'boolean' }))
-               }
+                 schema: resolver(type({ pong: 'boolean' })),
+               },
              },
            },
          },

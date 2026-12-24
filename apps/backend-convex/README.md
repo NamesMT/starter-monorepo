@@ -12,11 +12,9 @@ CUSTOM_JWT_JWKS_URL=https://api.workos.com/sso/jwks/client_01JW6JMTP3CCKVBR5V7K8
 CUSTOM_JWT_CLIENT_ID=client_01JW6JMTP3CCKVBR5V7K8BT6R4
 ```
 
-That is a sample WorkOS client for development; use your own before you deploy. Set each with the command [below](#environment), or remove `auth.config.ts` if you need no sign-in.
+Set them exactly as shown, each with the command [below](#environment): guests then can use everything. For sign-in, put your own WorkOS client ID in both places.
 
-With your own WorkOS client, add an `aud` field with the client's ID to its **JWT Template** in the WorkOS dashboard: Convex [checks it](https://docs.convex.dev/auth/authkit/#debugging-authentication).
-
-`convex dev` creates `convex/tsconfig.json`. Don't commit it.
+Then also add an `aud` field with that ID to the client's **JWT Template** in the WorkOS dashboard: Convex [checks it](https://docs.convex.dev/auth/authkit/#debugging-authentication).
 
 ## Demo data
 

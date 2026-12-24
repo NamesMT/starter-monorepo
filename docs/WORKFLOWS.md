@@ -23,7 +23,7 @@
 
 **Editor.** In VS Code, run **TypeScript: Select TypeScript Version** on a `.ts` file and choose the workspace's version.
 
-**Dev container.** `.devcontainer` works in VS Code and Codespaces. If you change its image, don't use Alpine: Cloudflare's local runtime doesn't run there.
+**Dev container.** `.devcontainer` is for VS Code and Codespaces. It has not been tried in Codespaces yet. If you change its image, don't use Alpine: Cloudflare's local runtime doesn't run there.
 
 ### Local HTTPS
 
@@ -86,7 +86,7 @@ All workflows are in `.github/workflows/`.
 Delete the folder, then what refers to it, then run `pnpm install` and `pnpm run check`. Search for the name of what you removed to find leftovers.
 
 - **AI chat**: `node scripts/remove-chat.mjs`. Do this before you remove `frontend` or `backend-convex`.
-- **`apps/frontend-second`**: nothing refers to it.
+- **`apps/frontend-second`**: no code refers to it, only docs and port 3301 in `.devcontainer`.
 - **`packages/*`**: also `packages/*` in `pnpm-workspace.yaml`, `.github/workflows/release.yml`, `scripts/release-target.mjs`, `scripts/verify-release.mjs` with its call in the root `check` script, and the root `repo-release`, `release:check`, `publint` and `semver` entries.
 - **`apps/backend-convex`**:
   - `apps/backend`: `src/providers/baas`, `src/api/dummy/convexTasks.ts` and their uses in `src/api/$.ts`, `src/api/dummy/hello.ts`, `src/dev.ts` and `test/api.test.ts`.
