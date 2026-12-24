@@ -4,7 +4,8 @@ import { computed, useRuntimeConfig } from '#imports'
 
 const props = withDefaults(
   defineProps<{
-    src: string
+    /** Missing when the markdown has none or the sanitizer removed it. */
+    src?: string
     title?: string
     alt?: string
     width?: string | number
@@ -28,6 +29,7 @@ const refinedSrc = computed(() => {
 <template>
   <span class="prose-img-wrapper">
     <NuxtImg
+      v-if="refinedSrc"
       :src="refinedSrc"
       :alt="props.alt"
       :width="props.width"
