@@ -16,7 +16,7 @@ export default defineNuxtPlugin({
   dependsOn: [
     'local-rpcApi',
   ],
-  async setup() {
+  setup() {
     const { $apiClient } = useNuxtApp()
     const authApi = $apiClient.api.auth
 
@@ -46,17 +46,22 @@ export default defineNuxtPlugin({
         : 60_000)
     }
 
-    if (import.meta.client) {
-      // The app starts after this. A slow backend must not hold it up: `auth` then changes later.
-      await Promise.race([
-        refreshAuth(),
-        new Promise(resolve => setTimeout(resolve, 3000)),
-      ])
-    }
+    /**
+     * Settles when `auth` is known. The app does not wait for it: await it before anything that is
+     * different for signed-in visitors. A slow backend must not hold that up for more than 3 seconds,
+     * `auth` then changes later.
+     */
+    const authReady: Promise<void> = import.meta.client
+      ? Promise.race([
+          refreshAuth(),
+          new Promise<void>(resolve => setTimeout(resolve, 3000)),
+        ])
+      : Promise.resolve()
 
     return {
       provide: {
         auth,
+        authReady,
       },
     }
   },

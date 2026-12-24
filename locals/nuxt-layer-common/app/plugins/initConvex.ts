@@ -18,12 +18,14 @@ export default defineNuxtPlugin({
     if (import.meta.server)
       return
 
-    const { $auth } = useNuxtApp()
+    const { $auth, $authReady } = useNuxtApp()
     const convexVueContext = inject<ConvexVueContext>('convex-vue')!
     convexVueContext.initClient(convexVueContext.options)
-    // Again on every sign-in or out: without a token, Convex stops asking for one.
-    watch(() => $auth.loggedIn, () => {
-      convexVueContext.clientRef.value?.setAuth(async () => $auth.token)
-    }, { immediate: true })
+    $authReady.then(() => {
+      // Again on every sign-in or out: without a token, Convex stops asking for one.
+      watch(() => $auth.loggedIn, () => {
+        convexVueContext.clientRef.value?.setAuth(async () => $auth.token)
+      }, { immediate: true })
+    })
   },
 })
