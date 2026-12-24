@@ -203,7 +203,7 @@ For the best development experience, for VSCode and its forks, you should use th
 
 **Cloudflare Workers**
 
-If Cloudflare builds the project, turn on **Settings → Build → Build cache** of the Worker. Each deploy then keeps the frontend files of earlier ones, so pages that are still open keep working until they are reloaded.
+If Cloudflare builds the project, turn on **Settings → Build → Build cache** of the Worker. Each deploy then keeps the frontend files of earlier ones, so pages that are still open keep working until they are reloaded. Cloudflare drops the cache after 7 days without a build. If a build ever fails on these files, clear the cache there.
 
 Even public API routes use the session middleware. A 500 response with `Invalid session configuration` means a secret is missing, shorter than 32 characters, or identical to the other secret.
 
