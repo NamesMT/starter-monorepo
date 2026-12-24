@@ -6,7 +6,6 @@ components.convexIntegrationTest.configuredUrl,,Convex URL,URL de Convex,URL Con
 components.convexIntegrationTest.tasksList.empty,,No tasks yet.,Aún no hay tareas.,Aucune tâche pour le moment.,Задач пока нет.,Chưa có công việc nào.,暂无任务。
 components.convexIntegrationTest.tasksList.title,,Tasks,Tareas,Tâches,Задачи,Công việc,任务列表
 components.convexIntegrationTest.testBackendButton.fetchTasks,,Test Convex integration with `backend` (fetch convex tasks via main `backend`),Probar integración de Convex con `backend` (obtener tareas de Convex a través del `backend` principal),Tester l'intégration de Convex avec `backend` (récupérer les tâches Convex via le `backend` principal),Тестировать интеграцию Convex с `backend` (получить задачи Convex через основной `backend`),Kiểm tra tích hợp Convex với `backend` (lấy công việc Convex qua `backend` chính),测试Convex与`backend`的集成（通过主`backend`获取Convex任务）
-components.loadingScreen.loadingText,,Loading...,Cargando...,Chargement en cours...,Загрузка...,Đang tải...,加载中...
 confirm,,Confirm,Confirmar,Confirmer,Подтвердить,Xác nhận,确认
 continue,,Continue,Continuar,Continuer,Продолжить,Tiếp tục,继续
 generating,,Generating,Generando,Génération en cours,Генерация,Đang tạo,正在生成

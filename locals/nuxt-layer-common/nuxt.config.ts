@@ -53,6 +53,8 @@ export default defineNuxtConfig({
     },
   },
 
+  spaLoadingTemplate: resolve(currentDir, 'app/spa-loading-template.html'),
+
   app: {
     head: {
       link: [
@@ -68,8 +70,18 @@ export default defineNuxtConfig({
       resolve(currentDir, 'app/utils/**'),
     ],
     presets: [
-      { from: 'convex-vue', imports: ['useConvexClient', 'useConvexMutation', 'useConvexQuery'] },
+      {
+        from: 'convex-vue',
+        imports: ['useConvexClient', 'useConvexMutation', 'useConvexQuery'],
+      },
     ],
+  },
+
+  nitro: {
+    prerender: {
+      // `test.html` instead of `test/index.html`, which static hosts serve at `/test/`.
+      autoSubfolderIndex: false,
+    },
   },
 
   components: [

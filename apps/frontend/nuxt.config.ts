@@ -52,6 +52,11 @@ export default defineNuxtConfig({
     },
   },
 
+  routeRules: {
+    // A demo, not for search engines.
+    '/test': { robots: false },
+  },
+
   imports: {
     dirs: [
       '~/composables/**',

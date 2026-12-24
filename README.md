@@ -78,7 +78,7 @@ So, if you use SSR, you should implement another auth solution.
 
 🔎 [Nuxt SEO](https://nuxtseo.com/) is set up: sitemap, `robots.txt`, OG images, and `llms.txt` with Markdown copies for AI agents.
 - `robots.txt` allows search engines and AI assistants to use the content. Set `aiReady.contentSignal` in the layer's [`nuxt.config.ts`](./locals/nuxt-layer-common/nuxt.config.ts) if you don't want that.
-- Pages render in the browser, so their Markdown copies hold only the title and description until you prerender the content.
+- `nuxt generate` writes every page and its Markdown copy in the default language. Visitors with another saved language get the switch in the browser, so search engines index only the default one.
 
 ♻️ Open pages keep working after a deploy, and offer to reload when a new version is out.
 

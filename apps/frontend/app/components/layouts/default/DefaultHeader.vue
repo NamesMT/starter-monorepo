@@ -1,11 +1,7 @@
 <script setup lang="ts">
-import type { ConvexVueContext } from 'convex-vue'
-
-// const theme = useTheme()
-const convexVueContext = inject<ConvexVueContext>('convex-vue')
-
 const appConfig = useAppConfig()
-const navLinks = computed(() => appConfig.navLinks.filter(link => !link.needsConvex || convexVueContext?.clientRef?.value))
+const { convexUrl } = useRuntimeConfig().public
+const navLinks = computed(() => appConfig.navLinks.filter(link => !link.needsConvex || convexUrl))
 </script>
 
 <template>

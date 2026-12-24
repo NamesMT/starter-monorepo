@@ -10,7 +10,10 @@ const { getLocales, switchLocale } = useI18n()
 const locales = getLocales()
 const runtimeConfig = useRuntimeConfig()
 const colorMode = useColorMode()
-const { $apiClient, $auth } = useNuxtApp()
+const { $apiClient, $auth, $authReady } = useNuxtApp()
+
+const isAuthReady = ref(false)
+$authReady.then(() => { isAuthReady.value = true })
 
 const computedNextLocale = computed(() => {
   const currentLocaleIndex = locales.findIndex(lO => lO.code === locale.value)
@@ -158,7 +161,10 @@ const { isPending, isError, data, error } = useQuery({
               {{ $t('pages.home.auth.status.loading') }}
             </p>
           </template>
-          <p class="text-muted-foreground">
+          <p v-if="!isAuthReady" class="text-muted-foreground">
+            {{ $t('pages.home.auth.status.loading') }}
+          </p>
+          <p v-else class="text-muted-foreground">
             {{ $t('pages.home.auth.status.label') }}: <span class="text-foreground font-semibold">{{
               $auth.loggedIn ? $t('pages.home.auth.status.loggedIn') : $t('pages.home.auth.status.notLoggedIn') }}</span>
           </p>
@@ -171,7 +177,7 @@ const { isPending, isError, data, error } = useQuery({
           <Button v-if="$auth.loggedIn" variant="outline" class="mt-auto" @click="navigateTo(getSignOutUrl(), { external: true })">
             {{ $t('pages.home.auth.signOutButton') }}
           </Button>
-          <Button v-else class="mt-auto" @click="navigateTo(getSignInUrl(), { external: true })">
+          <Button v-else-if="isAuthReady" class="mt-auto" @click="navigateTo(getSignInUrl(), { external: true })">
             {{ $t('pages.home.auth.signInButton') }}
           </Button>
         </ClientOnly>

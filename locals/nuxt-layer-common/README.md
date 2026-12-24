@@ -21,11 +21,11 @@ See [`apps/frontend`](../../apps/frontend) (full app) and
 | Area | Contents |
 | --- | --- |
 | `nuxt.config.ts` | Modules, `experimental`, dev-server TLS, Vite, MDC, SEO (with AI Ready and Skew Protection), i18n base, fonts, image, svgo, eslint, telemetry |
-| `app/components` | Shell (`GlobalProvider`, `GlobalRegister` with the new version notice, `LoadingScreen`), MDC/prose, `LiquidGlassDiv`, default `OgImage/Frame.takumi.vue` |
+| `app/components` | Shell (`GlobalProvider`, `GlobalRegister` with the new version notice), MDC/prose, `LiquidGlassDiv`, default `OgImage/Frame.takumi.vue` |
 | `app/lib/shadcn` | The shared shadcn-vue UI kit; toasts are `vue-sonner`, mounted as `<Sonner />` in `GlobalRegister` — call `toast()` / `toast.error()` |
 | `app/composables` | `useLocalState` |
 | `app/layouts` | `default` and `basic` layouts |
-| `app/plugins` | `init`, `rpcApi`, `auth`, `initConvex`, `vueQuery` |
+| `app/plugins` | `rpcApi`, `auth`, `initConvex`, `vueQuery` |
 | `app/utils` | Generic helpers (`cn`, clipboard, `hcParse`, auth URLs, convex errors, input placeholders) |
 | `app/assets/css` | Default styling: raw colors (`palette.css`), their roles and the edges of parts (`shadcn.css`), Markdown (`mdc.css`) |
 | `server/api` | `/api/*` proxy to `runtimeConfig.public.backendUrl` |

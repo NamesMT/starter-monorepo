@@ -25,6 +25,13 @@ export default defineNuxtConfig({
     },
   ],
 
+  // Threads live in the browser, so there is nothing to prerender. `public/_redirects` is the same rule
+  // for the static host: it answers every thread's address with the empty page.
+  routeRules: {
+    '/chat': { ssr: false },
+    '/chat/**': { ssr: false, robots: false },
+  },
+
   vite: {
     optimizeDeps: {
       include: [

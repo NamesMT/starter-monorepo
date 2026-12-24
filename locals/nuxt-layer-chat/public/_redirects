@@ -1,0 +1,2 @@
+# Cloudflare: https://developers.cloudflare.com/workers/static-assets/redirects/
+/chat/* /200 200

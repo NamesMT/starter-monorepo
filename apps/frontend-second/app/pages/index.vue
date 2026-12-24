@@ -6,7 +6,6 @@ definePageMeta({
 // Composables, utils and the UI kit below are auto-imported from the shared layer.
 const siteConfig = useSiteConfig()
 const nickname = useLocalState<string>('frontend-second/nickname', () => '')
-const placeholder = getRandomThoughtPlaceholder()
 </script>
 
 <template>
@@ -21,7 +20,7 @@ const placeholder = getRandomThoughtPlaceholder()
         <CardTitle>Shared layer UI kit</CardTitle>
       </CardHeader>
       <CardContent class="flex flex-col gap-4">
-        <Input v-model="nickname" :placeholder="placeholder" />
+        <Input v-model="nickname" :aria-label="$ts('nickname')" :placeholder="$ts('nickname')" />
 
         <div class="flex flex-wrap gap-2">
           <Button>{{ $t('confirm') }}</Button>
