@@ -7,7 +7,7 @@
 - `apps/frontend` — main Nuxt 4 app, SSG via `nuxt generate`; dev `127.0.0.1:3300`.
 - `apps/frontend-second` — minimal sample Nuxt app proving the layer is reusable; dev `127.0.0.1:3301`.
 - `apps/backend` — main Hono API (auth, i18n, providers, OpenAPI/RPC); dev `127.0.0.1:3400`.
-- `apps/backend-convex` — optional Convex backend; everything for AI chat is in its `chat/`; only `dev`/`dev:prepare`, deploy stays disabled as `_deploy`.
+- `apps/backend-convex` — optional Convex backend; everything for AI chat is in its `chat/`; `pnpm run deploy:convex` deploys it, nothing else does.
   - `chat/crons.ts` wipes **all** threads and messages daily at 00:00 UTC (cost control for the demo) — remove those crons before real use.
   - Attachment bytes live in Convex file storage; removing a message leaves them to the daily `clearOrphanedAttachments` sweep.
 - `locals/common` — framework-agnostic shared code: `src/chat.ts`, `src/chatStream.ts`, `src/types/user.ts`, `src/utils/*`, `dev/` local TLS certs.
@@ -17,7 +17,7 @@
 - `locals/nuxt-layer-common` — the Nuxt layer both frontends extend (modules, shadcn kit, plugins, proxy).
 - `locals/nuxt-layer-chat` — AI chat as a layer on top of it, extended by `apps/frontend`; see [`CHAT.md`](./CHAT.md).
 - `scripts/` — `release-target.mjs` resolves a release package and validates its requested version; `verify-release.mjs` tests it.
-- Deployment surfaces: `sst.config.ts` (backend Lambda), `wrangler.jsonc` (fullstack Workers; runs the backend's build first, then bundles `apps/backend/dist/worker`), `.github/workflows/frontend-to-gh-pages.yml` (static frontend).
+- Deployment surfaces: `wrangler.jsonc` (site and API on Workers; runs the backend's build first, then bundles `apps/backend/dist/worker`), `sst.config.ts` (one CloudFront address: the site from S3, `/api` from Lambda), `Dockerfile` (both in one Node server), `.github/workflows/frontend-to-gh-pages.yml` (static site only).
 
 ## Layering rules
 
@@ -33,7 +33,7 @@
 ## Backend composition
 
 - `src/app.ts` is the root app: notFound → errorHandler → logger → CORS → security headers and cookie sessions (`/api/*` only) → `.route('/api', apiApp)`. `checkAuth` refreshes a session's token when it is due, so routes without it never wait on WorkOS.
-- `src/dev.ts` serves the app on `srvx` with TLS from `@local/common/dev/cert`; `src/node.ts` serves it on plain HTTP for production; `src/aws.ts` adapts it to Lambda and holds the routes for AWS triggers, using `streamHandle` when `STREAMING_ENABLED` and not `SST_LIVE`.
+- `src/dev.ts` serves the app on `srvx` with TLS from `@local/common/dev/cert`; `src/node.ts` serves it on plain HTTP for production, with the built frontend through `src/frontend.ts`; `src/aws.ts` adapts it to Lambda and holds the routes for AWS triggers, using `streamHandle` when `STREAMING_ENABLED` and not `SST_LIVE`.
 - `api/` mirrors the URL path; app entries (`app.ts`, `$.ts`) only `.use` middlewares and `.route` routes.
 - `$$.ts` is the index route for its folder (`src/api/$$.ts`); `$.routes.ts` holds several routes in one file.
 - App entries are named `<Name>App`; route definitions are named `<Name>Route`.

@@ -47,6 +47,7 @@ Ports (all `127.0.0.1`, all HTTPS): `frontend` 3300 · `frontend-second` 3301 ·
 - `locals/*` — shared, never-published code consumed as `"@local/<pkg>": "workspace:*"`: `common` (framework-agnostic fns/types/constants + `dev/` certs/env helpers), `common-vue`, `locales` (i18n source of truth: sheets → generated JSON), `tsconfig` (shared `tsconfig.json`s), `nuxt-layer-common` (the base layer every frontend extends), `nuxt-layer-chat` (AI chat, removable; nothing outside it and `apps/backend-convex/chat` may import from it). Code used by more than one app goes here, not duplicated in an app.
 - `scripts/*` — repo-level Node scripts; `init.mjs` turns the template into a project, `release-target.mjs` backs the release workflow (`verify-release.mjs` tests it in `check`), `remove-chat.mjs` removes AI chat.
 - `.github/workflows/*` — `quickcheck` (every push and PR to `main`, also reused by `frontend-to-gh-pages`), `frontend-to-gh-pages` (manual; uncomment its `push` block to automate it), `release` (manual only; never add a `push` trigger).
+- `.github/workflows/docker.yml` — builds the image of `Dockerfile` and checks the running container, on the same events.
 - `.github/workflows/init.yml` — checks on every push and PR to `main` that `pnpm run init` makes a working project.
 
 ## Conventions

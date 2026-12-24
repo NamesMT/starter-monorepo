@@ -196,7 +196,7 @@ Set before deploying:
 ${answers.url
   ? ''
   : `  - your address, in place of ${url} (wrangler.jsonc, apps/frontend/.env.prod)\n`}  - your Convex address, if you use it (CONVEX_URL in wrangler.jsonc, NUXT_PUBLIC_CONVEX_URL in apps/frontend/.env.prod)
-  - the two cookie secrets (apps/backend/README.md)
+  - the two cookie secrets (README.md, Deploy)
 ${repo.includes('/your-org/')
   ? `  - your repository, in place of ${repo}\n`
   : ''}

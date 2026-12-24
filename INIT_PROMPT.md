@@ -49,7 +49,7 @@ Welcome! Use this template to configure your new project based on the `starter-m
    4. **SST removal (optional):** If `REMOVE_SST` is true, SST files, scripts, dependencies, and references will be removed.
      <!-- + Context for Agent: SST removal guide:
      * Remove `sst.config.ts`, `.env.sst`
-     * Remove `sst` and `@types/aws-lambda` from `package.json`
+     * Remove `sst`, `@types/aws-lambda` and the `devSST` and `deploy:aws` scripts from `package.json`
      * Remove `apps/backend/src/aws.ts` and its entry in `apps/backend/tsdown.config.ts`
      * Remove related mentions from documents like `README.md`. -->
    5. **Project context update:** The agent will update all related documents like `README.md` and Memory Bank with your (revised) goals and descriptions.
