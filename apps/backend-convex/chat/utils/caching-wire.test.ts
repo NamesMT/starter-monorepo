@@ -33,13 +33,18 @@ function capturingFetch(): { fetch: any, body: () => Record<string, any> | undef
 
   const fetch = (async (_url: string, init: { body: string }) => {
     captured = JSON.parse(init.body)
-    return new Response(JSON.stringify({ error: { message: 'captured' } }), {
+    return new Response(JSON.stringify({
+      error: { message: 'captured' },
+    }), {
       status: 400,
       headers: { 'content-type': 'application/json' },
     })
   }) as any
 
-  return { fetch, body: () => captured }
+  return {
+    fetch,
+    body: () => captured,
+  }
 }
 
 /** Runs one turn through the real `streamText` path with this module's caching applied. */
@@ -49,15 +54,22 @@ async function sendTurn({ provider, model, instructions = 'SYSTEM PROMPT' }: {
   instructions?: string
 }) {
   const strategy = cachingStrategyFor(provider)
-  const prompt = { instructions, messages: conversation() }
-  const cacheable = strategy === 'anthropic-explicit' ? withAnthropicCacheBreakpoints(prompt) : prompt
+  const prompt = {
+    instructions,
+    messages: conversation(),
+  }
+  const cacheable = strategy === 'anthropic-explicit'
+    ? withAnthropicCacheBreakpoints(prompt)
+    : prompt
   const providerOptions = cachingCallProviderOptions(strategy, 'thread-abc')
 
   const result = streamText({
     model,
     instructions: cacheable.instructions,
     messages: cacheable.messages,
-    ...(providerOptions ? { providerOptions } : {}),
+    ...(providerOptions
+      ? { providerOptions }
+      : {}),
   })
 
   // The mocked fetch always errors, which is expected and irrelevant here; draining the
@@ -77,7 +89,11 @@ describe('cache markers on the wire', () => {
     })
 
     expect(body()!.system).toEqual([
-      { type: 'text', text: 'SYSTEM PROMPT', cache_control: { type: 'ephemeral' } },
+      {
+        type: 'text',
+        text: 'SYSTEM PROMPT',
+        cache_control: { type: 'ephemeral' },
+      },
     ])
 
     const messages = body()!.messages as any[]

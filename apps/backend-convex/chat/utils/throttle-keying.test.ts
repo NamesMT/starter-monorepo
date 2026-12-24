@@ -30,7 +30,9 @@ describe('save throttle keying', () => {
             saved.push(label)
             pending = false
           },
-          key === undefined ? { trailing: true } : { trailing: true, key },
+          key === undefined
+            ? { trailing: true }
+            : { trailing: true, key },
         )
       },
     }

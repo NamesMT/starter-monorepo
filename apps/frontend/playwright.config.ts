@@ -23,7 +23,10 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+    },
   ],
   // Reuse a dev server that is already up; start one only when there is none. The command
   // carries `NODE_TLS_REJECT_UNAUTHORIZED`, like the root `dev` scripts: without it

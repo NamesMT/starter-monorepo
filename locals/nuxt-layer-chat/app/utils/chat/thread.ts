@@ -7,7 +7,10 @@ export interface refreshThreadArgs {
   chatContext: ChatContext
 }
 export async function refreshThread(convex: ConvexClient | ConvexHttpClient, { threadId, chatContext }: refreshThreadArgs) {
-  await convex.query(api.threads.get, { threadId, lockerKey: getLockerKey(threadId) })
+  await convex.query(api.threads.get, {
+    threadId,
+    lockerKey: getLockerKey(threadId),
+  })
     .then((res) => {
       const foundLocallyAt = chatContext.threads.value.findIndex(t => t._id === threadId)
       if (foundLocallyAt !== -1)

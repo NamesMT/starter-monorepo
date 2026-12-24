@@ -79,7 +79,9 @@ async function refreshSession(auth: HonoEnv['Variables']['backend-auth'], userAu
   const { sessionId } = userAuth.private
   const isExpired = () => times.exp * 1000 <= Date.now()
   const failedAt = refreshFailedAt.get(sessionId)
-  const isPaused = failedAt !== undefined && now < failedAt + (isExpired() ? EXPIRED_REFRESH_PAUSE_MS : REFRESH_PAUSE_MS)
+  const isPaused = failedAt !== undefined && now < failedAt + (isExpired()
+    ? EXPIRED_REFRESH_PAUSE_MS
+    : REFRESH_PAUSE_MS)
 
   if (!isPaused) {
     try {
@@ -91,7 +93,10 @@ async function refreshSession(auth: HonoEnv['Variables']['backend-auth'], userAu
         console.error('refreshed token carries no session id')
 
       auth.data.userAuth = newSessionId
-        ? { ...userAuth, private: { accessToken, refreshToken, sessionId: newSessionId } }
+        ? {
+            ...userAuth,
+            private: { accessToken, refreshToken, sessionId: newSessionId },
+          }
         : undefined
       return
     }
@@ -128,7 +133,14 @@ function refreshUnavailable() {
 function tokenTimes(token: string): { exp: number, iat?: number } | undefined {
   try {
     const { exp, iat } = decode(token).payload
-    return typeof exp === 'number' ? { exp, iat: typeof iat === 'number' ? iat : undefined } : undefined
+    return typeof exp === 'number'
+      ? {
+          exp,
+          iat: typeof iat === 'number'
+            ? iat
+            : undefined,
+        }
+      : undefined
   }
   catch {
     return undefined
@@ -175,7 +187,10 @@ export function checkAuth({ throwOnUnauthenticated = true, throwOnBadToken = tru
       return await next()
     }
 
-    const payload = await verifyWithJwks(userAuth.private.accessToken, { ...await getWorkOSJwks(), allowedAlgorithms: ['RS256'] })
+    const payload = await verifyWithJwks(userAuth.private.accessToken, {
+      ...await getWorkOSJwks(),
+      allowedAlgorithms: ['RS256'],
+    })
       .catch((e) => {
         // Expired since `refreshSession` looked, e.g. while the JWKS loaded: due, not bad.
         if (e?.name === 'JwtTokenExpired')
@@ -211,8 +226,13 @@ export function checkAuth({ throwOnUnauthenticated = true, throwOnBadToken = tru
   // Optional auth: the session may be absent, so the requirement is "cookie or no cookie".
   // With `throwOnUnauthenticated: false` a bad token also only clears the session, hence no 401.
   const security: Record<string, string[]>[] = throwOnUnauthenticated
-    ? [{ [BACKEND_AUTH_SCHEME]: [] }]
-    : [{ [BACKEND_AUTH_SCHEME]: [] }, {}]
+    ? [
+        { [BACKEND_AUTH_SCHEME]: [] },
+      ]
+    : [
+        { [BACKEND_AUTH_SCHEME]: [] },
+        {},
+      ]
 
   return documentedAuth(middleware, security)
 }

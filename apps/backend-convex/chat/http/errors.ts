@@ -29,12 +29,16 @@ function statusFor(error: Error): 400 | 401 | 403 | 404 | 500 {
 
   if (error instanceof ConvexError) {
     const data = error.data as { msg?: string, message?: string, status?: number } | string | undefined
-    const explicit = typeof data === 'object' && data !== null ? data.status : undefined
+    const explicit = typeof data === 'object' && data !== null
+      ? data.status
+      : undefined
 
     if (explicit === 401 || explicit === 403 || explicit === 404 || explicit === 400)
       return explicit
 
-    const text = typeof data === 'string' ? data : data?.msg ?? data?.message ?? ''
+    const text = typeof data === 'string'
+      ? data
+      : data?.msg ?? data?.message ?? ''
     if (/not authenticated/i.test(text))
       return 401
     if (/not authorized|not allowed/i.test(text))
@@ -75,8 +79,12 @@ export function chatErrorHandler(error: Error, c: Context) {
   const message = error instanceof HTTPException
     ? error.message
     : (error instanceof ConvexError
-        ? (typeof error.data === 'string' ? error.data : (error.data as any)?.msg ?? (error.data as any)?.message ?? error.message)
+        ? (typeof error.data === 'string'
+            ? error.data
+            : (error.data as any)?.msg ?? (error.data as any)?.message ?? error.message)
         : error.message)
 
-  return c.json<ChatErrorBody>({ message: String(message ?? 'Bad request') }, status)
+  return c.json<ChatErrorBody>({
+    message: String(message ?? 'Bad request'),
+  }, status)
 }

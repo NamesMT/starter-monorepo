@@ -15,13 +15,17 @@ export const dummyGreetRoute = appFactory.createApp()
         200: {
           description: 'Successful response',
           content: {
-            'text/plain': { schema: resolver(type('string')) },
+            'text/plain': {
+              schema: resolver(type('string')),
+            },
           },
         },
         400: {
           description: 'Validation failed: `name` missing or empty, or `locale` not in the shared locale list',
           content: {
-            'application/json': { schema: { $ref: '#/components/schemas/Error' } },
+            'application/json': {
+              schema: { $ref: '#/components/schemas/Error' },
+            },
           },
         },
       },

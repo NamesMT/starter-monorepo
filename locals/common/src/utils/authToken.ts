@@ -6,8 +6,12 @@
  * Shared so the client polls when the server is actually willing to refresh.
  */
 export function tokenRefreshAt({ iat, exp }: { iat?: number, exp: number }): number {
-  const lifetime = iat === undefined ? 0 : exp - iat
-  const lead = lifetime > 0 ? Math.min(20 * 60, lifetime / 3) : 60
+  const lifetime = iat === undefined
+    ? 0
+    : exp - iat
+  const lead = lifetime > 0
+    ? Math.min(20 * 60, lifetime / 3)
+    : 60
 
   return (exp - lead) * 1000
 }

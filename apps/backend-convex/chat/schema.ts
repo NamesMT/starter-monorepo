@@ -62,7 +62,10 @@ export const chatTables = {
      * An edit's reply also carries the change it will make, and stays hidden until then.
      */
     awaitingOutput: v.optional(v.object({
-      edit: v.optional(v.object({ messageId: v.id('messages'), parts: v.array(partValidator) })),
+      edit: v.optional(v.object({
+        messageId: v.id('messages'),
+        parts: v.array(partValidator),
+      })),
     })),
     provider: v.string(),
     model: v.string(),

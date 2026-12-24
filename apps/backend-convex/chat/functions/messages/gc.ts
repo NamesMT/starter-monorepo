@@ -45,7 +45,9 @@ export function selectOrphans(
  * delete, and `_storage` has no index to iterate in place.
  */
 export const clearOrphanedAttachments = internalMutation({
-  args: { limit: v.optional(v.number()) },
+  args: {
+    limit: v.optional(v.number()),
+  },
   handler: async (ctx, args) => {
     const limit = args.limit ?? BATCH_SIZE
     const now = Date.now()
@@ -70,7 +72,9 @@ export const clearOrphanedAttachments = internalMutation({
       await ctx.storage.delete(storageId as any)
 
     // A full batch means more may remain; the next pass re-reads `referenced` anyway.
-    const remaining = orphans.length >= limit ? 1 : 0
+    const remaining = orphans.length >= limit
+      ? 1
+      : 0
     if (remaining > 0)
       await ctx.scheduler.runAfter(0, internal.messages.clearOrphanedAttachments, { limit })
 

@@ -52,17 +52,27 @@ describe('cachingStrategyFor', () => {
 
 describe('withAnthropicCacheBreakpoints', () => {
   it('marks the system instructions, which are identical on every turn', () => {
-    const result = withAnthropicCacheBreakpoints({ instructions: 'SYSTEM', messages: conversation() })
+    const result = withAnthropicCacheBreakpoints({
+      instructions: 'SYSTEM',
+      messages: conversation(),
+    })
 
     expect(result.instructions).toMatchObject({
       role: 'system',
       content: 'SYSTEM',
-      providerOptions: { anthropic: { cacheControl: { type: 'ephemeral' } } },
+      providerOptions: {
+        anthropic: {
+          cacheControl: { type: 'ephemeral' },
+        },
+      },
     })
   })
 
   it('marks only the last message, so the breakpoint advances with the conversation', () => {
-    const result = withAnthropicCacheBreakpoints({ instructions: 'SYSTEM', messages: conversation() })
+    const result = withAnthropicCacheBreakpoints({
+      instructions: 'SYSTEM',
+      messages: conversation(),
+    })
 
     expect(marker(result.messages[0]!)).toBeUndefined()
     expect(marker(result.messages[1]!)).toBeUndefined()
@@ -73,30 +83,40 @@ describe('withAnthropicCacheBreakpoints', () => {
     // A marker per message would exceed the ceiling of four on a normal thread, and Anthropic
     // silently discards the excess rather than erroring.
     const long: ModelMessage[] = Array.from({ length: 12 }, (_, i) => ({
-      role: i % 2 === 0 ? 'user' as const : 'assistant' as const,
+      role: i % 2 === 0
+        ? 'user' as const
+        : 'assistant' as const,
       content: `message ${i}`,
     }))
 
     const result = withAnthropicCacheBreakpoints({ instructions: 'SYSTEM', messages: long })
     const marked = result.messages.filter(message => marker(message)).length
-    const systemMarked = typeof result.instructions === 'object' ? 1 : 0
+    const systemMarked = typeof result.instructions === 'object'
+      ? 1
+      : 0
 
     expect(marked).toBe(1)
     expect(marked + systemMarked).toBeLessThanOrEqual(MAX_ANTHROPIC_BREAKPOINTS)
   })
 
   it('preserves unrelated providerOptions already on a message', () => {
-    const messages: ModelMessage[] = [{
-      role: 'user',
-      content: 'hi',
-      providerOptions: { openai: { promptCacheKey: 'keep-me' } },
-    }]
+    const messages: ModelMessage[] = [
+      {
+        role: 'user',
+        content: 'hi',
+        providerOptions: {
+          openai: { promptCacheKey: 'keep-me' },
+        },
+      },
+    ]
 
     const result = withAnthropicCacheBreakpoints({ messages })
 
     expect(result.messages[0]!.providerOptions).toMatchObject({
       openai: { promptCacheKey: 'keep-me' },
-      anthropic: { cacheControl: { type: 'ephemeral' } },
+      anthropic: {
+        cacheControl: { type: 'ephemeral' },
+      },
     })
   })
 
@@ -115,8 +135,14 @@ describe('withAnthropicCacheBreakpoints', () => {
   })
 
   it('passes through instructions that are already a system message array', () => {
-    const instructions = [{ role: 'system' as const, content: 'A' }, { role: 'system' as const, content: 'B' }]
-    const result = withAnthropicCacheBreakpoints({ instructions, messages: conversation() })
+    const instructions = [
+      { role: 'system' as const, content: 'A' },
+      { role: 'system' as const, content: 'B' },
+    ]
+    const result = withAnthropicCacheBreakpoints({
+      instructions,
+      messages: conversation(),
+    })
 
     expect(result.instructions).toBe(instructions)
   })
@@ -137,7 +163,9 @@ describe('openAiCacheKey', () => {
 describe('cachingCallProviderOptions', () => {
   it('sends the OpenAI cache key as a request setting', () => {
     expect(cachingCallProviderOptions('openai-key', 'thread-9'))
-      .toEqual({ openai: { promptCacheKey: 'thread-9' } })
+      .toEqual({
+        openai: { promptCacheKey: 'thread-9' },
+      })
   })
 
   it('sends nothing for Anthropic, whose markers live on messages instead', () => {

@@ -10,7 +10,9 @@ export default defineNuxtRouteMiddleware(async (to) => {
   // therefore `useThreadIdRef()`) can still point at the previous route. Read the
   // target params instead.
   const routeAll = to.params.all
-  const threadId = (Array.isArray(routeAll) ? routeAll[0] : routeAll) as Id<'threads'> | undefined
+  const threadId = (Array.isArray(routeAll)
+    ? routeAll[0]
+    : routeAll) as Id<'threads'> | undefined
   const lockerKey = to.query.lockerKey?.toString()
 
   if (!threadId || !lockerKey)

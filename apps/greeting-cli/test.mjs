@@ -20,7 +20,10 @@ test('help succeeds and invalid arguments fail on stderr', () => {
   const help = run('-h')
   assert.equal(help.status, 0)
   assert.match(help.stdout, /^Usage:/)
-  for (const args of [['--unknown'], ['a', 'b']]) {
+  for (const args of [
+    ['--unknown'],
+    ['a', 'b'],
+  ]) {
     const result = run(...args)
     assert.equal(result.status, 1)
     assert.equal(result.stdout, '')

@@ -13,7 +13,9 @@ export function authRefreshDelay(token: string | null, now = Date.now()) {
 
   try {
     const { iat, exp } = decode(token).payload
-    return exp === undefined ? max : Math.min(max, Math.max(30_000, tokenRefreshAt({ iat, exp }) - now))
+    return exp === undefined
+      ? max
+      : Math.min(max, Math.max(30_000, tokenRefreshAt({ iat, exp }) - now))
   }
   catch {
     return max

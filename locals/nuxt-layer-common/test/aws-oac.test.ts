@@ -68,7 +68,9 @@ describe('buildOacPayload', () => {
   it('hashes multipart bytes and forwards the boundary they were serialized with', async () => {
     const form = new FormData()
     form.append('a', 'hello')
-    form.append('file', new Blob([new Uint8Array([1, 2, 3])]), 'x.bin')
+    form.append('file', new Blob([
+      new Uint8Array([1, 2, 3]),
+    ]), 'x.bin')
 
     const { payload, received } = await sendAndCapture(form)
 

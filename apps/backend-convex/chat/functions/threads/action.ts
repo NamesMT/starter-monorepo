@@ -7,7 +7,12 @@ import { api, components, internal } from '../../../convex/_generated/api'
 import { action } from '../../../convex/_generated/server'
 
 const rateLimiter = new RateLimiter(components.rateLimiter, {
-  generateTitle: { kind: 'token bucket', rate: 10, period: MINUTE, capacity: 3 },
+  generateTitle: {
+    kind: 'token bucket',
+    rate: 10,
+    period: MINUTE,
+    capacity: 3,
+  },
 })
 
 export const generateTitle = action({

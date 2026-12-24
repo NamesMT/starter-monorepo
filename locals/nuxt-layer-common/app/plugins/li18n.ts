@@ -37,7 +37,9 @@ export default defineNuxtPlugin({
          */
         lmw: (v: string, stringOrLengthEstimate: string | number = 3) => li18n.renderKey
           ? v
-          : typeof stringOrLengthEstimate === 'string' ? stringOrLengthEstimate : '-'.repeat(stringOrLengthEstimate),
+          : typeof stringOrLengthEstimate === 'string'
+            ? stringOrLengthEstimate
+            : '-'.repeat(stringOrLengthEstimate),
       },
     }
   },

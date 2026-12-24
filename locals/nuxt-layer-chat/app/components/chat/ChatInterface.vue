@@ -35,7 +35,12 @@ const nearTopBottom = computed(() => {
 
   const nearTop = gapFromTop < 369
   const nearBottom = gapFromBottom < 369
-  return [nearTop && gapFromTop + 1, nearBottom && gapFromBottom + 1, lenis.targetScroll, scrollY.value]
+  return [
+    nearTop && gapFromTop + 1,
+    nearBottom && gapFromBottom + 1,
+    lenis.targetScroll,
+    scrollY.value,
+  ]
 })
 
 const threadIdRef = useThreadIdRef()
@@ -52,7 +57,9 @@ const canRewriteThread = computed(() => {
   if (!thread)
     return false
 
-  return thread.userId ? thread.userId === $auth.user?.id : true
+  return thread.userId
+    ? thread.userId === $auth.user?.id
+    : true
 })
 const fetchKey = ref(0)
 /** Makes the next fetch also remove messages the server no longer has. */
@@ -137,14 +144,19 @@ const { ignoreUpdates: ignorePathUpdate } = watchIgnorable(
 
     messages.value = cachedThreadsMessages[threadId as string] ?? []
 
-    const droppable = dropMissingNext ? settledIds(messages.value) : new Set<string>()
+    const droppable = dropMissingNext
+      ? settledIds(messages.value)
+      : new Set<string>()
     dropMissingNext = false
 
     nextTick(() => { doScrollBottom({ smooth: false, maybe: true }) })
 
     if (threadId) {
       isFetching.value = true
-      await convex.query(api.messages.listByThread, { threadId: threadId as Doc<'threads'>['_id'], lockerKey: getLockerKey(threadId) })
+      await convex.query(api.messages.listByThread, {
+        threadId: threadId as Doc<'threads'>['_id'],
+        lockerKey: getLockerKey(threadId),
+      })
         .then((messagesFromConvex) => {
           if (threadIdRef.value === threadId) {
             if (threadId === oldThreadId) {
@@ -223,7 +235,10 @@ watchImmediate(threadIdRef, (threadId) => {
     return
 
   console.log(`Subscribing to: ${threadId}`)
-  const args = { threadId: threadId as Id<'threads'>, lockerKey: getLockerKey(threadId) }
+  const args = {
+    threadId: threadId as Id<'threads'>,
+    lockerKey: getLockerKey(threadId),
+  }
   const { unsubscribe: unsubscribeLatest } = convex.onUpdate(
     api.messages.latestIdByThread,
     args,
@@ -290,7 +305,10 @@ async function handleSubmit({ input }: HandleSubmitArgs) {
     if (!lastMessage)
       throw new Error(`Can't branch off empty thread`)
 
-    return await _branchThreadFromMessage({ messageId: lastMessage._id, lockerKey: getLockerKey(lastMessage.threadId) })
+    return await _branchThreadFromMessage({
+      messageId: lastMessage._id,
+      lockerKey: getLockerKey(lastMessage.threadId),
+    })
       .then(() => { sleep(500).then(() => handleSubmit({ input })) })
   }
 
@@ -356,8 +374,12 @@ async function handleSubmit({ input }: HandleSubmitArgs) {
     const userMessage = {
       id: `user-${Date.now()}_${randomStr(4)}`,
       role: 'user',
-      parts: [{ type: 'text', text: userInput }],
-      context: { from: getChatNickname() },
+      parts: [
+        { type: 'text', text: userInput },
+      ],
+      context: {
+        from: getChatNickname(),
+      },
       attachments: optimisticAttachments,
     } as any as CustomMessage
     const agent = chatContext.activeAgent.value
@@ -437,7 +459,10 @@ async function pollToMessage({ message, resumeStreamId, threadId = threadIdRef.v
   }
 
   streamingMessagesMap[resumeStreamId] = true
-  activeStreams[resumeStreamId] = { message, abort: () => requestStop(message._id, threadId).catch(error => console.warn('Stop request failed:', error)) }
+  activeStreams[resumeStreamId] = {
+    message,
+    abort: () => requestStop(message._id, threadId).catch(error => console.warn('Stop request failed:', error)),
+  }
   console.log(`Polling: ${message.id}`)
 
   const messageFromConvex = await convex.query(api.messages.get, {
@@ -469,7 +494,10 @@ async function pollToMessage({ message, resumeStreamId, threadId = threadIdRef.v
 function followLastSave(messageId: Id<'messages'>, threadId: string) {
   const { unsubscribe } = convex.onUpdate(
     api.messages.get,
-    { messageId, lockerKey: getLockerKey(threadId) },
+    {
+      messageId,
+      lockerKey: getLockerKey(threadId),
+    },
     (stored) => {
       const message = findMessageById(messageId)
       if (message && !message.isStreaming && !stored.isStreaming && !stored.stoppedStreamId)
@@ -522,7 +550,10 @@ function resolveStreamingMessage(message: CustomMessage) {
 }
 
 async function requestStop(messageId: Id<'messages'>, threadId: string) {
-  await convex.mutation(api.messages.requestStop, { messageId, lockerKey: getLockerKey(threadId) })
+  await convex.mutation(api.messages.requestStop, {
+    messageId,
+    lockerKey: getLockerKey(threadId),
+  })
 }
 
 async function stopStreaming() {
@@ -705,7 +736,9 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
 
     // Text the server did not store is a provider failure, unless the user stopped it.
     if (onDiscarded && verdict !== 'stored') {
-      putBack(verdict === 'discarded' ? getMessageText(parts) : undefined)
+      putBack(verdict === 'discarded'
+        ? getMessageText(parts)
+        : undefined)
       return
     }
 
@@ -842,8 +875,15 @@ async function _editMessage({ messageId, content }: { messageId: string, content
   } as any as CustomMessage
 
   // Drop the replies after the edited message and append the new streaming one.
-  messages.value = [...messages.value.slice(0, index + 1), targetMessage]
-  Object.assign(message, { parts: [{ type: 'text', text: content }] })
+  messages.value = [
+    ...messages.value.slice(0, index + 1),
+    targetMessage,
+  ]
+  Object.assign(message, {
+    parts: [
+      { type: 'text', text: content },
+    ],
+  })
 
   await streamToMessage({
     message: targetMessage,
@@ -865,7 +905,9 @@ const sendMessageRef = useRouteQuery<string | undefined>('sendMessage')
 whenever(
   sendMessageRef,
   async (input) => {
-    await router.replace({ query: { ...router.currentRoute.value.query, sendMessage: undefined } })
+    await router.replace({
+      query: { ...router.currentRoute.value.query, sendMessage: undefined },
+    })
     await handleSubmit({ input })
   },
   { immediate: true },
@@ -900,7 +942,12 @@ function doScrollBottom({ smooth = true, maybe = false, tries = 0, lastScrollTop
 
   if (tries > 1) {
     countdown(250, () => {
-      sleep(0).then(() => doScrollBottom({ smooth, maybe, tries: tries - 1, lastScrollTop }))
+      sleep(0).then(() => doScrollBottom({
+        smooth,
+        maybe,
+        tries: tries - 1,
+        lastScrollTop,
+      }))
     }, { key: 'dSB', replace: true })
   }
 }

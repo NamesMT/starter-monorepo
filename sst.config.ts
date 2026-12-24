@@ -10,7 +10,9 @@ export default $config({
   app(input) {
     return {
       name: 'starter-monorepo',
-      removal: input?.stage === 'production' ? 'retain' : 'remove',
+      removal: input?.stage === 'production'
+        ? 'retain'
+        : 'remove',
       protect: ['production'].includes(input?.stage),
       home: 'aws',
     }
@@ -21,7 +23,13 @@ export default $config({
     const currentDir = dirname(fileURLToPath(import.meta.url))
     const rootDir = resolve(currentDir, '../../../')
     const backendDir = resolve(rootDir, 'apps/backend/')
-    config({ path: [resolve(backendDir, '.env.prod.local'), resolve(backendDir, '.env.prod'), resolve(backendDir, '.env')] })
+    config({
+      path: [
+        resolve(backendDir, '.env.prod.local'),
+        resolve(backendDir, '.env.prod'),
+        resolve(backendDir, '.env'),
+      ],
+    })
     // //
 
     const backend = new sst.aws.Function('Backend', {

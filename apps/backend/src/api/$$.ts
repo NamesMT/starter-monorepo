@@ -12,7 +12,9 @@ export const apiRoute = appFactory.createApp()
         200: {
           description: 'Service is up',
           content: {
-            'text/plain': { schema: resolver(type('string')) },
+            'text/plain': {
+              schema: resolver(type('string')),
+            },
           },
         },
       },

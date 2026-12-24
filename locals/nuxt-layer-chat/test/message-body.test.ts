@@ -38,7 +38,10 @@ describe('safeMessageBody', () => {
     ['base', '<base href="https://PWN">'],
   ])('leaves no element or attribute of: %s', async (_name, markdown) => {
     const body = safeMessageBody(await parse(markdown))
-    const elements = (node: any): any[] => [node, ...(node.children ?? []).flatMap(elements)].filter(n => n.type === 'element')
+    const elements = (node: any): any[] => [
+      node,
+      ...(node.children ?? []).flatMap(elements),
+    ].filter(n => n.type === 'element')
 
     expect(elements(body).filter(n => !['p', 'svg', 'span'].includes(n.tag))).toEqual([])
     expect(JSON.stringify(elements(body).map(n => n.props))).not.toContain('PWN')
@@ -67,19 +70,52 @@ describe('safeMessageBody', () => {
     ['linked stylesheet', '<link rel="stylesheet" href="https://a.test/fixed.css">'],
   ])('ignores styling: %s', async (_name, markdown) => {
     const body = safeMessageBody(await parse(markdown))
-    const active = (node: any): any[] => [node.props, node.tag === 'style' ? node.children : [], ...(node.children ?? []).map(active)]
+    const active = (node: any): any[] => [
+      node.props,
+      node.tag === 'style'
+        ? node.children
+        : [],
+      ...(node.children ?? []).map(active),
+    ]
 
     expect(JSON.stringify(active(body)).replaceAll('meta', '')).not.toMatch(/"[^"]*fixed/)
   })
 
   it('keeps the colours of highlighted code', () => {
     const css = 'html .default .shiki span {color: var(--shiki-default);background: var(--shiki-default-bg);}html.dark .shiki span {color: var(--shiki-dark);}'
-    const body = { type: 'root', children: [
-      { type: 'element', tag: 'pre', props: { className: ['language-ts', 'shiki', 'shiki-themes'], style: '--shiki-default:#24292e;--shiki-dark-bg:#24292e' }, children: [
-        { type: 'element', tag: 'span', props: { class: ['line'], line: 1, style: '--shiki-default:#D73A49;--shiki-dark:#F97583' }, children: [] },
-      ] },
-      { type: 'element', tag: 'style', props: {}, children: [{ type: 'text', value: css }] },
-    ] } as any
+    const body = {
+      type: 'root',
+      children: [
+        {
+          type: 'element',
+          tag: 'pre',
+          props: {
+            className: ['language-ts', 'shiki', 'shiki-themes'],
+            style: '--shiki-default:#24292e;--shiki-dark-bg:#24292e',
+          },
+          children: [
+            {
+              type: 'element',
+              tag: 'span',
+              props: {
+                class: ['line'],
+                line: 1,
+                style: '--shiki-default:#D73A49;--shiki-dark:#F97583',
+              },
+              children: [],
+            },
+          ],
+        },
+        {
+          type: 'element',
+          tag: 'style',
+          props: {},
+          children: [
+            { type: 'text', value: css },
+          ],
+        },
+      ],
+    } as any
 
     expect(safeMessageBody(body)).toEqual(body)
   })
@@ -116,7 +152,14 @@ describe('resolveEmbed', () => {
     expect(resolveEmbed(src, page)!.sandbox).not.toContain('allow-same-origin')
   })
 
-  it.each([undefined, 1, 'https://', 'javascript:alert(1)', 'data:text/html,x', 'blob:https://app.test/x'])('refuses %s', (src) => {
+  it.each([
+    undefined,
+    1,
+    'https://',
+    'javascript:alert(1)',
+    'data:text/html,x',
+    'blob:https://app.test/x',
+  ])('refuses %s', (src) => {
     expect(resolveEmbed(src, page)).toBeUndefined()
   })
 })

@@ -35,7 +35,12 @@ async function _deleteThread() {
     threadIdRef.value = ''
 
   threads.value.splice(threads.value.indexOf(thread), 1)
-  await deleteThread(convex, { threadId: thread._id, lockerKey: $auth.loggedIn ? undefined : getLockerKey(thread._id) })
+  await deleteThread(convex, {
+    threadId: thread._id,
+    lockerKey: $auth.loggedIn
+      ? undefined
+      : getLockerKey(thread._id),
+  })
 }
 </script>
 

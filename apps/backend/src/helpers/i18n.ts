@@ -50,5 +50,7 @@ export function translate(key: string, params: TranslateParams = {}, options: Tr
   const target = options.locale ?? defaultLocaleCode
   const message = getByPath(messages[target], key) ?? getByPath(messages[defaultLocaleCode], key)
 
-  return interpolate(typeof message === 'string' ? message : key, params)
+  return interpolate(typeof message === 'string'
+    ? message
+    : key, params)
 }

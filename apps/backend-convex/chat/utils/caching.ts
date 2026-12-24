@@ -49,7 +49,11 @@ export function cachingStrategyFor(provider: string): CachingStrategy {
 export const MAX_ANTHROPIC_BREAKPOINTS = 4
 
 /** The marker shape Anthropic and the AI SDK agree on for a 5-minute cache entry. */
-const CACHE_CONTROL: ProviderOptions = { anthropic: { cacheControl: { type: 'ephemeral' } } }
+const CACHE_CONTROL: ProviderOptions = {
+  anthropic: {
+    cacheControl: { type: 'ephemeral' },
+  },
+}
 
 /**
  * Places Anthropic's explicit cache breakpoints on a prompt.
@@ -77,7 +81,13 @@ export function withAnthropicCacheBreakpoints(input: {
 
   const lastIndex = messages.length - 1
   const markedMessages = messages.map((message, index) => index === lastIndex
-    ? { ...message, providerOptions: { ...message.providerOptions, ...CACHE_CONTROL } }
+    ? {
+        ...message,
+        providerOptions: {
+          ...message.providerOptions,
+          ...CACHE_CONTROL,
+        },
+      }
     : message)
 
   // The SDK applies a message-level marker to that message's last content block, and a system
@@ -108,8 +118,13 @@ export function openAiCacheKey(threadId: string | undefined): string {
  * Anthropic's markers must sit on messages, while OpenAI's cache key is a request setting.
  */
 export function cachingCallProviderOptions(strategy: CachingStrategy, threadId: string | undefined): ProviderOptions | undefined {
-  if (strategy === 'openai-key')
-    return { openai: { promptCacheKey: openAiCacheKey(threadId) } }
+  if (strategy === 'openai-key') {
+    return {
+      openai: {
+        promptCacheKey: openAiCacheKey(threadId),
+      },
+    }
+  }
 
   return undefined
 }

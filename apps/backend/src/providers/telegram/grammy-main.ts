@@ -26,14 +26,20 @@ export async function initGrammy() {
     botToken: env.GRAMMY_MAIN_TOKEN!,
   }
 
-  const missingEnvs = Object.entries(requiredEnvs).flatMap(([key, value]) => value ? [] : key)
+  const missingEnvs = Object.entries(requiredEnvs).flatMap(([key, value]) => value
+    ? []
+    : key)
   if (missingEnvs.length)
     throw new Error(`Missing required env: ${missingEnvs.join(', ')}`)
 
   const grammy = await setupGrammy({
     ...requiredEnvs,
     webHookSecretToken: env.GRAMMY_MAIN_WEBHOOK_SECRET_TOKEN!,
-    ...(env.GRAMMY_MAIN_BOT_INFO ? { botInfo: JSON.parse(env.GRAMMY_MAIN_BOT_INFO) } : {}),
+    ...(env.GRAMMY_MAIN_BOT_INFO
+      ? {
+          botInfo: JSON.parse(env.GRAMMY_MAIN_BOT_INFO),
+        }
+      : {}),
   })
 
   cacheProvider('grammy-main--grammy', grammy)

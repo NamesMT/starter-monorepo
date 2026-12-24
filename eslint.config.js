@@ -31,7 +31,10 @@ export default frontendNuxtConfig(await antfu(
   {
     rules: {
       // Relaxes inline statements a bit
-      'style/max-statements-per-line': ['error', { max: 2 }],
+      'style/max-statements-per-line': [
+        'error',
+        { max: 2 },
+      ],
       // Allow top-level await
       'antfu/no-top-level-await': 'off',
       // Allow banning ts comments with warn

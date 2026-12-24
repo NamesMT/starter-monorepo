@@ -81,7 +81,11 @@ function readFlags() {
       throw new Error('--name is required')
     return undefined
   }
-  return { chat: values.chat, name: parseName(values.name), url: values.url && parseUrl(values.url) }
+  return {
+    chat: values.chat,
+    name: parseName(values.name),
+    url: values.url && parseUrl(values.url),
+  }
 }
 
 /** The project's own GitHub address, unless it is still a clone of the template. */
@@ -93,7 +97,9 @@ function findRepo() {
   catch {}
   const [, slug] = remote.match(/github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/) ?? []
   const repo = slug && `https://github.com/${slug}`
-  return repo?.toLowerCase() === TEMPLATE_REPO.toLowerCase() ? undefined : repo
+  return repo?.toLowerCase() === TEMPLATE_REPO.toLowerCase()
+    ? undefined
+    : repo
 }
 
 let status
@@ -111,7 +117,9 @@ try {
   answers = readFlags() ?? await askAll()
 }
 catch (error) {
-  fail(error.name === 'AbortError' ? 'cancelled, nothing changed' : error.message)
+  fail(error.name === 'AbortError'
+    ? 'cancelled, nothing changed'
+    : error.message)
 }
 
 const { name, chat } = answers
@@ -130,11 +138,16 @@ const replacements = new Map([
   ['starter-monorepo', name],
 ])
 // One pass, so that inserted text is not replaced again.
-const templateText = new RegExp([...replacements.keys()].map(RegExp.escape).join('|'), 'g')
+const templateText = new RegExp([
+  ...replacements.keys(),
+].map(RegExp.escape).join('|'), 'g')
 const initLines = /^.*(?:`pnpm run init`|"init": "node scripts).*\r?\n/gm
 
 // It lists what it could not remove; the rest of the setup is still worth doing.
-const clean = chat || spawnSync(process.execPath, ['scripts/remove-chat.mjs'], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] }).status === 0
+const clean = chat || spawnSync(process.execPath, ['scripts/remove-chat.mjs'], {
+  cwd: root,
+  stdio: ['ignore', 'ignore', 'inherit'],
+}).status === 0
 
 // The changelog and the agent prompt are about the template itself.
 const files = run('git', 'ls-files', '-z', '--', ':!CHANGELOG.md', ':!INIT_PROMPT*.md').split('\0')
@@ -164,17 +177,27 @@ catch {
 }
 
 const problems = [
-  ...clean ? [] : ['remove by hand what [remove-chat] listed above'],
-  ...installed ? [] : ['installing dependencies failed: see above, then run `pnpm install --no-frozen-lockfile`'],
+  ...clean
+    ? []
+    : ['remove by hand what [remove-chat] listed above'],
+  ...installed
+    ? []
+    : ['installing dependencies failed: see above, then run `pnpm install --no-frozen-lockfile`'],
 ]
 if (problems.length)
   process.exitCode = 1
 
 console.log(`
-${problems.length ? `[init] ${name} is not ready yet:\n${problems.map(problem => `  - ${problem}`).join('\n')}\nThen review` : `[init] ${name} is ready${chat ? '' : ', without AI chat'}. Review`} it with \`git diff\` and commit.
+${problems.length
+  ? `[init] ${name} is not ready yet:\n${problems.map(problem => `  - ${problem}`).join('\n')}\nThen review`
+  : `[init] ${name} is ready${chat ? '' : ', without AI chat'}. Review`} it with \`git diff\` and commit.
 
 Set before deploying:
-${answers.url ? '' : `  - your address, in place of ${url} (wrangler.jsonc, apps/frontend/.env.prod)\n`}  - your Convex address, if you use it (CONVEX_URL in wrangler.jsonc, NUXT_PUBLIC_CONVEX_URL in apps/frontend/.env.prod)
+${answers.url
+  ? ''
+  : `  - your address, in place of ${url} (wrangler.jsonc, apps/frontend/.env.prod)\n`}  - your Convex address, if you use it (CONVEX_URL in wrangler.jsonc, NUXT_PUBLIC_CONVEX_URL in apps/frontend/.env.prod)
   - the two cookie secrets (apps/backend/README.md)
-${repo.includes('/your-org/') ? `  - your repository, in place of ${repo}\n` : ''}
+${repo.includes('/your-org/')
+  ? `  - your repository, in place of ${repo}\n`
+  : ''}
 \`INIT_PROMPT.md\` helps an AI agent with the rest, such as removing demo apps or SST. Delete it when you are done.`)

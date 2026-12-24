@@ -28,7 +28,10 @@ function makeCtx(totalDocs: number, opts: { budgetDocs?: number } = {}) {
           bytesRead: { used: 0, remaining: 16 * 1024 * 1024 },
           bytesWritten: { used: 0, remaining: 16 * 1024 * 1024 },
           databaseQueries: { used: 0, remaining: 4096 },
-          documentsRead: { used: reads, remaining: Math.max(0, budgetDocs - reads) },
+          documentsRead: {
+            used: reads,
+            remaining: Math.max(0, budgetDocs - reads),
+          },
           documentsWritten: { used: deleted.length, remaining: 16000 - deleted.length },
           functionsScheduled: { used: 0, remaining: 1000 },
           scheduledFunctionArgsBytes: { used: 0, remaining: 4 * 1024 * 1024 },

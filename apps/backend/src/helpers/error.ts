@@ -61,10 +61,16 @@ export const errorHandler: ErrorHandler<HonoEnv> = (err, c) => {
 
   // A token that fails verification is a statement about the caller, not about us. Hono's JWT
   // errors carry no status, so they would otherwise be reported as 500 and echo the raw token.
-  if (JWT_ERROR_NAMES.has(err.name))
-    return _makeErrorRes({ body: { message: 'invalid or expired session token', code: err.name }, status: 401 })
+  if (JWT_ERROR_NAMES.has(err.name)) {
+    return _makeErrorRes({
+      body: { message: 'invalid or expired session token', code: err.name },
+      status: 401,
+    })
+  }
 
-  return _makeErrorRes({ body: { message: err.message, code: err.name } })
+  return _makeErrorRes({
+    body: { message: err.message, code: err.name },
+  })
 
   // ### Local functions
   type _makeErrorResInput = { body: Record<string, any>, status?: ContentfulStatusCode }

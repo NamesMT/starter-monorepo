@@ -21,7 +21,13 @@ if (pkgName.length === 0) {
 }
 
 const packages = JSON.parse(
-  execFileSync('pnpm', ['-r', 'list', '--depth', '-1', '--json'], { cwd: root, encoding: 'utf8' }),
+  execFileSync('pnpm', [
+    '-r',
+    'list',
+    '--depth',
+    '-1',
+    '--json',
+  ], { cwd: root, encoding: 'utf8' }),
 )
 const target = packages.find(entry => entry.name === pkgName)
 

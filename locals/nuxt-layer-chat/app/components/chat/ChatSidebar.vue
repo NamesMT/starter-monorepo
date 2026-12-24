@@ -47,7 +47,10 @@ if ($auth.loggedIn) {
         // eslint-disable-next-line no-console
         console.info(`Migrating thread: ${thread._id} to user account`)
         thread.userId = $auth.user.id
-        migrateThreadToUser(convex, { threadId: thread._id, lockerKey: getLockerKey(thread._id) })
+        migrateThreadToUser(convex, {
+          threadId: thread._id,
+          lockerKey: getLockerKey(thread._id),
+        })
           .catch(async () => {
             await refreshThread(convex, { threadId: thread._id, chatContext })
           })
@@ -79,9 +82,16 @@ function _mergeToLocalThreads(tFC: Doc<'threads'>[]) {
 // Fuck TS in these situations
 // [other, pinned]
 const threadsPartitioned = useArrayReduce(threads, (a, c) => {
-  if (pinnedThreadIds.value.includes(c._id))
-    return [a[0], a[1].concat(c)] as [Doc<'threads'>[], Doc<'threads'>[]]
-  return [a[0].concat(c), a[1]] as [Doc<'threads'>[], Doc<'threads'>[]]
+  if (pinnedThreadIds.value.includes(c._id)) {
+    return [
+      a[0],
+      a[1].concat(c),
+    ] as [Doc<'threads'>[], Doc<'threads'>[]]
+  }
+  return [
+    a[0].concat(c),
+    a[1],
+  ] as [Doc<'threads'>[], Doc<'threads'>[]]
 }, [[], []] as [Doc<'threads'>[], Doc<'threads'>[]])
 
 const searchInput = ref('')
@@ -107,7 +117,10 @@ async function _freezeThread(thread: Doc<'threads'>) {
   const prevVal = thread.frozen
   thread.frozen = true
 
-  await freezeThread(convex, { threadId: thread._id, lockerKey: getLockerKey(thread._id) })
+  await freezeThread(convex, {
+    threadId: thread._id,
+    lockerKey: getLockerKey(thread._id),
+  })
     .catch(() => { thread.frozen = prevVal })
 }
 
@@ -115,7 +128,10 @@ async function _unfreezeThread(thread: Doc<'threads'>) {
   const prevVal = thread.frozen
   thread.frozen = undefined
 
-  await unfreezeThread(convex, { threadId: thread._id, lockerKey: getLockerKey(thread._id) })
+  await unfreezeThread(convex, {
+    threadId: thread._id,
+    lockerKey: getLockerKey(thread._id),
+  })
     .catch(() => { thread.frozen = prevVal })
 }
 

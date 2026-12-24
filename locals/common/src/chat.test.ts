@@ -87,7 +87,12 @@ describe('hosted provider definition', () => {
 describe('windowChatHistory', () => {
   /** Alternating user/assistant turns, as a real transcript is. */
   const alternating = (n: number) =>
-    Array.from({ length: n }, (_, i) => ({ role: i % 2 === 0 ? 'user' : 'assistant', id: `m${i}` }))
+    Array.from({ length: n }, (_, i) => ({
+      role: i % 2 === 0
+        ? 'user'
+        : 'assistant',
+      id: `m${i}`,
+    }))
   const ids = (messages: { id: string }[]) => messages.map(m => m.id)
 
   it('returns a short history untouched', () => {
@@ -118,7 +123,10 @@ describe('windowChatHistory', () => {
   })
 
   it('leaves an already user-first window alone', () => {
-    const messages = [{ role: 'user', id: 'u' }, { role: 'assistant', id: 'a' }]
+    const messages = [
+      { role: 'user', id: 'u' },
+      { role: 'assistant', id: 'a' },
+    ]
 
     expect(ids(windowChatHistory(messages, 2))).toEqual(['u', 'a'])
   })
@@ -148,7 +156,12 @@ describe('chat parts', () => {
     const parts: ChatPart[] = [
       { type: 'reasoning', text: 'thinking...' },
       { type: 'text', text: 'Hello' },
-      { type: 'dynamic-tool', toolName: 'calc', toolCallId: 'c1', state: 'output-available' },
+      {
+        type: 'dynamic-tool',
+        toolName: 'calc',
+        toolCallId: 'c1',
+        state: 'output-available',
+      },
       { type: 'text', text: ' world' },
     ]
 
@@ -167,13 +180,20 @@ describe('chat parts', () => {
     for (const token of ['Hel', 'lo', ' world'])
       appendTextPart(parts, token)
 
-    expect(parts).toEqual([{ type: 'text', text: 'Hello world' }])
+    expect(parts).toEqual([
+      { type: 'text', text: 'Hello world' },
+    ])
   })
 
   it('starts a new text part after a tool call, preserving order', () => {
     const parts: ChatPart[] = []
     appendTextPart(parts, 'before')
-    upsertToolPart(parts, { toolCallId: 'c1', toolName: 'calc', state: 'input-available', input: { a: 1 } })
+    upsertToolPart(parts, {
+      toolCallId: 'c1',
+      toolName: 'calc',
+      state: 'input-available',
+      input: { a: 1 },
+    })
     appendTextPart(parts, 'after')
 
     expect(parts.map(p => p.type)).toEqual(['text', 'dynamic-tool', 'text'])
@@ -182,17 +202,29 @@ describe('chat parts', () => {
 
   it('merges a tool call in place when its result arrives', () => {
     const parts: ChatPart[] = []
-    upsertToolPart(parts, { toolCallId: 'c1', toolName: 'calc', state: 'input-available', input: { a: 1 } })
-    upsertToolPart(parts, { toolCallId: 'c1', toolName: 'calc', state: 'output-available', output: 2 })
-
-    expect(parts).toEqual([{
-      type: 'dynamic-tool',
+    upsertToolPart(parts, {
+      toolCallId: 'c1',
+      toolName: 'calc',
+      state: 'input-available',
+      input: { a: 1 },
+    })
+    upsertToolPart(parts, {
       toolCallId: 'c1',
       toolName: 'calc',
       state: 'output-available',
-      input: { a: 1 },
       output: 2,
-    }])
+    })
+
+    expect(parts).toEqual([
+      {
+        type: 'dynamic-tool',
+        toolCallId: 'c1',
+        toolName: 'calc',
+        state: 'output-available',
+        input: { a: 1 },
+        output: 2,
+      },
+    ])
   })
 
   it('keeps separate tool calls apart', () => {
