@@ -43,7 +43,7 @@ jobs:
       - run: pnpm run init --name my-app --url https://my-app.example.org ${{ matrix.flags }}
       - name: Look for leftovers of the template
         run: |
-          ! git grep -nIiE 'starter-monorepo|isthe\.top|octopus|panther|client_01|© [0-9]+ NamesMT|init\.mjs|pnpm run init' \
+          ! git grep -nIiE 'starter-monorepo|isthe\.top|octopus|panther|client_01|\}\} NamesMT|init\.mjs|pnpm run init' \
             -- ':!CHANGELOG.md' ':!INIT_PROMPT*.md'
       - name: Look for leftovers of chat
         if: matrix.flags == '--no-chat'
