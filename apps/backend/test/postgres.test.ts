@@ -1,4 +1,5 @@
 import process from 'node:process'
+import { inspect } from 'node:util'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { startApp } from './signedIn.helper'
 
@@ -61,6 +62,18 @@ describe('/api/dummy/postgres', () => {
       param: { id: '1 or 1=1' },
     })).status).toBe(400)
   })
+
+  it('keeps the values of a failed query out of the answer and the log', async () => {
+    const { signIn } = await startApp({ POSTGRES_MAIN_URL: 'postgres://127.0.0.1:1/none' })
+    const api = await signIn('private_value')
+    const res = await api.postgres.$get({ query: {} })
+
+    expect(res.status).toBe(500)
+    expect(await res.text()).not.toContain('private_value')
+    const log = inspect(vi.mocked(console.error).mock.calls, { depth: null })
+    expect(log).toContain('ECONNREFUSED')
+    expect(log).not.toContain('private_value')
+  })
 })
 
 describe.skipIf(!POSTGRES_MAIN_URL)('/api/dummy/postgres with the real server', () => {
@@ -112,5 +125,29 @@ describe.skipIf(!POSTGRES_MAIN_URL)('/api/dummy/postgres with the real server', 
       json: { text: 'one too many' },
     })).status).toBe(409)
     expect((await (await other.postgres.$get({ query: {} })).json()).notes.map(note => note.text)).toEqual(['theirs'])
+  })
+
+  it('keeps the limit exact when requests come at the same moment', { timeout: 60_000 }, async () => {
+    const { signIn } = await startApp({ POSTGRES_MAIN_URL })
+    const api = await signIn(`user_${crypto.randomUUID()}`)
+    const create = async () => (await api.postgres.$post({
+      json: { text: 'at once' },
+    })).status
+    const burst = async (requests: number) => (await Promise.all(Array.from({ length: requests }, create)))
+      .filter(status => status === 201)
+      .length
+
+    expect(await burst(300)).toBe(100)
+
+    // Deleting a note twice at the same moment makes room for one.
+    const { notes } = await (await api.postgres.$get({ query: {} })).json()
+    const deleted = await Promise.all([
+      ...notes,
+      ...notes,
+    ].map(async ({ id }) => (await api.postgres[':id'].$delete({
+      param: { id: `${id}` },
+    })).status))
+    expect(deleted.filter(status => status === 204)).toHaveLength(20)
+    expect(await burst(50)).toBe(20)
   })
 })
