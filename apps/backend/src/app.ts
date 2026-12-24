@@ -49,6 +49,13 @@ export const app = appFactory.createApp()
     credentials: true,
   }))
 
+  // Answers depend on cookies, which a CDN in front may leave out of its cache key
+  .use('/api/*', async (c, next) => {
+    await next()
+    if (!c.res.headers.has('Cache-Control'))
+      c.header('Cache-Control', 'private, no-store')
+  })
+
   // HSTS is left to the domain's owner: Hono's default also covers all subdomains
   .use('/api/*', secureHeaders({ strictTransportSecurity: false }))
 
