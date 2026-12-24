@@ -1,8 +1,65 @@
+import { randomStr } from '@namesmt/utils'
+
 export interface AgentObject {
   provider: string
   model: string
   modelSettings?: CommonModelSettings
   apiKey?: string
+  /** Only with a provider id from {@link createCustomProviderId}. */
+  custom?: CustomProvider
+}
+
+/** An endpoint the user added, called with the wire format of its type. */
+export interface CustomProvider {
+  type: 'openai' | 'anthropic'
+  /** As the user typed it; {@link parseProviderBaseUrl} makes sense of it. */
+  baseURL: string
+  /** For display only: it is neither unique nor sent to the server. */
+  name?: string
+}
+
+/** Unique within one browser's settings. Never has a `/`, which separates provider and model. */
+export function createCustomProviderId() {
+  return `custom:${randomStr(12)}`
+}
+
+export function isCustomProviderId(provider: string) {
+  return /^custom:[\w-]{1,64}$/.test(provider)
+}
+
+/**
+ * The URL a custom provider's requests go below, or `undefined` for one that cannot be used.
+ *
+ * Takes a base URL or a whole endpoint. A base URL without a version gets `/v1`, as vendors often
+ * document it without; an endpoint is taken at its word.
+ */
+export function parseProviderBaseUrl({ type, baseURL }: Pick<CustomProvider, 'type' | 'baseURL'>): string | undefined {
+  let url: URL
+  try {
+    url = new URL(baseURL.trim())
+  }
+  catch {
+    return undefined
+  }
+  if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.search || url.hash)
+    return undefined
+
+  const path = url.pathname.replace(/\/+$/, '')
+  const base = path.replace(/\/(?:chat\/completions|messages)$/, '')
+  // OpenAI-compatible paths can be anything, like `/v1beta/openai`.
+  const needsVersion = base === path && (!path || (type === 'anthropic' && !/\/v\d\w*$/.test(path)))
+
+  return `${url.origin}${base}${needsVersion
+    ? '/v1'
+    : ''}`
+}
+
+/** The address a custom provider's requests go to, to show it before a key is sent there. */
+export function providerRequestUrl(custom: Pick<CustomProvider, 'type' | 'baseURL'>) {
+  const base = parseProviderBaseUrl(custom)
+  return base && `${base}${custom.type === 'anthropic'
+    ? '/messages'
+    : '/chat/completions'}`
 }
 
 /**
@@ -169,6 +226,8 @@ export interface HostedProvider extends CommonProviderAgentsSettings {
 export interface CommonProviderAgentsSettings {
   enabled: boolean
   apiKey?: string
+  /** Only on providers the user added, whose key in the record is a {@link createCustomProviderId}. */
+  custom?: CustomProvider
   models: {
     [key: string]: CommonModelSettings
   }
@@ -240,16 +299,6 @@ export const CHAT_INPUT_LIMITS = {
   /** Output tokens a caller may request; the rest is the model's own default. */
   maxOutputTokens: 8_000,
 } as const
-
-/**
- * Fallback attachment capabilities used when a model does not declare its own
- * `attachments` accept list. Kept deliberately conservative.
- */
-export const DEFAULT_ATTACHMENT_ACCEPT = [
-  'image/*',
-  'application/pdf',
-  'text/*',
-] as const
 
 /**
  * One entry in the hosted free chain: where to reach it and what it can do.

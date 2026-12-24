@@ -13,7 +13,7 @@ import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { api, internal } from '../../convex/_generated/api'
 import { assertThreadOwner } from '../functions/threads/utils'
-import { getAgentModel, getModelAttachmentAccept } from '../utils/agent'
+import { getAgentModel, getHostedAttachmentAccept } from '../utils/agent'
 import { buildModelMessages } from '../utils/message'
 import { rateLimiter } from '../utils/rate-limiter'
 import { closeFailedStart, startReply } from './reply'
@@ -83,7 +83,7 @@ async function prepareRegenerate({ ctx, request, thread, userIdentity }: Prepare
     throw new ConvexError({ status: 400, msg: `This reply can only be regenerated with "${provider}" and its API key` })
 
   // Built before the mutation, so an unusable request changes nothing.
-  const languageModel = getAgentModel({ provider, model, apiKey: request.apiKey })
+  const languageModel = getAgentModel({ ...request, provider, model })
 
   // Only the turns before this reply: it is answering the message that prompted it, so
   // including later messages would make the model reply to the newest one instead.
@@ -97,6 +97,7 @@ async function prepareRegenerate({ ctx, request, thread, userIdentity }: Prepare
     provider,
     model,
     languageModel,
+    custom: request.custom,
     modelOptions: request.modelOptions,
     personalContext: request.personalContext,
     messagesContext,
@@ -145,6 +146,7 @@ async function prepareEdit({ ctx, request, thread, userIdentity }: PrepareArgs, 
     provider,
     model,
     languageModel,
+    custom: request.custom,
     modelOptions: request.modelOptions,
     personalContext: request.personalContext,
     messagesContext,
@@ -161,8 +163,8 @@ async function prepareNewTurn({ ctx, request, thread, userIdentity }: PrepareArg
     throw new ConvexError('The message is empty')
 
   // Both before the mutation, so a rejected request leaves no trace.
-  const accept = provider === 'hosted' || !request.attachmentAccept.length
-    ? getModelAttachmentAccept({ provider, model })
+  const accept = provider === 'hosted'
+    ? getHostedAttachmentAccept(model)
     : request.attachmentAccept
   const languageModel = getAgentModel(request)
   const attachments = await resolveAttachments(ctx, request.attachments, accept)
@@ -194,6 +196,7 @@ async function prepareNewTurn({ ctx, request, thread, userIdentity }: PrepareArg
     provider,
     model,
     languageModel,
+    custom: request.custom,
     modelOptions: request.modelOptions,
     personalContext: request.personalContext,
     messagesContext,

@@ -3,7 +3,7 @@ import type { LanguageModel, ModelMessage, UIMessageChunk } from 'ai'
 import type { Id } from '../../convex/_generated/dataModel'
 import type { ActionCtx } from '../../convex/_generated/server'
 import type { ChatRequest } from './request'
-import { appendReasoningPart, appendTextPart, upsertToolPart } from '@local/common/src/chat'
+import { appendReasoningPart, appendTextPart, isCustomProviderId, upsertToolPart } from '@local/common/src/chat'
 import { createUIMessageStreamResponse, stepCountIs, streamText, toUIMessageStream } from 'ai'
 import { throttle } from 'kontroll'
 import { internal } from '../../convex/_generated/api'
@@ -28,7 +28,7 @@ const CANCEL_POLL_MS = 1000
 const STOP_SAVE_TIMEOUT_MS = 5000
 
 /** A turn that is stored and ready to be answered. */
-export interface Turn extends Pick<ChatRequest, 'provider' | 'model' | 'modelOptions' | 'personalContext'> {
+export interface Turn extends Pick<ChatRequest, 'provider' | 'model' | 'custom' | 'modelOptions' | 'personalContext'> {
   languageModel: LanguageModel
   messagesContext: ModelMessage[]
   streamId: string
@@ -82,6 +82,7 @@ function respondWithAiStream({
   provider,
   model,
   languageModel,
+  custom,
   modelOptions,
   personalContext,
   messagesContext,
@@ -175,7 +176,10 @@ function respondWithAiStream({
 
   // Prompt caching. Without markers every turn of a thread re-sends the whole window at full
   // input price, even though each turn's text is a superset of the previous one.
-  const cachingStrategy = cachingStrategyFor(provider)
+  // A custom provider's id says nothing, but its type does.
+  const cachingStrategy = cachingStrategyFor(isCustomProviderId(provider) && custom?.type === 'anthropic'
+    ? 'anthropic'
+    : provider)
   const prompt = {
     instructions: buildSystemPrompt({ model, modelSettings: modelOptions }, personalContext),
     messages: messagesContext,

@@ -6,10 +6,11 @@ import { createGoogle } from '@ai-sdk/google'
 import { createGroq } from '@ai-sdk/groq'
 import { createOpenAI } from '@ai-sdk/openai'
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
-import { DEFAULT_ATTACHMENT_ACCEPT, getHostedFreeModel, HOSTED_AUTO_MODEL, HOSTED_FREE_CHAIN, HOSTED_MODELS } from '@local/common/src/chat'
+import { getHostedFreeModel, HOSTED_AUTO_MODEL, HOSTED_FREE_CHAIN, HOSTED_MODELS, isCustomProviderId } from '@local/common/src/chat'
 import { createOpenRouter } from '@openrouter/ai-sdk-provider'
 import { createFallback } from 'ai-fallback'
 import { getErrorMessage, normalizePossibleSDKError } from '../../utils/error'
+import { getCustomModel } from './custom-provider'
 
 /**
  * Resolves a hosted chain entry to a live language model.
@@ -68,13 +69,16 @@ export function getHostedModel(model: string): LanguageModel {
   }) as unknown as LanguageModel
 }
 
-export function getAgentModel({ provider, model, apiKey }: AgentObject): LanguageModel {
+export function getAgentModel({ provider, model, apiKey, custom }: AgentObject): LanguageModel {
   if (provider === 'hosted') {
     if (!HOSTED_MODELS[model])
       throw new Error(`Invalid model for hosted provider`)
 
     return getHostedModel(model)
   }
+
+  if (isCustomProviderId(provider))
+    return getCustomModel({ model, apiKey, custom })
 
   // A BYOK provider must bring its own key. Each provider factory falls back to its own
   // `process.env[<PROVIDER>_API_KEY]` when `apiKey` is undefined, so letting an absent key
@@ -99,19 +103,11 @@ export function getAgentModel({ provider, model, apiKey }: AgentObject): Languag
 }
 
 /**
- * The attachment capabilities the server enforces for a given model.
- *
- * This is the authoritative allow-list: the client uses the user's per-model
- * settings for UX, but the server never trusts those. Hosted capabilities come
- * from the shared `HOSTED_MODELS` map so both sides stay in step.
+ * The files a hosted model takes, from the same map the client uses. For the other providers only
+ * the user can know, so the client sends its own list.
  */
-export function getModelAttachmentAccept({ provider, model }: Pick<AgentObject, 'provider' | 'model'>): readonly string[] {
-  if (provider === 'hosted')
-    return HOSTED_MODELS[model]?.attachments ?? []
-
-  // BYOK providers: we don't ship a per-model capability registry, so fall back to
-  // the conservative shared default. Unknown models are not trusted with more.
-  return DEFAULT_ATTACHMENT_ACCEPT
+export function getHostedAttachmentAccept(model: string): readonly string[] {
+  return HOSTED_MODELS[model]?.attachments ?? []
 }
 
 /**

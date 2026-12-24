@@ -24,9 +24,14 @@ export const chatRequestSchema = z.object({
   provider: z.string(),
   model: z.string(),
   apiKey: z.string().optional(),
+  /** The endpoint of a `custom:` provider; ignored for the others, whose keys must only go to them. */
+  custom: z.object({
+    type: z.enum(['openai', 'anthropic']),
+    baseURL: z.string().max(500),
+  }).optional(),
   content: z.string().max(CHAT_INPUT_LIMITS.maxContentLength).optional(),
   attachments: z.array(attachmentReferenceSchema).default([]),
-  /** The files the user says the model takes. The server knows better for hosted models. */
+  /** The files the user says the model takes; empty means none. Ignored for hosted models. */
   attachmentAccept: z.array(z.string()).default([]),
   modelOptions: z.object({
     temperature: z.number().min(0).max(2).optional(),

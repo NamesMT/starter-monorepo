@@ -954,6 +954,69 @@ describe('a start that fails after the row was opened', () => {
   })
 })
 
+describe('a custom provider', () => {
+  const custom = { type: 'openai', baseURL: 'https://api.x.com' }
+
+  it('is called at its own address with its own key, for a new turn and an edit', async () => {
+    const agent = {
+      provider: 'custom:x',
+      model: 'm',
+      apiKey: 'X-KEY',
+      custom,
+    }
+    await post({ ...agent, content: 'Q3' })
+    await post({ ...agent, content: 'Q1 edited', editMessageId: 'u1' })
+
+    expect(outbound.map(({ url, auth }) => ({ url, auth }))).toEqual(Array.from({ length: 2 }, () => ({
+      url: 'https://api.x.com/v1/chat/completions',
+      auth: 'Bearer X-KEY',
+    })))
+  })
+
+  it('has Anthropic\'s cache markers when it is of that type', async () => {
+    for (const type of ['openai', 'anthropic']) {
+      await post({
+        provider: 'custom:x',
+        model: 'm',
+        custom: { ...custom, type },
+        content: 'Q3',
+      })
+    }
+
+    expect(outbound.map(({ body }) => JSON.stringify(body).includes('cache_control'))).toEqual([false, true])
+  })
+
+  it('leaves the thread untouched when its address is refused', async () => {
+    const { status } = await post({
+      provider: 'custom:x',
+      model: 'm',
+      custom: { ...custom, baseURL: 'http://127.0.0.1' },
+      content: 'Q3',
+    })
+
+    expect(status).toBe(400)
+    expect(writes).toEqual([])
+    expect(outbound).toEqual([])
+  })
+
+  it('cannot regenerate the reply of another one', async () => {
+    rows[1]!.provider = 'custom:other'
+    const regenerateWith = (provider: string) => post({
+      provider,
+      model: 'm',
+      custom,
+      apiKey: 'X-KEY',
+      regenerateMessageId: 'a1',
+    })
+
+    expect((await regenerateWith('custom:x')).status).toBe(400)
+    expect(outbound).toEqual([])
+
+    await regenerateWith('custom:other')
+    expect(outbound).toHaveLength(1)
+  })
+})
+
 describe('a request the caller got wrong', () => {
   const attachment = (storageId: string) => ({
     storageId,
@@ -1025,6 +1088,32 @@ describe('a request the caller got wrong', () => {
     expect(JSON.parse(fn.exportArgs()).value[arg].fieldType.type).toBe('string')
   })
 
+  it.each([
+    ['openai', undefined],
+    [
+      'custom:x',
+      { type: 'openai', baseURL: 'https://api.x.com' },
+    ],
+  ])('refuses files for a model that is not said to take any: %s', async (provider, custom) => {
+    const { status, text } = await post({
+      provider,
+      custom,
+      model: 'm',
+      apiKey: 'K',
+      attachments: [
+        attachment('0'),
+      ],
+    }, {
+      storage: {
+        get: async () => ({ type: 'image/png', size: 1 }),
+      },
+    })
+
+    expect(status).toBe(400)
+    expect(text).toContain('does not support the type')
+    expect(writes).toEqual([])
+  })
+
   it('refuses files that are too large together, before reading the one that is too much', async () => {
     const blobs = Array.from({ length: 3 }, () => ({
       type: 'image/png',
@@ -1035,6 +1124,7 @@ describe('a request the caller got wrong', () => {
       provider: 'openai',
       model: 'gpt-4o',
       apiKey: 'K',
+      attachmentAccept: ['image/*'],
       attachments: blobs.map((_, index) => attachment(String(index))),
     }, {
       storage: {
