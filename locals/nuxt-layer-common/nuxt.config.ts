@@ -122,7 +122,6 @@ export default defineNuxtConfig({
     '@nuxtjs/color-mode',
     '@nuxt/image',
     '@nuxt/fonts',
-    'nuxt-svgo',
     // 'nuxt-booster',
     'shadcn-nuxt',
     'convex-nuxt',
@@ -226,12 +225,6 @@ export default defineNuxtConfig({
   css: [
     resolve(currentDir, 'app/assets/css/main.scss'),
   ],
-
-  svgo: {
-    autoImportPath: false,
-    svgo: false,
-    defaultImport: 'component',
-  },
 
   // @nuxt/eslint
   eslint: {
