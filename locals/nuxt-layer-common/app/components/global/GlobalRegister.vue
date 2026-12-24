@@ -41,6 +41,4 @@ onAppOutdated((manifest) => {
       </filter>
     </defs>
   </svg>
-
-  <DevRegister />
 </template>

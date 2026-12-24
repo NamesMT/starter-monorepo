@@ -19,7 +19,7 @@ Most features are inherited from the layer; the highlights it enables here:
 
 * `app/pages/showcase.vue` — the layer's `LiquidGlassDiv` over a high-frequency backdrop, plus Sonner toasts (the layer's `sonner` kit)
 * The layer's shadcn-vue UI kit (`Button`, `Card`, `Input`, `Switch`, ...), all auto-imported
-* Layer auto-imports for composables/utils (`useLocalState`, `useHHMMSSFormat`, `cn`, `getRandomThoughtPlaceholder`) and i18n
+* Layer auto-imports for composables/utils (`useLocalState`, `cn`, `getRandomThoughtPlaceholder`) and i18n
 
 Check the [Nuxt documentation](https://nuxt.com/) to learn more.
 

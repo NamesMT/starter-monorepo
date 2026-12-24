@@ -98,9 +98,11 @@ const { isPending, isError, data, error } = useQuery({
           </div>
           <div>
             <dt>{{ $t('pages.home.dateDisplay.label') }}</dt>
-            <dd :key="$li18n.renderKey" class="font-semibold">
-              {{ dayjs().format('dddd') }}
-              <!-- Note: You should use the newly added <NuxtTime/> component for day formatting btw, dayjs is kept here for demo reference -->
+            <dd class="font-semibold">
+              <!-- Client only: a prerendered page would show the day of the build. -->
+              <ClientOnly>
+                <NuxtTime :datetime="Date.now()" weekday="long" :locale="locale ?? undefined" />
+              </ClientOnly>
             </dd>
           </div>
         </dl>

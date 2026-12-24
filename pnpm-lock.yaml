@@ -272,9 +272,6 @@ catalogs:
     convex-vue:
       specifier: ^0.1.5
       version: 0.1.5
-    dayjs:
-      specifier: ^1.11.23
-      version: 1.11.23
     destr:
       specifier: ^2.0.5
       version: 2.0.5
@@ -783,9 +780,6 @@ importers:
 
   locals/common:
     dependencies:
-      dayjs:
-        specifier: 'catalog:'
-        version: 1.11.23
       pathe:
         specifier: 'catalog:'
         version: 2.0.3
@@ -6350,9 +6344,6 @@ packages:
 
   csstype@3.2.4:
     resolution: {integrity: sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==}
-
-  dayjs@1.11.23:
-    resolution: {integrity: sha512-QDTCU0M0MxR3hQfnlDJfwekQiaanm1ubOD231u73WBckQ/fsamwRLiE2GBz6D3a/xF1NgfiDLJjXBa1hYOYTtQ==}
 
   db0@0.3.4:
     resolution: {integrity: sha512-RiXXi4WaNzPTHEOu8UPQKMooIbqOEyqA1t7Z6MsdxSCeb8iUC9ko3LcmsLmeUt2SM5bctfArZKkRQggKZz7JNw==}
@@ -18037,8 +18028,6 @@ snapshots:
     optional: true
 
   csstype@3.2.4: {}
-
-  dayjs@1.11.23: {}
 
   db0@0.3.4: {}
 

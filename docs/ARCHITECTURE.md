@@ -23,7 +23,7 @@
 
 - Code used by more than one app goes in `locals/*`, never duplicated inside an app.
 - `locals/*` is imported by source path (`@local/common/src/...`) because the packages declare no `exports`/`main`.
-- Apps must provide every dependency that `@local/common` sources import; it declares only `dayjs`/`pathe` itself, so consumers supply the rest.
+- Apps must provide every dependency that `@local/common` sources import; it declares only `pathe` itself, so consumers supply the rest.
 - Backend `#src/providers` = 3rd-party connectors grouped by purpose (`auth/`, `baas/`, `db/`, `storage/`, `telegram/`).
 - Backend `#src/services` = orchestration over providers — reserved by convention, `src/services/` does not exist yet.
 - Backend `#src/helpers` = globally reusable code (`arktype`, `error`, `factory`, `i18n`, `openapi`).

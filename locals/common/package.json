@@ -12,7 +12,6 @@
     "check": "pnpm run lint && pnpm run test:types && pnpm run test"
   },
   "dependencies": {
-    "dayjs": "catalog:",
     "pathe": "catalog:"
   },
   "devDependencies": {

@@ -6,7 +6,6 @@ definePageMeta({
 // Composables, utils and the UI kit below are auto-imported from the shared layer.
 const siteConfig = useSiteConfig()
 const nickname = useLocalState<string>('frontend-second/nickname', () => '')
-const currentTime = useHHMMSSFormat(new Date())
 const placeholder = getRandomThoughtPlaceholder()
 </script>
 
@@ -15,11 +14,7 @@ const placeholder = getRandomThoughtPlaceholder()
     <SecondHero
       :title="$ts('hello')"
       :subtitle="siteConfig.description"
-    >
-      <p>
-        {{ $t('pages.home.dateDisplay.label') }}: <strong>{{ currentTime }}</strong>
-      </p>
-    </SecondHero>
+    />
 
     <Card>
       <CardHeader>
