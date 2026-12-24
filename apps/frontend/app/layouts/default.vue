@@ -18,7 +18,7 @@ watch(() => route.name, () => { windowsScroll.measure() })
 
 <template>
   <div class="px-5 flex flex-col w-full min-h-dvh lg:px-10">
-    <a href="#app-body" class="kit-plate sr-only focus:(p-3 left-5 top-5 fixed z-30 not-sr-only)">
+    <a href="#app-body" class="text-sm kit-plate font-semibold p-3 kit-focus left-5 top-3 fixed z-30 not-focus:sr-only">
       {{ $t('skipToContent') }}
     </a>
     <div
