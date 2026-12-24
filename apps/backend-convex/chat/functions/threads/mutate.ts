@@ -1,20 +1,14 @@
-import RateLimiter, { MINUTE } from '@convex-dev/rate-limiter'
 import { ConvexError, v } from 'convex/values'
-import { components, internal } from '../../../convex/_generated/api'
+import { internal } from '../../../convex/_generated/api'
 import { mutation } from '../../../convex/_generated/server'
 import { singleShardCounter } from '../../utils/counters'
 import { generateLockerKey } from '../../utils/locker-key'
+import { rateLimiter } from '../../utils/rate-limiter'
 import { deleteInBatches } from '../shared/batch-delete'
 import { assertThreadAccess, assertThreadOwner, canRotateAnonymousLockerKey } from './utils'
 
-const rateLimiter = new RateLimiter(components.rateLimiter, {
-  branchThread: {
-    kind: 'token bucket',
-    rate: 10,
-    period: MINUTE,
-    capacity: 3,
-  },
-})
+/** In characters. The first message is the first title, however long it is. */
+const MAX_TITLE_LENGTH = 200
 
 export const create = mutation({
   args: {
@@ -23,6 +17,10 @@ export const create = mutation({
   },
   handler: async (ctx, args) => {
     const userId = (await ctx.auth.getUserIdentity())?.subject
+    if (userId)
+      await rateLimiter.limit(ctx, 'createThread', { key: userId, throws: true })
+    else
+      await rateLimiter.limit(ctx, 'createThreadAsGuest', { throws: true })
 
     // A guest's key is this thread's only credential. A signed-in thread needs none until it is shared.
     const lockerKey = userId
@@ -31,7 +29,8 @@ export const create = mutation({
 
     const threadId = await ctx.db.insert('threads', {
       sessionId: args.sessionId,
-      title: args.title,
+      // By code point: half an emoji cannot be stored.
+      title: Array.from(args.title).slice(0, MAX_TITLE_LENGTH).join(''),
       timestamp: Date.now(),
       lockerKey,
       userId,
@@ -86,6 +85,9 @@ export const branchThreadFromMessage = mutation({
     const userIdentity = await ctx.auth.getUserIdentity()
 
     await rateLimiter.limit(ctx, 'branchThread', { key: userIdentity?.subject ?? args.lockerKey, throws: true })
+    // A guest's branch comes with a key of its own, like any new thread.
+    if (!userIdentity)
+      await rateLimiter.limit(ctx, 'createThreadAsGuest', { throws: true })
 
     const message = await ctx.db.get(args.messageId)
     if (!message)

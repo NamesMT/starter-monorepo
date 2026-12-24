@@ -20,8 +20,11 @@ Consequences:
 - Whoever holds a guest thread's key **is** that guest. A signed-in user's thread stays theirs: with
   its share link others can read and write, but not edit, regenerate, freeze or delete.
 - The per-caller rate limit uses the user or the `lockerKey`, and new threads are free, so a guest can
-  get around it. `aiChatGlobal` in `chat/http/chat.ts` limits all callers together; lower it where the
-  deployment is public.
+  get around it. `aiChatGlobal` in `chat/utils/rate-limiter.ts` limits all callers together; lower it where
+  the deployment is public. The same file limits new threads, titles and upload URLs.
+- A new thread's title is written by `openrouter/free` with the deployment's `OPENROUTER_API_KEY`, from
+  the first 200 characters of the first message, whichever provider the user picked. Without that key the
+  message itself stays the title.
 
 ## Deliberate choices
 

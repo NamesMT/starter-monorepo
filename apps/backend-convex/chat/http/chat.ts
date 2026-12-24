@@ -3,7 +3,6 @@ import type { LanguageModel, ModelMessage, UIMessageChunk, UserContent } from 'a
 import type { HonoWithConvex } from 'convex-helpers/server/hono'
 import type { Id } from '../../convex/_generated/dataModel'
 import type { ActionCtx } from '../../convex/_generated/server'
-import RateLimiter, { MINUTE } from '@convex-dev/rate-limiter'
 import { zValidator } from '@hono/zod-validator'
 import { appendReasoningPart, appendTextPart, CHAT_ATTACHMENT_LIMITS, CHAT_INPUT_LIMITS, matchesAttachmentAccept, upsertToolPart, windowChatHistory } from '@local/common/src/chat'
 import { randomStr } from '@namesmt/utils'
@@ -13,37 +12,14 @@ import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { throttle } from 'kontroll'
 import { z } from 'zod'
-import { api, components, internal } from '../../convex/_generated/api'
+import { api, internal } from '../../convex/_generated/api'
 import { getErrorMessage, normalizePossibleSDKError } from '../../utils/error'
 import { assertThreadOwner } from '../functions/threads/utils'
 import { getAgentModel, getModelAttachmentAccept, withProviderErrorAsText } from '../utils/agent'
 import { cachingCallProviderOptions, cachingStrategyFor, withAnthropicCacheBreakpoints } from '../utils/caching'
 import { buildModelMessages, buildSystemPrompt } from '../utils/message'
+import { rateLimiter } from '../utils/rate-limiter'
 import { chatTools } from '../utils/tools'
-
-const rateLimiter = new RateLimiter(components.rateLimiter, {
-  aiChat: {
-    kind: 'token bucket',
-    rate: 10,
-    period: MINUTE,
-    capacity: 3,
-  },
-  /**
-   * Deployment-wide ceiling.
-   *
-   * `aiChat` is keyed per caller, and a guest's key comes with each thread, which is
-   * free and unauthenticated to create, so a fresh thread buys a fresh bucket. This
-   * one is shared by every caller, bounding what the deployment can spend between human
-   * interventions with a limit no new key escapes. Generous enough that a normal group never
-   * notices it; lower it where the deployment is publicly reachable.
-   */
-  aiChatGlobal: {
-    kind: 'fixed window',
-    rate: 120,
-    period: MINUTE,
-    capacity: 120,
-  },
-})
 
 /** Maximum tool-calling steps per response (issue #42). */
 const MAX_TOOL_STEPS = 5
@@ -327,16 +303,13 @@ chatApp
       if (userIdentity === null && !lockerKey)
         throw new ConvexError({ msg: 'Not authenticated' })
 
-      // The per-caller bucket is keyed on identity where we have one; a guest gets
-      // a new `lockerKey` with every thread, so it is only ever a fairness hint. The global bucket is what
-      // actually bounds spend.
-      await Promise.all([
-        rateLimiter.limit(c.env, 'aiChatGlobal', { key: 'deployment', throws: true }),
-        rateLimiter.limit(c.env, 'aiChat', { key: userIdentity?.subject ?? lockerKey, throws: true }),
-      ])
-
       // Checks the id and the permission
       const thread = await c.env.runQuery(api.threads.get, { threadId: _threadId, lockerKey })
+
+      // One after another, so a refused request takes nothing from the limit everybody shares.
+      await rateLimiter.limit(c.env, 'aiChat', { key: userIdentity?.subject ?? lockerKey, throws: true })
+      await rateLimiter.limit(c.env, 'aiChatGlobal', { throws: true })
+
       const threadId = thread._id
 
       let streamingMessageId: Id<'messages'>

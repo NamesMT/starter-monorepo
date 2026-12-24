@@ -95,7 +95,7 @@ const db = {
 
 let functionCtx: any
 /** What the rate limiter does when a request asks it. */
-let limit: () => unknown
+let limit: (name: string) => unknown
 let lastMutation: Promise<unknown> = Promise.resolve()
 
 async function run(reference: any, args: any): Promise<any> {
@@ -107,7 +107,7 @@ async function run(reference: any, args: any): Promise<any> {
     // Components: the rate limiter and the sharded counter.
     counted += args.count ?? 0
     return args.count === undefined
-      ? limit()
+      ? limit(args.name)
       : { ok: true }
   }
   if (name === 'threads:get')
@@ -973,6 +973,33 @@ describe('a request the caller got wrong', () => {
     ['messages.getById', (messageFunctions as any).getById, 'messageId'],
   ])('accepts any string as the id: %s', (_name, fn, arg) => {
     expect(JSON.parse(fn.exportArgs()).value[arg].fieldType.type).toBe('string')
+  })
+
+  it('reaches the limit shared by everybody only after its own checks', async () => {
+    const turn = {
+      provider: 'openai',
+      model: 'gpt-4o',
+      apiKey: 'K',
+      content: 'Q3',
+    }
+    const asked: string[] = []
+    limit = (name) => {
+      asked.push(name)
+      return { ok: true }
+    }
+    await post({ ...turn, threadId: 'bogus' })
+    await post({ ...turn, lockerKey: 'invented' })
+    expect(asked).toEqual([])
+
+    await post(turn)
+    expect(asked).toEqual(['aiChat', 'aiChatGlobal'])
+
+    limit = (name) => {
+      asked.push(name)
+      throw new ConvexError({ kind: 'RateLimited', name, retryAfter: 1000 })
+    }
+    expect((await post(turn)).status).toBe(429)
+    expect(asked.slice(2)).toEqual(['aiChat'])
   })
 
   it('answers 429 with the wait when the rate limit is hit', async () => {
