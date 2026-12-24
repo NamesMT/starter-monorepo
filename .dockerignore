@@ -1,5 +1,6 @@
 .git
-.dev.vars
+.dev.vars*
+!.dev.vars.example
 .sst
 .wrangler
 **/.cache
@@ -9,5 +10,7 @@
 **/.nuxt
 **/.output
 **/.turbo
+**/*.pem
+!locals/common/dev/*.pem
 **/dist
 **/node_modules
