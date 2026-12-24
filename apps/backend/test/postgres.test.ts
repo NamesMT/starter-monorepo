@@ -1,6 +1,9 @@
+import type { AddressInfo } from 'node:net'
+import { once } from 'node:events'
+import { createServer } from 'node:net'
 import process from 'node:process'
 import { inspect } from 'node:util'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { startApp } from './signedIn.helper'
 
 /** Set by `pnpm -F=backend with-services test`. */
@@ -64,14 +67,18 @@ describe('/api/dummy/postgres', () => {
   })
 
   it('keeps the values of a failed query out of the answer and the log', async () => {
-    const { signIn } = await startApp({ POSTGRES_MAIN_URL: 'postgres://127.0.0.1:1/none' })
+    // Hangs up on every connection.
+    const server = createServer(socket => socket.destroy()).listen(0, '127.0.0.1')
+    onTestFinished(() => void server.close())
+    await once(server, 'listening')
+    const { signIn } = await startApp({ POSTGRES_MAIN_URL: `postgres://127.0.0.1:${(server.address() as AddressInfo).port}/none` })
     const api = await signIn('private_value')
     const res = await api.postgres.$get({ query: {} })
 
     expect(res.status).toBe(500)
     expect(await res.text()).not.toContain('private_value')
     const log = inspect(vi.mocked(console.error).mock.calls, { depth: null })
-    expect(log).toContain('ECONNREFUSED')
+    expect(log).toContain('Failed query')
     expect(log).not.toContain('private_value')
   })
 })
