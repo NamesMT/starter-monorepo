@@ -26,6 +26,33 @@ Consequences:
   the first 200 characters of the first message, whichever provider the user picked. Without that key the
   message itself stays the title.
 
+## Custom providers
+
+Besides the built-in providers, a request can name an OpenAI- or Anthropic-compatible endpoint of the
+user's own: `provider: "custom:<id>"` with `custom: { type, baseURL }`. The server stores neither the
+address nor the key, only the provider id and the model.
+
+- The base URL can be the vendor's (`https://api.example.com/v1`) or a whole endpoint. Without a version,
+  `/v1` is added.
+- The key may be empty. It is sent as `Authorization: Bearer` (OpenAI) or `x-api-key` (Anthropic); a
+  gateway for Anthropic models that only takes a bearer token is not supported.
+- An Anthropic-compatible model the SDK doesn't know gets at most 4096 output tokens, unless the model's
+  settings say otherwise.
+
+The server makes these calls, so it only accepts `https://` and public host names (no IP addresses,
+`localhost`, `*.local`, `*.internal`, ...) and follows no redirects. Two
+[environment variables](../apps/backend-convex/README.md#environment) change that:
+
+- `CHAT_CUSTOM_PROVIDERS=off` turns them off. The settings still offer them; sending is refused.
+- `CHAT_PRIVATE_PROVIDER_ORIGINS` lists exact origins to allow anyway, for a server in your own network:
+  `http://127.0.0.1:11434,http://host.docker.internal:11434` for Ollama. Convex cloud cannot reach such an
+  address. **Every guest of the chat can then use that server**, limited only by `aiChatGlobal`.
+
+Convex cannot look up where a host name leads, so a public name that points to a private address gets
+through. The target then still needs a valid certificate for that name. If you host Convex yourself in a
+network where that matters, send its requests through a filtering proxy (`--convex-http-proxy`) or turn
+custom providers off.
+
 ## Deliberate choices
 
 These are tradeoffs, not oversights — change them knowingly.
@@ -45,7 +72,7 @@ Without markers every turn of a thread re-sends the whole history window at full
 even though each turn's prompt is a superset of the previous one. `chat/utils/caching.ts` wires the
 per-provider mechanism.
 
-The strategies are keyed on the **user-selected provider**, not on the model object: the hosted
+The strategies are keyed on the **user-selected provider** (or a custom one's type), not on the model object: the hosted
 chain wraps its members in a fallback model, so `model.provider` there names the wrapper rather
 than whichever member serves the request. Getting this wrong is why the module is tested at the
 wire level — cache configuration fails *silently*. A marker on a prefix a provider does not
@@ -54,10 +81,11 @@ produces a perfectly successful request that simply never caches anything.
 
 | Provider | Mechanism | Why |
 | --- | --- | --- |
-| `anthropic` | Explicit markers: system message + last message | The only BYOK provider here that requires them |
+| `anthropic`, custom Anthropic-compatible | Explicit markers: system message + last message | Its API caches nothing without them |
 | `openai` | `promptCacheKey` = thread id | Caches implicitly already; the key only steers routing |
 | `google`, `groq` | None | Cache implicitly, no marker surface |
 | `openrouter` | None | Its `cache_control` is documented for Anthropic models only; our traffic is a free auto-router |
+| Custom OpenAI-compatible | None | Whatever the endpoint does by itself |
 | `hosted` | None | A metered free OpenRouter model plus two keyless OpenAI-compatible endpoints — none is Anthropic |
 
 Anthropic allows **4 markers per request** and silently discards the excess, so two are placed:
@@ -106,8 +134,11 @@ OVH offers no tools here, and is rate-limited to
 2 requests/minute per IP, which is why it sits last and why a retryable 429 is what the failover
 is for.
 
-`auto/free` advertises the **intersection** of the chain's capabilities: the keyless members take
-no attachments, so `auto/free` claims none. Pick a specific model to send a file.
+`auto/free` takes only the attachments **every** member takes, which is none: pick a specific model to
+send a file. Tools are offered whenever the answering member can use them, so OVH may answer without.
+
+The keyless members are best effort: they can change or disappear without notice. A real project should
+set `OPENROUTER_API_KEY`.
 
 Entries declare an optional `apiKeyEnv`. A missing key skips that member rather than failing the
 request, so a fresh clone with no provider keys still answers from the keyless members.

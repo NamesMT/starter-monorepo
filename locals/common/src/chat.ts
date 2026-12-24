@@ -359,10 +359,9 @@ export const HOSTED_AUTO_MODEL = 'auto/free'
  * The built-in hosted models, defined once so the client picker and the server's
  * capability checks cannot drift apart.
  *
- * `auto/free` advertises the *intersection* of the chain's capabilities, not the union: any
- * member may end up serving the request, so it must only claim what all of them can do. The
- * keyless members take no attachments, so `auto/free` advertises none — pick a specific
- * model when sending an image.
+ * Any member of the chain may end up answering for `auto/free`, so it takes only the attachments
+ * all of them do: none. Pick a specific model to send an image. Tools are offered although the last
+ * member may ignore them, as an answer without them is still an answer.
  */
 export const HOSTED_MODELS: Record<string, CommonModelSettings> = {
   [HOSTED_AUTO_MODEL]: {
