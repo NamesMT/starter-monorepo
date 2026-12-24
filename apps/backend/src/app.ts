@@ -33,8 +33,9 @@ export const app = appFactory.createApp()
     if (c.req.path.startsWith('/_nuxt/'))
       return c.text('four-o-four', 404, { 'Cache-Control': 'no-store' })
 
+    // `404.html`, see `not_found_handling` in `wrangler.jsonc`.
     if (isWorkerd)
-      return c.env.ASSETS.fetch('https://assets.local/200.html')
+      return c.env.ASSETS.fetch(c.req.raw)
 
     return c.text('four-o-four', 404)
   })
