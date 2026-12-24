@@ -21,8 +21,25 @@ function pageKey(route: RouteLocationNormalizedLoaded) {
 }
 
 const { $init } = useNuxtApp()
+const { locale, localeCookie, isValidLocale } = useI18nLocale()
+const { getLocales, switchLocale } = useI18n()
+
+// Nuxt SEO sets the first language and never updates it. Of merged attributes, the last and lowest
+// priority wins, so this must be `low` too.
+useHead({
+  htmlAttrs: {
+    lang: () => getLocales().find(({ code }) => code === locale.value)?.iso,
+  },
+}, { tagPriority: 'low' })
+
 onMounted(async () => {
   await nextTick()
+
+  // Prerendered pages come in the default language. Nothing translated shows before `mounted`.
+  const savedLocale = localeCookie.value
+  if (isValidLocale(savedLocale) && savedLocale !== locale.value)
+    await switchLocale(savedLocale!).catch(console.error)
+
   $init.mounted = true
 })
 </script>
