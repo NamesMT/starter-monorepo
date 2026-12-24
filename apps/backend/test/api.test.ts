@@ -54,7 +54,7 @@ describe('backend runtime', () => {
   })
 
   it('rejects a locale that is not in the shared list', async () => {
-    const res = await app.request('/api/dummy/greet?name=World&locale=de')
+    const res = await app.request('/api/dummy/greet?name=World&locale=xx')
 
     expect(res.status).toBe(400)
   })
