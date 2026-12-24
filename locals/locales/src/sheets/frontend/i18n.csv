@@ -51,6 +51,7 @@ pages.home.tanstackQuery.loading,,Loading...,Cargando...,Chargement...,Загр�
 pages.home.tanstackQuery.staleButton,,Make stale (refetch),Marcar como obsoleto (recargar),Rendre obsolète (recharger),Сделать устаревшим (обновить),Đánh dấu là cũ (tải lại),标记为过时 (重新获取)
 pages.home.themeSwitcher.label,,Theme,Tema,Thème,Тема,Chủ đề,主题
 pages.home.title,,Home,Inicio,Accueil,Главная,Trang chủ,首页
+pages.showcase.title,,Showcase,Muestrario,Vitrine,Витрина,Trưng bày,组件展示
 pages.test.section.convex.status.notFound,,Convex integration: not found,Integración de Convex: no encontrada,Intégration Convex : non trouvée,Интеграция Convex: не найдена,Tích hợp Convex: không tìm thấy,Convex 集成：未找到
 pages.test.section.convex.title,,Convex Integration Test,Prueba de Integración de Convex,Test d'Intégration Convex,Тест интеграции Convex,Kiểm tra Tích hợp Convex,Convex 集成测试
 pages.test.description,,A page for testing various components and integrations.,Una página para probar varios componentes e integraciones.,Une page pour tester divers composants et intégrations.,Страница для тестирования различных компонентов и интеграций.,Một trang để thử nghiệm các thành phần và tích hợp khác nhau.,用于测试各种组件和集成的页面。

@@ -41,7 +41,7 @@ const nickname = useLocalState<string>('frontend-second/nickname', () => '')
         </p>
 
         <NuxtLink to="/showcase" class="text-sm text-primary font-semibold underline underline-offset-4 self-start">
-          {{ $t('pages.test.title') }}
+          {{ $t('pages.showcase.title') }}
         </NuxtLink>
       </CardContent>
     </Card>
