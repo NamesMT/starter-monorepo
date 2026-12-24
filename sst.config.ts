@@ -66,10 +66,14 @@ export default $config({
                 if (uri.startsWith("/chat/")) uri = "/200.html";
                 if (!uri.startsWith("/api/")) event.request.uri = uri;`,
             },
-            // S3 finds the page below, so it answers 200.
+            // The same headers as in apps/frontend/public/_headers, on the API's answers too.
+            // And status 404 for the page below: S3 finds it, so it answers 200.
             viewerResponse: {
               injection: `
-                const cache = event.response.headers["cache-control"];
+                const headers = event.response.headers;
+                headers["x-content-type-options"] = headers["x-content-type-options"] || { value: "nosniff" };
+                headers["x-frame-options"] = headers["x-frame-options"] || { value: "SAMEORIGIN" };
+                const cache = headers["cache-control"];
                 if (event.response.statusCode === 200 && cache && cache.value.endsWith("not-found")) {
                   event.response.statusCode = 404;
                   event.response.statusDescription = "Not Found";
@@ -77,8 +81,6 @@ export default $config({
             },
           },
         })
-
-    const siteUrl = router?.url ?? env.FRONTEND_URL
 
     // Generated once and kept in SST's state, unless you set your own.
     const cookieSecret = (name: string) => env[name]
@@ -103,11 +105,12 @@ export default $config({
       streaming: !!env.STREAMING_ENABLED && !$dev,
       architecture: 'arm64',
       environment: {
-        ...environment,
-        ...siteUrl && { FRONTEND_URL: siteUrl },
-        ...router && env.WORKOS_CLIENT_ID && !env.WORKOS_REDIRECT_URI && {
+        ...router && {
+          FRONTEND_URL: router.url,
           WORKOS_REDIRECT_URI: $interpolate`${router.url}/api/auth/callback`,
         },
+        // Your own values win, like the FRONTEND_URL of a site on another host.
+        ...environment,
         COOKIE_STATE_SECRET: cookieSecret('COOKIE_STATE_SECRET'),
         AUTH_COOKIE_SECRET: cookieSecret('AUTH_COOKIE_SECRET'),
       },
@@ -129,7 +132,7 @@ export default $config({
         ...env.CONVEX_URL && { NUXT_PUBLIC_CONVEX_URL: env.CONVEX_URL },
       },
       // For unknown paths. Behind a router, `errorPage` would show S3's own error.
-      // That error still shows for unknown paths below an existing folder, like `/test/x`.
+      // That error still shows for unknown paths that start with a folder's name, like `/blog/x` or `/blogger`.
       indexPage: '404.html',
       assets: {
         // The last match wins.
