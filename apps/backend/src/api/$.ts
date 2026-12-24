@@ -1,3 +1,4 @@
+import { describeRoute } from 'hono-openapi'
 import { appFactory } from '#src/helpers/factory.js'
 import { apiRoute } from './$$'
 import { authApp } from './auth/$'
@@ -11,22 +12,16 @@ export const apiApp = appFactory.createApp()
   .route('', apiRoute)
 
   // Auth app - you'll need to setup WorkOS environment variables.
+  .use('/auth/*', describeRoute({
+    tags: ['Auth'],
+  }))
   .route('/auth', authApp)
 
   // Some example routes
+  .use('/dummy/*', describeRoute({
+    tags: ['Examples'],
+  }))
   .route('/dummy/convexTasks', dummyConvexTasksRoute)
   .route('/dummy/hello', dummyHelloRoute)
   .route('/dummy/greet', dummyGreetRoute)
   .route('/dummy/grammy', dummyGrammyRoute)
-
-// ### This block contains the sample code for streaming APIs,
-// import type { TypedResponse } from 'hono'
-// import { streamText } from 'hono/streaming'
-
-// Do note that SST doesn't support Live Development for Lambda streaming API yet: https://sst.dev/docs/component/aws/function/#streaming
-
-// For RPC to know the type of streamed endpoints you could manually cast it with TypedResponse 👌
-// .get('/helloStream', c => streamText(c, async (stream) => {
-//   await stream.writeln('Hello from Hono `/api/helloStream`!')
-// }) as Response & TypedResponse<'Hello from Hono `/api/helloStream`!'>)
-// ###

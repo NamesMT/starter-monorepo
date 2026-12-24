@@ -1,7 +1,8 @@
+import type { StandardJSONSchemaV1 } from '@standard-schema/spec'
 import type { Hono } from 'hono'
 import type { GenerateSpecOptions } from 'hono-openapi'
 import { Scalar } from '@scalar/hono-api-reference'
-import { generateSpecs } from 'hono-openapi'
+import { loadVendor, openAPIRouteHandler } from 'hono-openapi'
 import { errorResponse, errorSchema, securitySchemes } from '#src/helpers/openapi.js'
 
 /**
@@ -17,27 +18,21 @@ const PUBLIC_PREFIX = '/api'
  */
 const SCALAR_BUNDLE_URL = 'https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.76.0/esm.js'
 
+/** Routes name theirs with `describeRoute({ tags })`, on themselves or on a prefix. */
 const tags = [
   { name: 'Status', description: 'Liveness of the API itself.' },
   { name: 'Auth', description: 'WorkOS AuthKit sign-in, sign-out and session state.' },
   { name: 'Examples', description: 'Sample routes kept by this starter template; safe to delete.' },
 ]
 
-/** Path-prefix → tag, so a new route file is grouped without touching its own `describeRoute`. */
-const tagByPrefix: Record<string, string> = {
-  '/api/auth': 'Auth',
-  '/api/dummy': 'Examples',
-}
-const defaultTag = 'Status'
-
-function tagForPath(path: string) {
-  let match = ''
-  for (const prefix of Object.keys(tagByPrefix)) {
-    if ((path === prefix || path.startsWith(`${prefix}/`)) && prefix.length > match.length)
-      match = prefix
-  }
-  return (match && tagByPrefix[match]) || defaultTag
-}
+// The build precompiles ArkType's Types, which leaves out the `.in`/`.out` that hono-openapi reads
+// by default. This reads the same schema through Standard Schema, with or without precompiling.
+loadVendor('arktype', {
+  toJSONSchema: (schema, options) =>
+    (schema as StandardJSONSchemaV1)['~standard'].jsonSchema[options?.io === 'output'
+      ? 'output'
+      : 'input']({ target: 'draft-2020-12' }),
+})
 
 const description = `
 # starter-monorepo backend
@@ -81,7 +76,7 @@ Failures return a JSON body matching \`#/components/schemas/Error\`:
 | \`401\` | No session, or the session's token is expired/revoked. Sign in again. |
 | \`403\` | Authenticated but not allowed (reserved; no route enforces roles yet). |
 | \`404\` | Unknown route. **Quirk:** \`/api/*\` misses are plain text \`four-o-four\`, not the JSON body. |
-| \`500\` | Unhandled failure; \`message\` can come from the underlying provider and is not always safe to display. |
+| \`500\` | Unhandled failure. Outside development the body only says \`INTERNAL_ERROR\`; the cause is in the server's log. |
 | \`503\` | Authentication is unavailable: \`AUTH_NOT_CONFIGURED\` when the WorkOS env is missing, \`AUTH_REFRESH_UNAVAILABLE\` when WorkOS cannot be reached to refresh an expired token. The session is kept; retry later. |
 
 ## Quirks
@@ -109,43 +104,11 @@ const documentation: GenerateSpecOptions['documentation'] = {
   },
 }
 
-/**
- * Generates the spec once and reuses it. Generation mutates process-wide middleware state
- * (`clearSpecsContext`), so concurrent runs would corrupt each other: cache the promise, and drop
- * the cache on rejection so the next request retries instead of inheriting the failure.
- */
-function createSpecGenerator(app: Hono<any, any>) {
-  let cached: Promise<Awaited<ReturnType<typeof generateSpecs>>> | undefined
-
-  return function getSpec() {
-    cached ??= generateSpecs(app, {
-      documentation,
-      defaultValidationErrorResponse: errorResponse('Request validation failed.'),
-    })
-      .then((spec) => {
-        for (const [path, pathItem] of Object.entries(spec.paths)) {
-          const tag = tagForPath(path)
-          for (const operation of Object.values(pathItem ?? {})) {
-            if (!operation || typeof operation !== 'object' || !('responses' in operation))
-              continue
-            operation.tags ??= [tag]
-          }
-        }
-        return spec
-      })
-      .catch((error) => {
-        cached = undefined
-        throw error
-      })
-
-    return cached
-  }
-}
-
 export function setupOpenAPI(app: Hono<any, any>, prefix = `${PUBLIC_PREFIX}/openapi`) {
-  const getSpec = createSpecGenerator(app)
-
-  app.get(`${prefix}/spec.json`, async c => c.json(await getSpec()))
+  app.get(`${prefix}/spec.json`, openAPIRouteHandler(app, {
+    documentation,
+    defaultValidationErrorResponse: errorResponse('Request validation failed.'),
+  }))
 
   app.get(
     `${prefix}/ui`,
