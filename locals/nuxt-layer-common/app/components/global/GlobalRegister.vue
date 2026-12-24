@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { toast } from 'vue-sonner'
 
-// Checked once an hour. Open pages keep working on the old version until reloaded.
+// Checked once an hour. Open pages keep working on the old version until reloaded, which
+// also happens on the way to another page.
 const { ts } = useI18n()
 const { onAppOutdated } = useSkewProtection()
 let shownId: string | undefined

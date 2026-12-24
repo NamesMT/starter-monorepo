@@ -36,7 +36,8 @@ useHead({
 }, { tagPriority: 'low' })
 
 // Pages are prerendered in the default language. Visitors who chose another one would see it for a
-// moment, so for them the page stays hidden until the switch below, at most 3 seconds.
+// moment, so for them the page stays hidden until the switch below, at most 3 seconds. Only by its
+// opacity: `visibility` would keep a field from taking the focus.
 if (import.meta.server) {
   useHead({
     script: [
@@ -45,7 +46,7 @@ if (import.meta.server) {
         innerHTML: `if(/(?:^|; )user-locale=(?!${defaultLocaleCode}(?:;|$))/.test(document.cookie)){const c=document.documentElement.classList;c.add('locale-pending');setTimeout(()=>c.remove('locale-pending'),3000)}`,
       },
     ],
-    style: ['.locale-pending #__nuxt{visibility:hidden}'],
+    style: ['.locale-pending #__nuxt{opacity:0}'],
   })
 }
 
