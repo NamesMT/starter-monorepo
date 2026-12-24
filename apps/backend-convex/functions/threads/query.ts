@@ -41,11 +41,13 @@ export const listBySessionId = query({
 
 export const get = query({
   args: {
-    threadId: v.id('threads'),
+    // Not `v.id`, whose rejection of a malformed id is indistinguishable from a server fault.
+    threadId: v.string(),
     lockerKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const thread = await ctx.db.get(args.threadId)
+    const threadId = ctx.db.normalizeId('threads', args.threadId)
+    const thread = threadId && await ctx.db.get(threadId)
     if (!thread)
       throw new ConvexError('Thread not found')
 
