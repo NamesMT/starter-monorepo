@@ -4,6 +4,12 @@
   "image": "mcr.microsoft.com/devcontainers/typescript-node:24-bookworm",
   "postCreateCommand": "pnpm install",
   "forwardPorts": [3300, 3301, 3400, 3450],
+  "portsAttributes": {
+    "3300": { "label": "frontend", "protocol": "https" },
+    "3301": { "label": "frontend-second", "protocol": "https" },
+    "3400": { "label": "backend", "protocol": "https" },
+    "3450": { "label": "Worker", "protocol": "https" }
+  },
   "customizations": {
     "vscode": {
       "extensions": [

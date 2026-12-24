@@ -1,1 +1,4 @@
 .env.local
+
+# `convex dev` creates it.
+convex/tsconfig.json

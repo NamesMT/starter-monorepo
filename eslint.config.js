@@ -13,6 +13,8 @@ export default frontendNuxtConfig(await antfu(
       '**/.convex/**',
       '**/convex/_generated/**',
       '**/convex/tsconfig.json',
+      // `db:generate` writes these.
+      'apps/backend/migrations/**/meta/**',
       '**/lib/shadcn/**',
       '**/test-results/**',
       '**/playwright-report/**',
