@@ -23,6 +23,16 @@ describe('backend runtime', () => {
       expect((await app.request(path)).headers.get('Cache-Control'), path).toBe('private, no-store')
   })
 
+  it('refuses a large body before reading it', async () => {
+    const res = await app.request('/api/dummy/grammy', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Content-Length': '5000001' },
+      body: '{}',
+    })
+
+    expect(res.status).toBe(413)
+  })
+
   it('greets from /api/dummy/hello without requiring Convex', async () => {
     const res = await app.request('/api/dummy/hello')
 

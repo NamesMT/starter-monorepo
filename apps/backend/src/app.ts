@@ -1,5 +1,6 @@
 import { DetailedError } from '@namesmt/utils'
 import { createCookieState } from 'hono-cookie-state'
+import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
 import { logger as loggerMiddleware } from 'hono/logger'
 import { secureHeaders } from 'hono/secure-headers'
@@ -56,6 +57,9 @@ export const app = appFactory.createApp()
     if (!c.res.headers.has('Cache-Control'))
       c.header('Cache-Control', 'private, no-store')
   })
+
+  // The Node server has no limit of its own. Room for the 4 MB of the storage sample and its form.
+  .use('/api/*', bodyLimit({ maxSize: 5_000_000 }))
 
   // HSTS is left to the domain's owner: Hono's default also covers all subdomains
   .use('/api/*', secureHeaders({ strictTransportSecurity: false }))
