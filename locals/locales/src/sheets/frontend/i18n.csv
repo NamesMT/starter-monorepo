@@ -1,18 +1,14 @@
 KEY,Description,en,es,fr,ru,vi,zh-CN
 cancel,,Cancel,Cancelar,Annuler,Отмена,Huỷ Bỏ,取消
 close,,Close,Cerrar,Fermer,Закрыть,Đóng,关闭
-components.convexIntegrationTest.addTask.label,,Add task entry (press enter),Añadir tarea (pulsar enter),Ajouter une tâche (appuyer sur Entrée),Добавить задачу (нажмите Enter),Thêm mục công việc (nhấn enter),添加任务条目（按回车键）
-components.convexIntegrationTest.addTask.placeholder,,Enter new task...,Introducir nueva tarea...,Entrez une nouvelle tâche...,Введите новую задачу...,Nhập công việc mới...,输入新任务...
 components.convexIntegrationTest.authenticated,,Convex Authenticated,Convex autenticado,Authentifié par Convex,Аутентифицировано через Convex,Đã xác thực Convex,Convex 已认证
 components.convexIntegrationTest.configuredUrl,,Convex URL,URL de Convex,URL Convex,URL Convex,URL Convex,Convex URL
 components.convexIntegrationTest.tasksList.empty,,No tasks yet.,Aún no hay tareas.,Aucune tâche pour le moment.,Задач пока нет.,Chưa có công việc nào.,暂无任务。
 components.convexIntegrationTest.tasksList.title,,Tasks,Tareas,Tâches,Задачи,Công việc,任务列表
-components.convexIntegrationTest.testBackendButton.authInfo,,Test Convex integration with `backend` (auth info),Probar la integración de Convex con `backend` (información de autenticación),Tester l'intégration Convex avec `backend` (informations d'authentification),Тестирование интеграции Convex с `backend` (информация об авторизации),Kiểm tra tích hợp Convex với `backend` (thông tin xác thực),使用 `backend` 测试 Convex 集成（认证信息）
 components.convexIntegrationTest.testBackendButton.fetchTasks,,Test Convex integration with `backend` (fetch convex tasks via main `backend`),Probar integración de Convex con `backend` (obtener tareas de Convex a través del `backend` principal),Tester l'intégration de Convex avec `backend` (récupérer les tâches Convex via le `backend` principal),Тестировать интеграцию Convex с `backend` (получить задачи Convex через основной `backend`),Kiểm tra tích hợp Convex với `backend` (lấy công việc Convex qua `backend` chính),测试Convex与`backend`的集成（通过主`backend`获取Convex任务）
 components.loadingScreen.loadingText,,Loading...,Cargando...,Chargement en cours...,Загрузка...,Đang tải...,加载中...
 confirm,,Confirm,Confirmar,Confirmer,Подтвердить,Xác nhận,确认
 continue,,Continue,Continuar,Continuer,Продолжить,Tiếp tục,继续
-form.tagsInput.placeholder,,Type and press enter to add...,Escribe y presiona enter para añadir...,Tapez et appuyez sur entrée pour ajouter...,"Введите текст и нажмите Enter, чтобы добавить...",Nhập và nhấn enter để thêm...,输入后按回车键添加...
 generating,,Generating,Generando,Génération en cours,Генерация,Đang tạo,正在生成
 getInputThoughtsPlaceholders.0,,What's on your mind? 🤔,¿Qué tienes en mente? 🤔,Qu'avez-vous à l'esprit ? 🤔,О чём вы думаете? 🤔,Bạn đang nghĩ gì? 🤔,你在想什么？🤔
 getInputThoughtsPlaceholders.1,,Let me help you create a plan. 📃,Déjame ayudarte a crear un plan. 📃,Laissez-moi vous aider à créer un plan. 📃,Давайте я помогу вам составить план. 📃,Hãy để tôi giúp bạn tạo một kế hoạch. 📃,让我帮你制定一个计划吧。📃
@@ -50,7 +46,6 @@ pages.home.section.apiInfo.title,,API & Configuration,API y Configuración,API e
 pages.home.section.auth.title,,Authentication,Autenticación,Authentification,Аутентификация,Xác thực,认证
 pages.home.section.carousel.title,,Image Carousel,Carrusel de Imágenes,Carrousel d'Images,Карусель изображений,Băng chuyền hình ảnh,图片轮播
 pages.home.section.controls.title,,Page Controls,Controles de Página,Contrôles de Page,Элементы управления страницей,Điều khiển Trang,页面控件
-pages.home.section.sst.title,,SST Information,Información SST,Informations SST,Информация SST,Thông tin SST,SST 信息
 pages.home.section.tanstackQuery.description,,Fetched client-side and persisted to IndexedDB for 12 hours,Obtenido del lado del cliente y persistido en IndexedDB durante 12 horas,Récupéré côté client et persisté dans IndexedDB pendant 12 heures,Получено на стороне клиента и сохранено в IndexedDB на 12 часов,Lấy từ phía máy khách và lưu trữ vào IndexedDB trong 12 giờ,客户端获取并持久化到IndexedDB 12小时
 pages.home.section.tanstackQuery.title,,Tanstack Query,Tanstack Query,Tanstack Query,Tanstack Query,Tanstack Query,Tanstack Query
 pages.home.tanstackQuery.loading,,Loading...,Cargando...,Chargement...,Загрузка...,Đang tải...,加载中...
@@ -66,5 +61,4 @@ pinned,,Pinned,Fijados,Épinglé,Закреплено,Đã ghim,已固定
 recent,,Recent,Recientes,Récent,Недавние,Gần đây,最近
 settings,,Settings,Configuración,Paramètres,Настройки,Cài đặt,设置
 tip.holdShift,,"Hold ""Shift"" to skip confirmation","Mantén presionado ""Shift"" para omitir la confirmación","Maintenez ""Maj"" pour ignorer la confirmation","Удерживайте ""Shift"", чтобы пропустить подтверждение","Giữ phím ""Shift"" để bỏ qua xác nhận","按住 ""Shift"" 跳过确认"
-welcome,,Welcome,Bienvenido,Bienvenue,Добро пожаловать,Chào mừng,欢迎
 nickname,,Nickname,Apodo,Pseudo,Никнейм,Biệt danh,昵称

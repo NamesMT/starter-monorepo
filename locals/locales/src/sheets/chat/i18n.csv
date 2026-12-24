@@ -104,7 +104,6 @@ chat.toast.busyStreaming,,Please wait for the current reply to finish.,Espera a 
 chat.toast.missingApiKey,,"Add an API key for ""{provider}"" in the chat settings first.","Añade primero una clave API para ""{provider}"" en los ajustes del chat.","Ajoutez d'abord une clé API pour ""{provider}"" dans les paramètres du chat.","Сначала добавьте API-ключ для ""{provider}"" в настройках чата.","Trước tiên hãy thêm khóa API cho ""{provider}"" trong cài đặt trò chuyện.",请先在聊天设置中为“{provider}”添加 API 密钥。
 chat.toast.notThreadOwner,,Only the thread owner can change its messages.,Solo el propietario del hilo puede cambiar sus mensajes.,Seul le propriétaire du fil peut modifier ses messages.,Только владелец ветки может изменять её сообщения.,Chỉ chủ sở hữu chuỗi mới có thể thay đổi tin nhắn.,只有线程所有者才能更改其消息。
 chat.toast.threadRemovedExternal,,The chat has been removed by the owner.,El chat ha sido eliminado por el propietario.,Le chat a été supprimé par le propriétaire.,Чат был удалён владельцем.,Cuộc trò chuyện đã bị xóa bởi chủ sở hữu.,此聊天已被所有者移除。
-chat.toast.threadNameRemovedExternal,,"Thread ""{name}"" has been removed by the owner.","El hilo ""{name}"" ha sido eliminado por el propietario.","La discussion ""{name}"" a été supprimée par le propriétaire.","Тема ""{name}"" была удалена владельцем.","Cuộc trò chuyện ""{name}"" đã bị xóa bởi chủ sở hữu.",主题“{name}”已被所有者移除。
 chat.toast.threadShareLinkCopied,,The thread access link has been copied to your clipboard.,El enlace de acceso a la conversación ha sido copiado a tu portapapeles.,Le lien d'accès à la conversation a été copié dans votre presse-papiers.,Ссылка для доступа к ветке скопирована в ваш буфер обмена.,Đường dẫn truy cập cuộc trò chuyện đã được sao chép vào bảng tạm của bạn.,线程访问链接已复制到您的剪贴板。
 chat.typeYourMessageHere,,Type your message here...,Escribe tu mensaje aquí...,Tapez votre message ici...,Введите ваше сообщение здесь...,Nhập tin nhắn của bạn tại đây...,在这里输入你的消息...
 chat.stopGenerating,,Stop generating,Detener la generación,Arrêter la génération,Остановить генерацию,Dừng tạo phản hồi,停止生成
@@ -113,10 +112,7 @@ chat.message.thinking,,Thinking,Reflexionando,Réflexion,Размышление,
 chat.message.embed,,Embedded page,Página incrustada,Page intégrée,Встроенная страница,Trang nhúng,嵌入页面
 chat.message.edit,,Edit message,Editar mensaje,Modifier le message,Изменить сообщение,Sửa tin nhắn,编辑消息
 chat.toast.emptyMessage,,Message cannot be empty.,El mensaje no puede estar vacío.,Le message ne peut pas être vide.,Сообщение не может быть пустым.,Tin nhắn không được để trống.,消息不能为空。
-pages.chat.aiLabel,,AI,IA,IA,ИИ,AI,AI
-pages.chat.loginPrompt,,Please login to try this feature,Por favor inicia sesión para probar esta función,Veuillez vous connecter pour essayer cette fonctionnalité,"Пожалуйста, войдите в систему, чтобы попробовать эту функцию",Vui lòng đăng nhập để thử tính năng này,请登录以尝试此功能
 pages.chat.title,,Chat,Chat,Chat,Чат,Trò chuyện,聊天
-pages.chat.userLabel,,You,Tú,Vous,Вы,Bạn,您
 chat.scrollToTop,,Scroll to top,Ir al principio,Aller en haut,Прокрутить вверх,Cuộn lên đầu,滚动到顶部
 chat.scrollToBottom,,Scroll to bottom,Ir al final,Aller en bas,Прокрутить вниз,Cuộn xuống cuối,滚动到底部
 chat.attachFiles,,Attach files,Adjuntar archivos,Joindre des fichiers,Прикрепить файлы,Đính kèm tệp,添加附件
