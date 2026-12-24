@@ -1,7 +1,7 @@
 import { streamText } from 'ai'
 import { afterEach, expect, it, vi } from 'vitest'
-import { getAgentModel } from '../chat/utils/agent'
-import { normalizePossibleSDKError } from './error'
+import { normalizePossibleSDKError } from '../../utils/error'
+import { getAgentModel } from './agent'
 
 afterEach(() => {
   vi.unstubAllGlobals()
