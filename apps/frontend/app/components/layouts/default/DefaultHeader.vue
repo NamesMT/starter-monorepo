@@ -1,22 +1,18 @@
 <script setup lang="ts">
-import type { ConvexVueContext } from 'convex-vue'
-
-// const theme = useTheme()
-const convexVueContext = inject<ConvexVueContext>('convex-vue')
-
 const appConfig = useAppConfig()
-const navLinks = computed(() => appConfig.navLinks.filter(link => !link.needsConvex || convexVueContext?.clientRef?.value))
+const { convexUrl } = useRuntimeConfig().public
+const navLinks = computed(() => appConfig.navLinks.filter(link => !link.needsConvex || convexUrl))
 </script>
 
 <template>
-  <header class="flex gap-1 h-18 items-center justify-between view-transition-header">
+  <header class="flex gap-1 h-18 items-center justify-between">
     <NuxtLink to="https://github.com/NamesMT/starter-monorepo" external target="_blank" aria-label="starter-monorepo" class="kit-focus rounded-md flex gap-1 items-center">
       <Logo class="h-12 -ml-3" />
       <span class="kit-title text-lg whitespace-nowrap max-md:hidden">starter-monorepo</span>
     </NuxtLink>
 
     <div class="flex items-center sm:gap-2">
-      <nav class="flex items-center sm:gap-1">
+      <nav :aria-label="$ts('mainNavigation')" class="flex items-center sm:gap-1">
         <!-- Not prefetched on sight: that would load all of chat with every page. -->
         <NuxtLink
           v-for="link of navLinks" :key="link.to"

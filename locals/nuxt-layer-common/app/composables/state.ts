@@ -17,9 +17,18 @@ export function useLocalState<T>(key: string, defaultValue?: () => T): Ref<T> {
   if (import.meta.server)
     return state
 
-  const storedState = localStorage.getItem(key)
-  if (storedState)
-    state.value = JSON.parse(storedState)
+  const restore = () => {
+    const storedState = localStorage.getItem(key)
+    if (storedState)
+      state.value = JSON.parse(storedState)
+  }
+
+  // A prerendered page has to start with the default value, as it was built.
+  const nuxtApp = useNuxtApp()
+  if (nuxtApp.isHydrating && nuxtApp.payload.serverRendered)
+    nuxtApp.hooks.hookOnce('app:suspense:resolve', restore)
+  else
+    restore()
 
   if (!savedKeys.has(key)) {
     savedKeys.add(key)

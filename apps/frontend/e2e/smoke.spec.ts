@@ -8,13 +8,27 @@ import { expect, test } from '@playwright/test'
  */
 
 test.describe('home page', () => {
-  test('renders its translated content once hydrated', async ({ page }) => {
+  test('is readable without JavaScript', async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false })
+    const page = await context.newPage()
     await page.goto('/')
 
     await expect(page).toHaveTitle(/starter-monorepo/)
-    // The shell paints first and hydrates a few seconds later in dev, so wait for a string
-    // that only exists after the i18n bundles load rather than asserting on the initial HTML.
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await context.close()
+  })
+
+  test('hydrates without a mismatch, then switches to the saved language', async ({ page, context, baseURL }) => {
+    const mismatches: string[] = []
+    page.on('console', message => /hydration/i.test(message.text()) && mismatches.push(message.text()))
+    await context.addCookies([
+      { name: 'user-locale', value: 'fr', url: baseURL! },
+    ])
+    await page.goto('/')
+
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr-FR', { timeout: 30_000 })
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    expect(mismatches).toEqual([])
   })
 
   test('reaches the backend through the same-origin /api proxy', async ({ page }) => {
@@ -39,8 +53,7 @@ test.describe('home page', () => {
 })
 
 test.describe('routing', () => {
-  test('answers a missing page with the SPA fallback rather than an error', async ({ page }) => {
-    // `not_found_handling: single-page-application` serves the shell; only `/api/*` 404s.
+  test('answers a missing page with a 404 page', async ({ page }) => {
     const response = await page.goto('/definitely-not-a-real-page')
 
     expect(response?.status()).toBe(404)

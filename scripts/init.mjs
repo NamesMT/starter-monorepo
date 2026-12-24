@@ -132,7 +132,7 @@ const replacements = new Map([
   ['"CONVEX_URL": "https://amiable-octopus-367.convex.cloud"', '"CONVEX_URL": ""'],
   ['dazzling-panther-382', 'YOUR-DEV-DEPLOYMENT'],
   ['client_01JW6JMTP3CCKVBR5V7K8BT6R4', 'YOUR_WORKOS_CLIENT_ID'],
-  ['© 2025 NamesMT.', `© ${new Date().getFullYear()} ${name}.`],
+  ['}} NamesMT', `}} ${name}`],
   ['<h1>Starter Monorepo</h1>', `<h1>${name}</h1>`],
   ['`init.mjs` turns the template into a project, ', ''],
   ['starter-monorepo', name],

@@ -15,7 +15,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
     : routeAll) as Id<'threads'> | undefined
   const lockerKey = to.query.lockerKey?.toString()
 
-  if (!threadId || !lockerKey)
+  if (!threadId || !lockerKey || !useRuntimeConfig().public.convexUrl)
     return
 
   if (getLockerKey(threadId) && to.query.force !== 'true') {

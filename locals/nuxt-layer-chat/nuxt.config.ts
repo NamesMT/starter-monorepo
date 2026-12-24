@@ -25,6 +25,20 @@ export default defineNuxtConfig({
     },
   ],
 
+  // Threads live in the browser, so there is no content to prerender. `public/_redirects` is the same rule
+  // for the static host: it answers every thread's address with the empty page.
+  routeRules: {
+    '/chat': { ssr: false },
+    '/chat/**': { ssr: false, robots: false },
+  },
+
+  // Without a Convex URL no page links to the chat, so the crawler would not find it.
+  nitro: {
+    prerender: {
+      routes: ['/chat'],
+    },
+  },
+
   vite: {
     optimizeDeps: {
       include: [

@@ -4,16 +4,25 @@ import ChatRootApp from '#layers/nuxt-layer-chat/app/components/chat/ChatRootApp
 definePageMeta({
   title: 'pages.chat.title',
   layout: 'basic',
-  middleware: ['accept-shared-thread'],
+  middleware: [
+    // Before any query: read as a guest, a signed-in visitor's threads look deleted.
+    () => useNuxtApp().$authReady,
+    'accept-shared-thread',
+  ],
 })
+
+const isDev = import.meta.dev
+const { convexUrl } = useRuntimeConfig().public
 </script>
 
 <template>
   <div class="flex w-full items-center justify-center">
-    <!-- <div v-if="!$auth.loggedIn" class="h-full w-full flex items-center justify-center text-xl">
-      {{ $t('pages.chat.loginPrompt') }}
-    </div> -->
-
-    <ChatRootApp />
+    <ChatRootApp v-if="convexUrl" />
+    <p v-else class="text-muted-foreground p-5 text-center">
+      {{ $t('pages.chat.notConfigured') }}
+      <template v-if="isDev">
+        See apps/backend-convex/README.md.
+      </template>
+    </p>
   </div>
 </template>

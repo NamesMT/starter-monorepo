@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
+import { defaultLocaleCode } from '@local/locales/src/index'
 
 const siteConfig = useSiteConfig()
 
-defineOgImage('Frame.takumi', {
-  title: siteConfig.name,
-  description: siteConfig.description,
-})
+// Only crawlers read it, and in dev it throws in the browser on pages with `ssr: false`.
+if (import.meta.server) {
+  defineOgImage('Frame.takumi', {
+    title: siteConfig.name,
+    description: siteConfig.description,
+  })
+}
 
 /**
  * Must be a stable reference, not an inline arrow.
@@ -20,7 +24,6 @@ function pageKey(route: RouteLocationNormalizedLoaded) {
   return route.name as string
 }
 
-const { $init } = useNuxtApp()
 const { locale, localeCookie, isValidLocale } = useI18nLocale()
 const { getLocales, switchLocale } = useI18n()
 
@@ -32,38 +35,37 @@ useHead({
   },
 }, { tagPriority: 'low' })
 
-onMounted(async () => {
-  await nextTick()
+// Pages are prerendered in the default language. Visitors who chose another one would see it for a
+// moment, so for them the page stays hidden until the switch below, at most 3 seconds.
+if (import.meta.server) {
+  useHead({
+    script: [
+      {
+        tagPriority: 'critical',
+        innerHTML: `if(/(?:^|; )user-locale=(?!${defaultLocaleCode}(?:;|$))/.test(document.cookie)){const c=document.documentElement.classList;c.add('locale-pending');setTimeout(()=>c.remove('locale-pending'),3000)}`,
+      },
+    ],
+    style: ['.locale-pending #__nuxt{visibility:hidden}'],
+  })
+}
 
-  // Prerendered pages come in the default language. Nothing translated shows before `mounted`.
+async function useSavedLocale() {
   const savedLocale = localeCookie.value
-  if (isValidLocale(savedLocale) && savedLocale !== locale.value) {
-    // A slow download must not hold up the page: it then switches when the translations arrive.
-    await Promise.race([
-      switchLocale(savedLocale!).catch(console.error),
-      new Promise(resolve => setTimeout(resolve, 3000)),
-    ])
-  }
+  if (isValidLocale(savedLocale) && savedLocale !== locale.value)
+    await switchLocale(savedLocale!).catch(console.error)
 
-  $init.mounted = true
-})
+  document.documentElement.classList.remove('locale-pending')
+}
+
+// Not `onMounted`: parts of the page may still be hydrating then, and must find the same texts.
+if (import.meta.client)
+  useNuxtApp().hooks.hookOnce('app:suspense:resolve', () => void useSavedLocale())
 </script>
 
 <template>
   <GlobalProvider>
-    <div>
-      <template v-if="!$init.mounted">
-        <NuxtLayout name="basic">
-          <!-- Named NuxtPage prop is unusable, but Nuxt warns when there's no NuxtPage, so we put this, $dummy renders nothing -->
-          <NuxtPage name="$dummy" />
-          <LoadingScreen />
-        </NuxtLayout>
-      </template>
-      <template v-else>
-        <NuxtLayout>
-          <NuxtPage :page-key="pageKey" />
-        </NuxtLayout>
-      </template>
-    </div>
+    <NuxtLayout>
+      <NuxtPage :page-key="pageKey" />
+    </NuxtLayout>
   </GlobalProvider>
 </template>

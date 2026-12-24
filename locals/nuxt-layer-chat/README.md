@@ -11,4 +11,7 @@ export default defineNuxtConfig({
 })
 ```
 
+Threads have no page of their own in the build: the host must answer `/chat/*` with `200.html`.
+[`public/_redirects`](./public/_redirects) does that on Cloudflare, other hosts need the same rule in their own format.
+
 It talks to `apps/backend-convex/chat`. How it works and how to remove it: [`docs/CHAT.md`](../../docs/CHAT.md).

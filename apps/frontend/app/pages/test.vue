@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import type { ConvexVueContext } from 'convex-vue'
-
 definePageMeta({
   title: 'pages.test.title',
 })
 
-const convexVueContext = inject<ConvexVueContext>('convex-vue')
+const { convexUrl } = useRuntimeConfig().public
 </script>
 
 <template>
@@ -23,10 +21,12 @@ const convexVueContext = inject<ConvexVueContext>('convex-vue')
       <h2 class="kit-title mb-5">
         {{ $t('pages.test.section.convex.title') }}
       </h2>
-      <p v-if="!convexVueContext?.clientRef?.value" class="text-destructive font-medium">
+      <p v-if="!convexUrl" class="text-destructive font-medium">
         {{ $t('pages.test.section.convex.status.notFound') }}
       </p>
-      <ConvexIntegrationTest v-else />
+      <ClientOnly v-else>
+        <ConvexIntegrationTest />
+      </ClientOnly>
     </section>
   </div>
 </template>

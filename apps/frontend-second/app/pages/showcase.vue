@@ -3,7 +3,7 @@ import { toast } from 'vue-sonner'
 import LiquidGlassDiv from '#layers/nuxt-layer-common/app/components/LiquidGlassDiv.vue'
 
 definePageMeta({
-  title: 'pages.test.title',
+  title: 'pages.showcase.title',
 })
 
 const cards = ['alpha', 'beta', 'gamma']
@@ -36,7 +36,7 @@ function actionToast() {
   <div class="mx-auto px-5 py-16 flex flex-col gap-8 max-w-3xl w-full">
     <div>
       <h1 class="kit-title text-4xl mb-3">
-        {{ $t('pages.test.title') }}
+        {{ $t('pages.showcase.title') }}
       </h1>
       <p class="text-lg text-muted-foreground">
         {{ $t('pages.test.intro') }}

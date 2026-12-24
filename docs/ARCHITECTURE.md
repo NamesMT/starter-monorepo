@@ -23,7 +23,7 @@
 
 - Code used by more than one app goes in `locals/*`, never duplicated inside an app.
 - `locals/*` is imported by source path (`@local/common/src/...`) because the packages declare no `exports`/`main`.
-- Apps must provide every dependency that `@local/common` sources import; it declares only `dayjs`/`pathe` itself, so consumers supply the rest.
+- Apps must provide every dependency that `@local/common` sources import; it declares only `pathe` itself, so consumers supply the rest.
 - Backend `#src/providers` = 3rd-party connectors grouped by purpose (`auth/`, `baas/`, `telegram/`).
 - Backend `#src/services` = orchestration over providers — reserved by convention, `src/services/` does not exist yet.
 - Backend `#src/helpers` = globally reusable code (`arktype`, `error`, `factory`, `i18n`, `lazy`, `openapi`).
@@ -50,7 +50,7 @@
 - Each app re-exports the layer UnoCSS config (`@local/nuxt-layer-common/uno.config`) because `@unocss/nuxt` only loads the app's own file.
 - Add shadcn components only from the layer: `pnpm -F=@local/nuxt-layer-common shad-add <name>`.
 - `rpcApi` plugin (`hc<typeof app>`) calls `/api/*` through the layer proxy when frontend and backend share a hostname (`enableProxy: 'auto'`), otherwise the backend URL directly; it adds `x-amz-content-sha256` for Lambda + OAC via `app/utils/aws-oac.ts`.
-- `enableProxy` lives in the layer's `app/app.config.ts`; the proxy handler is `locals/nuxt-layer-common/server/utils/proxyToBackend.ts`, mounted by both `server/api/[...].ts` (everything under `/api`) and `server/api/index.ts` (bare `/api`, which a catch-all does not match).
+- `enableProxy` lives in the layer's `app/app.config.ts`; the proxy is `locals/nuxt-layer-common/server/api/[...].ts`; `index.ts` next to it covers bare `/api`, which a catch-all does not match.
 - `nuxt generate` writes `.output/public` and symlinks `apps/<app>/dist` to it; CI uploads `dist`.
 
 ## Locales data flow

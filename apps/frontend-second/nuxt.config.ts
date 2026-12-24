@@ -57,11 +57,11 @@ export default defineNuxtConfig({
     '~/assets/css/theme.css',
   ],
 
-  convex: {
-    url: siteConfig.convex,
+  site: {
+    url: siteConfig.url,
+    name: siteConfig.name,
+    description: siteConfig.description,
   },
-
-  site: siteConfig,
 
   i18n: {
     metaBaseUrl: siteConfig.url,

@@ -6,8 +6,6 @@ definePageMeta({
 // Composables, utils and the UI kit below are auto-imported from the shared layer.
 const siteConfig = useSiteConfig()
 const nickname = useLocalState<string>('frontend-second/nickname', () => '')
-const currentTime = useHHMMSSFormat(new Date())
-const placeholder = getRandomThoughtPlaceholder()
 </script>
 
 <template>
@@ -15,18 +13,14 @@ const placeholder = getRandomThoughtPlaceholder()
     <SecondHero
       :title="$ts('hello')"
       :subtitle="siteConfig.description"
-    >
-      <p>
-        {{ $t('pages.home.dateDisplay.label') }}: <strong>{{ currentTime }}</strong>
-      </p>
-    </SecondHero>
+    />
 
     <Card>
       <CardHeader>
         <CardTitle>Shared layer UI kit</CardTitle>
       </CardHeader>
       <CardContent class="flex flex-col gap-4">
-        <Input v-model="nickname" :placeholder="placeholder" />
+        <Input v-model="nickname" :aria-label="$ts('nickname')" :placeholder="$ts('nickname')" />
 
         <div class="flex flex-wrap gap-2">
           <Button>{{ $t('confirm') }}</Button>
@@ -47,7 +41,7 @@ const placeholder = getRandomThoughtPlaceholder()
         </p>
 
         <NuxtLink to="/showcase" class="text-sm text-primary font-semibold underline underline-offset-4 self-start">
-          {{ $t('pages.test.title') }}
+          {{ $t('pages.showcase.title') }}
         </NuxtLink>
       </CardContent>
     </Card>

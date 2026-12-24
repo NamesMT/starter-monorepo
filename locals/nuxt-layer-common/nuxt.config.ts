@@ -6,7 +6,6 @@ import { localcertKeyPath, localcertPath } from '@local/common/dev/cert'
 import { defaultLocaleCode, locales } from '@local/locales/src/index'
 import { basename, resolve } from 'pathe'
 import { bundledLanguagesInfo } from 'shiki/bundle/full'
-import optimizeExclude from 'vite-plugin-optimize-exclude'
 
 // A layer's config aliases resolve against the consuming app, so path options below are absolute.
 const currentDir = resolve(import.meta.dirname)
@@ -27,17 +26,11 @@ export default defineNuxtConfig({
     name: 'nuxt-layer-common',
   },
 
-  future: {
-    compatibilityVersion: 4,
-  },
-
   devtools: { enabled: true },
 
   experimental: {
-    viewTransition: true,
     watcher: 'parcel',
     typescriptPlugin: true,
-    componentIslands: true,
   },
 
   devServer: {
@@ -50,8 +43,6 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
-    // The private keys which are only available server-side
-    isSst: false,
     // Keys within public are also exposed client-side
     public: {
       frontendUrl: '',
@@ -61,8 +52,9 @@ export default defineNuxtConfig({
     },
   },
 
+  spaLoadingTemplate: resolve(currentDir, 'app/spa-loading-template.html'),
+
   app: {
-    viewTransition: false,
     head: {
       link: [
         { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
@@ -76,6 +68,19 @@ export default defineNuxtConfig({
       resolve(currentDir, 'app/composables/**'),
       resolve(currentDir, 'app/utils/**'),
     ],
+    presets: [
+      {
+        from: 'convex-vue',
+        imports: ['useConvexClient', 'useConvexMutation', 'useConvexQuery'],
+      },
+    ],
+  },
+
+  nitro: {
+    prerender: {
+      // `test.html` instead of `test/index.html`, which static hosts serve at `/test/`.
+      autoSubfolderIndex: false,
+    },
   },
 
   components: [
@@ -85,24 +90,13 @@ export default defineNuxtConfig({
     },
   ],
 
-  vue: {
-    propsDestructure: true,
-  },
-
   vite: {
-    plugins: [
-      optimizeExclude() as any,
-    ],
     resolve: {
       // Its toasts live in module state, and pnpm installs one copy per set of peers: without this
       // the apps call `toast()` on another copy than the one the layer's `<Sonner>` renders.
       dedupe: ['vue-sonner'],
     },
     optimizeDeps: {
-      exclude: [
-        'clsx',
-        'embla-carousel-vue',
-      ],
       include: [
         'debug',
         'shiki',
@@ -114,7 +108,6 @@ export default defineNuxtConfig({
   modules: [
     '@nuxt/eslint',
     '@vueuse/nuxt',
-    '@vueuse/motion/nuxt',
     '@peterbud/nuxt-query',
     'nuxt-i18n-micro',
     '@nuxtjs/seo',
@@ -123,9 +116,7 @@ export default defineNuxtConfig({
     '@nuxt/image',
     '@nuxt/fonts',
     'nuxt-svgo',
-    // 'nuxt-booster',
     'shadcn-nuxt',
-    'convex-nuxt',
     '@nuxtjs/mdc',
   ],
 
@@ -137,18 +128,17 @@ export default defineNuxtConfig({
     highlight: {
       wrapperStyle: true,
       noApiRoute: true,
+      // The default engine is a 160 KB WebAssembly file.
+      shikiEngine: 'javascript',
       langs: bundledLanguagesInfo.map(l => l.id) as BundledLanguage[],
     },
     keepComments: true,
   },
 
-  convex: {
-    manualInit: true,
-  },
-
   i18n: {
     strategy: 'no_prefix',
     defaultLocale: defaultLocaleCode,
+    fallbackLocale: defaultLocaleCode,
     locales: locales.map(genFrontendLocale),
     meta: true,
     // Shared `@local/locales` bucket by default; apps override it.
@@ -213,10 +203,6 @@ export default defineNuxtConfig({
     enabled: false,
   },
 
-  // booster: {
-  //   disableNuxtFontaine: true,
-  // },
-
   shadcn: {
     prefix: '',
     componentDir: resolve(currentDir, 'app/lib/shadcn/components/ui'),
@@ -224,7 +210,7 @@ export default defineNuxtConfig({
 
   // Default styling; apps append their own `css` and override these values.
   css: [
-    resolve(currentDir, 'app/assets/css/main.scss'),
+    resolve(currentDir, 'app/assets/css/main.css'),
   ],
 
   svgo: {
