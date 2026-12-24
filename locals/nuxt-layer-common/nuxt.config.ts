@@ -107,6 +107,18 @@ export default defineNuxtConfig({
         'debug',
         'shiki',
         'remark-emoji',
+        // What `@local/common/src/utils/dayjs` imports. Vite finds it late, and would reload the first page.
+        'dayjs',
+        ...locales.map(({ code }) => `dayjs/locale/${code.toLowerCase()}`),
+        ...[
+          'advancedFormat',
+          'duration',
+          'isoWeek',
+          'localizedFormat',
+          'relativeTime',
+          'timezone',
+          'utc',
+        ].map(name => `dayjs/plugin/${name}`),
       ],
     },
   },
