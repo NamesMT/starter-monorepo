@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { resolveEmbed } from '~/utils/chat/embed'
+import { resolveEmbed } from '~/utils/chat/message-body'
 
 // Everything else a message sets on it is dropped, such as styles that would cover the app.
 defineOptions({ inheritAttrs: false })

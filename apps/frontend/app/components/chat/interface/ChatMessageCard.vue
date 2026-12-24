@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import LiquidGlassDiv from '#layers/nuxt-layer-common/app/components/LiquidGlassDiv.vue'
-import { collapseEmbeds, EMBED_TAG } from '~/utils/chat/embed'
+import { EMBED_TAG, safeMessageBody } from '~/utils/chat/message-body'
 import ChatMessageEmbed from './ChatMessageEmbed.vue'
 
 const {
@@ -81,7 +81,7 @@ const isGenerating = computed(() =>
                 <MDCRenderer
                   v-if="body"
                   tag="div"
-                  :body="collapseEmbeds(body)"
+                  :body="safeMessageBody(body)"
                   :data="{ ...data, mdc: undefined }"
                   :components="messageComponents"
                   class="only-child:[&>.prose-p]:my-0"
