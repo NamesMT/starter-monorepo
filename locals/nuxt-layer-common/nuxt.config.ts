@@ -162,6 +162,13 @@ export default defineNuxtConfig({
     },
   },
 
+  // Bundled with `@nuxtjs/seo`. Its Markdown pages would be nearly empty here, as most content renders
+  // in the browser, and it adds AI permissions to `robots.txt`. `nuxt-llms` writes `llms.txt`.
+  aiReady: false,
+
+  // Also bundled. It recovers files of older builds on a 404, but the Worker answers those with the app.
+  skewProtection: false,
+
   linkChecker: {
     enabled: false,
   },

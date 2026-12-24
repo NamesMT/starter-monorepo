@@ -5,11 +5,13 @@ import.meta.env.TARGET ??= import.meta.env.NODE_ENV
 if (import.meta.env.TARGET === 'development') {
   config({
     path: ['.env.dev.local', '.env.dev'],
+    quiet: true,
   })
 }
 else {
   config({
     path: ['.env.prod.local', '.env.prod'],
+    quiet: true,
   })
 }
 

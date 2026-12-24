@@ -254,7 +254,7 @@ watchImmediate(threadIdRef, (threadId) => {
       const isShrunk = !isStreaming.value && count < messages.value.filter(message => message._id).length
       dropMissingNext ||= isShrunk
       if (isShrunk || count > messages.value.length)
-        debounce(100, () => { ++fetchKey.value })
+        debounce(100, () => { ++fetchKey.value }, { key: 'messagesCount' })
     },
   )
   unsubscribeMessagesCount = () => {

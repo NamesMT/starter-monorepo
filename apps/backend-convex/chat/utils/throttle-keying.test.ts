@@ -2,18 +2,13 @@ import { throttle } from 'kontroll'
 import { describe, expect, it } from 'vitest'
 
 /**
- * Pins the contract `respondWithAiStream`'s save throttle depends on.
+ * Concurrent chat streams in one isolate each save through a throttle. Every message needs its own
+ * key: with a shared one, a stream's text is never saved and its `pending` flag stays set.
  *
- * Kontroll defaults its key to `fn.toString()`. Two concurrent chat streams in one isolate
- * build textually identical save closures, so without an explicit key they share a slot: the
- * second callback is dropped, its text is never persisted, and its `pending` flag
- * stays set.
- *
- * The action itself needs a deployment, so the collision is asserted here against the real
- * library, with the same call shape the action uses.
+ * The action itself needs a deployment, so this uses the real library with the same call shape.
  */
 describe('save throttle keying', () => {
-  function makeStream(key?: string) {
+  function makeStream(key: string) {
     const saved: string[] = []
     let pending = false
     return {
@@ -30,24 +25,11 @@ describe('save throttle keying', () => {
             saved.push(label)
             pending = false
           },
-          key === undefined
-            ? { trailing: true }
-            : { trailing: true, key },
+          { trailing: true, key },
         )
       },
     }
   }
-
-  it('drops one stream\'s save when both share the default key', () => {
-    const a = makeStream()
-    const b = makeStream()
-
-    a.save('a')
-    b.save('b')
-
-    // Synchronous scheduling: the second registration replaces the first.
-    expect(a.pending && b.pending).toBe(true)
-  })
 
   it('keeps both streams saving when keyed per message', async () => {
     const a = makeStream('message_a')

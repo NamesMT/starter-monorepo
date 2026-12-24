@@ -26,7 +26,8 @@ overrides:
   # `ai` pins @ai-sdk/provider exactly while some providers float to a newer patch; two
   # copies make their `LanguageModelV4` nominally different types, so the model wrappers
   # (ai-fallback, withProviderErrorAsText) stop type-checking. One copy for the workspace.
-  '@ai-sdk/provider': ^4.0.21
+  '@ai-sdk/provider': 4.0.43
+  '@ai-sdk/provider-utils': 5.0.94
   is-arguments: npm:@nolyfill/is-arguments@^1.0.44
   is-core-module: npm:@nolyfill/is-core-module@^1.0.39
   is-generator-function: npm:@nolyfill/is-generator-function@^1.0.44
@@ -47,12 +48,13 @@ allowBuilds:
   vue-demi: true
 
 catalog:
-  '@ai-sdk/anthropic': ^4.0.127
-  '@ai-sdk/google': ^4.0.148
-  '@ai-sdk/groq': ^4.0.101
-  '@ai-sdk/openai': ^4.0.143
-  '@ai-sdk/openai-compatible': ^3.0.111
-  '@ai-sdk/provider': ^4.0.43
+  # The `@ai-sdk/*` versions here and `ai` below were released together: update them together.
+  '@ai-sdk/anthropic': 4.0.123
+  '@ai-sdk/google': 4.0.143
+  '@ai-sdk/groq': 4.0.97
+  '@ai-sdk/openai': 4.0.138
+  '@ai-sdk/openai-compatible': 3.0.107
+  '@ai-sdk/provider': 4.0.43
   '@antfu/eslint-config': ^10.0.0
   '@aws-sdk/client-dynamodb': ^3.1196.0
   '@aws-sdk/client-s3': ^3.1196.0
