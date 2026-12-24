@@ -48,7 +48,7 @@ jobs:
       - name: Look for leftovers of chat
         if: matrix.flags == '--no-chat'
         run: |
-          ! git grep -nIiE 'nuxt-layer-chat|chat\.md|ai chat|/chat\b|chat/|remove-chat|threads and messages|@ai-sdk|openrouter' \
+          ! git grep -nIiE 'nuxt-layer-chat|chat\.md|ai chat|/chat\b|chat/|remove-chat|threads and messages|DEMO_RESET|@ai-sdk|openrouter' \
             -- ':!CHANGELOG.md' ':!INIT_PROMPT*.md' ':!pnpm-workspace.yaml' ':!pnpm-lock.yaml'
       - run: pnpm run check
         if: runner.os == 'Linux'

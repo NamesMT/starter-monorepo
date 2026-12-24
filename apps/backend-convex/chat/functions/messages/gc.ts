@@ -68,8 +68,7 @@ export const deleteFiles = internalMutation({
  * Reclaims stored files no message references any more.
  *
  * Deleting a thread or a message removes the database rows but not the blobs they pointed at,
- * and the daily demo cron wipes every thread and message. Without this sweep every attachment
- * ever uploaded would be orphaned permanently and still billed.
+ * which would stay stored and billed forever.
  *
  * An action, because one transaction cannot read a large `messages` table. The files are listed
  * first, so a message sent meanwhile is still seen by the pass over the messages.

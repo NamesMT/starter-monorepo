@@ -157,8 +157,8 @@ const edits = [
       '',
     ],
     [
-      'Its crons wipe **all** threads and messages daily at 00:00 UTC for demo cost control — remove them before real use.',
-      'Its cron clears the demo\'s task list every hour — remove it before real use.',
+      ' With `DEMO_RESET=true` it also wipes **all** threads and messages daily, as our demo does.',
+      '',
     ],
   ],
   [
@@ -190,7 +190,7 @@ const edits = [
   ],
   [
     'apps/backend-convex/README.md',
-    ...dropMentions('`OPENROUTER_API_KEY`'),
+    ...dropMentions('`OPENROUTER_API_KEY`', '`DEMO_RESET`'),
     [/^Users bring the keys.*\n\n/m, ''],
     [/^Prompt caching needs no variable.*\n(?:.+\n)*\n/m, ''],
     [/^The hosted free chain in.*\n(?:.+\n)*\n/m, ''],

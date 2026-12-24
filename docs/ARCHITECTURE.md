@@ -8,7 +8,7 @@
 - `apps/frontend-second` — minimal sample Nuxt app proving the layer is reusable; dev `127.0.0.1:3301`.
 - `apps/backend` — main Hono API (auth, i18n, providers, OpenAPI/RPC); dev `127.0.0.1:3400`.
 - `apps/backend-convex` — optional Convex backend; everything for AI chat is in its `chat/`; only `dev`/`dev:prepare`, deploy stays disabled as `_deploy`.
-  - `chat/crons.ts` wipes **all** threads and messages daily at 00:00 UTC (cost control for the demo) — remove those crons before real use.
+  - `chat/crons.ts` wipes **all** threads and messages daily at 00:00 UTC, but only on a deployment with `DEMO_RESET=true` (cost control for the demo).
   - Attachment bytes live in Convex file storage; removing a message leaves them to the daily `clearOrphanedAttachments` sweep.
 - `locals/common` — framework-agnostic shared code: `src/chat.ts`, `src/chatStream.ts`, `src/types/user.ts`, `src/utils/*`, `dev/` local TLS certs.
 - `locals/common-vue` — Vue-only shared components (`GridMaker.vue`) plus its own `uno.config.ts`.

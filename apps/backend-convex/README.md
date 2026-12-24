@@ -29,6 +29,7 @@ Set these on the deployment with `pnpm -F=backend-convex exec convex env set <NA
 | --- | --- |
 | `OPENROUTER_API_KEY` | Keyed member of the hosted free chain (`openrouter/free`). |
 | `CUSTOM_JWT_*` | Auth, see above. |
+| `DEMO_RESET` | `true` wipes **all** threads and messages daily at 00:00 UTC, for a public demo. Applied on the next deploy. |
 
 Users bring the keys of the other providers themselves; a key set here is not used for them.
 

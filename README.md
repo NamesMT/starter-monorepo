@@ -134,7 +134,7 @@ the `/api/*` dev proxy. See the layer's README for the authoring rules.
 
 #### [`backend-convex`](./apps/backend-convex): a [Convex](https://convex.dev/) app.
 
-> ⚠️ Its crons wipe **all** threads and messages daily at 00:00 UTC for demo cost control — remove them before real use.
+> ⚠️ Its cron clears the demo's task list every hour — remove it before real use. With `DEMO_RESET=true` it also wipes **all** threads and messages daily, as our demo does.
 
 ### npm packages
 

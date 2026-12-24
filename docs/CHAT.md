@@ -115,9 +115,8 @@ request, so a fresh clone with no provider keys still answers from the keyless m
 ## Reclaiming orphaned attachments
 
 Attachments live in Convex file storage; the message row only holds a `storageId`. Deleting a
-thread or message removes the rows but not the blobs, and the daily demo cron wipes every thread
-and message — so without a sweep every attachment ever uploaded stays orphaned and billed
-forever. `messages:clearOrphanedAttachments` (daily, 00:30 UTC, after the wipes) collects every
+thread or message removes the rows but not the blobs, so without a sweep they stay stored and billed
+forever. `messages:clearOrphanedAttachments` (daily, 00:30 UTC) collects every
 referenced `storageId` and deletes stored files that are unreferenced **and** at least a day
 old. The age guard matters: an upload and its message row are two steps, so a freshly uploaded
 blob that has not been attached yet looks exactly like an orphan.
