@@ -644,9 +644,7 @@ function respondWithAiStream({
           lockerKey,
         }) || isStored
       },
-      // Kontroll keys on `fn.toString()` by default, and every stream builds an identical
-      // closure — so concurrent streams in one isolate shared a slot and only the first
-      // callback survived: the other stream's text was not saved. Key it per message.
+      // Per message: streams sharing a key would drop each other's saves.
       { trailing: true, key: streamingMessageId },
     )
   }
