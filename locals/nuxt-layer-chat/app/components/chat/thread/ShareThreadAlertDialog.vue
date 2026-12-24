@@ -33,33 +33,32 @@ const convex = useConvexClient()
 const { ts } = useI18n()
 
 const open = ref(false)
-const linkRef = ref('')
+const isLinkShown = ref(false)
 
-/**
- * Ensures a usable locker key exists and then builds the share link.
- *
- * The link must always carry a real key: prefer the local one, fall back to the
- * server-provided one, otherwise create a new key. Failures are surfaced instead of
- * silently producing a link without a key.
- */
-async function _shareThread() {
+const localLockerKey = useLockerKey(() => thread._id)
+// The server only lists the key of an account's thread; that of a guest is only in this browser.
+const lockerKey = computed(() => thread.userId
+  ? thread.lockerKey ?? localLockerKey.value
+  : localLockerKey.value ?? thread.lockerKey)
+const link = computed(() => isLinkShown.value && lockerKey.value
+  ? `${window.location.origin}/chat/${thread._id}?lockerKey=${lockerKey.value}`
+  : '')
+
+/** Replaces the thread's key, so earlier links stop working. */
+async function createKey() {
+  const { lockerKey: newLockerKey } = await threadSetLockerKey(convex, {
+    threadId: thread._id,
+    // Proves ownership when the caller is a guest, not the signed-in owner.
+    currentLockerKey: lockerKey.value,
+  })
+  setLockerKey(thread._id, newLockerKey)
+}
+
+async function showLink() {
   try {
-    const currentLockerKey = getLockerKey(thread._id) ?? thread.lockerKey
-
-    if (currentLockerKey) {
-      setLockerKey(thread._id, currentLockerKey)
-    }
-    else {
-      // The server mints the key from a CSPRNG; it is this thread's only credential.
-      // `currentLockerKey` proves ownership when the caller is a guest, not the signed-in owner.
-      const { lockerKey: newLockerKey } = await threadSetLockerKey(convex, {
-        threadId: thread._id,
-        currentLockerKey: getLockerKey(thread._id) ?? thread.lockerKey ?? undefined,
-      })
-      setLockerKey(thread._id, newLockerKey)
-    }
-
-    linkRef.value = `${window.location.origin}/chat/${thread._id}?lockerKey=${getLockerKey(thread._id)}`
+    if (!lockerKey.value)
+      await createKey()
+    isLinkShown.value = true
   }
   catch (error) {
     console.error('Failed to prepare the share link:', error)
@@ -67,18 +66,32 @@ async function _shareThread() {
   }
 }
 
-async function _shareCopyToast() {
-  await _shareThread()
-  if (!linkRef.value)
-    return
-
-  const succeeded = await copyTextToClipboard(linkRef.value)
-  if (!succeeded) {
-    toast.error(ts('chat.toast.copyFailed'))
-    return
+const isReplacing = ref(false)
+async function replaceLink() {
+  isReplacing.value = true
+  try {
+    await createKey()
+    toast(ts('chat.toast.shareLinkReplaced'))
   }
+  catch (error) {
+    console.error('Failed to replace the share link:', error)
+    toast.error(ts('chat.toast.shareLinkFailed'))
+  }
+  finally {
+    isReplacing.value = false
+  }
+}
 
-  toast(ts('chat.toast.threadShareLinkCopied'))
+async function shareAndCopy() {
+  open.value = false
+  await showLink()
+  if (!link.value)
+    return
+
+  if (await copyTextToClipboard(link.value))
+    toast(ts('chat.toast.threadShareLinkCopied'))
+  else
+    toast.error(ts('chat.toast.copyFailed'))
 }
 </script>
 
@@ -89,7 +102,7 @@ async function _shareCopyToast() {
         <TooltipTrigger
           as-child
           @pointerdown.stop.prevent
-          @click.shift.stop.prevent="async () => { open = false; await _shareCopyToast() }"
+          @click.shift.stop.prevent="shareAndCopy()"
         >
           <slot />
         </TooltipTrigger>
@@ -113,20 +126,30 @@ async function _shareCopyToast() {
           }}
         </AlertDialogDescription>
       </AlertDialogHeader>
-      <div v-show="linkRef" class="relative">
-        <Input v-model="linkRef" disabled />
-        <CodeCopy :code="linkRef" class="right-0 top-0 absolute hover:text-accent-foreground rounded-md! size-10! hover:bg-accent!" />
+      <div v-if="link" class="gap-2 grid">
+        <div class="relative">
+          <Input :model-value="link" disabled />
+          <CodeCopy :code="link" class="right-0 top-0 absolute hover:text-accent-foreground rounded-md! size-10! hover:bg-accent!" />
+        </div>
+        <p class="text-xs text-muted-foreground">
+          {{ $t('chat.alert.shareThread.newLinkHint') }}
+        </p>
       </div>
       <AlertDialogFooter>
-        <template v-if="!linkRef">
+        <template v-if="!link">
           <AlertDialogCancel>{{ $t('cancel') }}</AlertDialogCancel>
-          <Button @click.exact="_shareThread()" @click.shift="_shareCopyToast(); open = false">
+          <Button @click.exact="showLink()" @click.shift="shareAndCopy()">
             {{ $t('confirm') }}
           </Button>
         </template>
-        <AlertDialogAction v-else>
-          {{ $t('close') }}
-        </AlertDialogAction>
+        <template v-else>
+          <Button variant="outline" :disabled="isReplacing" @click="replaceLink()">
+            {{ $t('chat.alert.shareThread.newLink') }}
+          </Button>
+          <AlertDialogAction>
+            {{ $t('close') }}
+          </AlertDialogAction>
+        </template>
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>

@@ -18,10 +18,8 @@ export default defineNuxtRouteMiddleware(async (to) => {
   if (!threadId || !lockerKey)
     return
 
-  if (getLockerKey(threadId) && to.query.force !== 'true') {
-    console.error('Locker key already exists, add `&force=true` to overwrite')
+  if (getLockerKey(threadId) === lockerKey)
     return
-  }
 
   const convex = useConvexClient()
   const { data: threads, isFinished } = useIDBKeyval<Doc<'threads'>[]>('chat/threads', [])
@@ -37,7 +35,9 @@ export default defineNuxtRouteMiddleware(async (to) => {
     else
       threads.value.unshift(thread)
 
-    setLockerKey(threadId, lockerKey)
+    // An owner gets the thread whatever the key, so an outdated link must not replace theirs.
+    if (thread.lockerKey === lockerKey)
+      setLockerKey(threadId, lockerKey)
   }
   catch (error) {
     console.error('Failed to accept the shared thread:', error)

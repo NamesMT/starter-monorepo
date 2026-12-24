@@ -8,25 +8,27 @@ Hành động này không thể hoàn tác.","您确定要删除“{name}”吗�
 此操作无法撤销。"
 chat.alert.deleteThread.title,,Delete Thread,Eliminar conversación,Supprimer la conversation,Удалить тему,Xóa Chủ Đề,删除话题
 chat.alert.shareThread.description,,"Are you sure you want to share ""{name}""?
-The recipient will have full access including deleting and viewing the history and future of the thread.","¿Estás seguro de que quieres compartir ""{name}""?
-El destinatario tendrá acceso completo, incluyendo la posibilidad de eliminar y ver el historial y futuro del hilo.","Êtes-vous sûr de vouloir partager ""{name}"" ?
-Le destinataire aura un accès complet, y compris la possibilité de supprimer et de consulter l'historique et les futures conversations du fil.","Вы уверены, что хотите поделиться ""{name}""?
-Получатель получит полный доступ, включая возможность удаления, просмотра истории и будущего этой темы.","Bạn có chắc chắn muốn chia sẻ ""{name}""?
-Người nhận sẽ có toàn quyền truy cập bao gồm xóa và xem lịch sử cũng như tương lai của cuộc trò chuyện.","您确定要分享“{name}”吗？
-接收者将拥有完全的访问权限，包括删除以及查看该线程的历史和未来内容。"
+Anyone with the link can read the whole thread and write in it. They cannot edit, regenerate, freeze or delete anything.","¿Estás seguro de que quieres compartir ""{name}""?
+Cualquiera que tenga el enlace podrá leer todo el hilo y escribir en él. No podrá editar, regenerar, congelar ni eliminar nada.","Êtes-vous sûr de vouloir partager ""{name}"" ?
+Toute personne disposant du lien pourra lire toute la discussion et y écrire. Elle ne pourra rien modifier, régénérer, geler ni supprimer.","Вы уверены, что хотите поделиться ""{name}""?
+Любой, у кого есть ссылка, сможет прочитать всю тему и писать в ней. Изменять, генерировать заново, замораживать или удалять что-либо он не сможет.","Bạn có chắc chắn muốn chia sẻ ""{name}""?
+Bất kỳ ai có liên kết đều có thể đọc toàn bộ chủ đề và viết vào đó. Họ không thể sửa, tạo lại, đóng băng hoặc xóa bất cứ điều gì.","您确定要分享“{name}”吗？
+拥有链接的任何人都可以阅读整个线程并在其中发言，但不能编辑、重新生成、冻结或删除任何内容。"
 chat.alert.shareThread.descriptionDanger,,"Are you sure you want to share ""{name}""?
-The recipient will have full access including deleting and viewing the history and future of the thread.
-The thread currently are also not assigned to any user account, its ownership will be transferred to the first user account that joins the thread.","¿Estás seguro de que quieres compartir ""{name}""?
-El destinatario tendrá acceso completo, incluyendo la posibilidad de eliminar y ver el historial y futuro del hilo.
-Actualmente, el hilo no está asignado a ninguna cuenta de usuario, su propiedad se transferirá a la primera cuenta de usuario que se una al hilo.","Êtes-vous sûr de vouloir partager ""{name}"" ?
-Le destinataire aura un accès complet, y compris la possibilité de supprimer et de consulter l'historique et les futures conversations du fil.
-Actuellement, ce fil n'est associé à aucun compte utilisateur, sa propriété sera transférée au premier compte utilisateur qui rejoindra le fil.","Вы уверены, что хотите поделиться ""{name}""?
-Получатель получит полный доступ, включая возможность удаления, просмотра истории и будущего этой темы.
-В настоящее время эта тема также не привязана ни к одной учетной записи пользователя, и её владение будет передано первой учетной записи пользователя, которая присоединится к теме.","Bạn có chắc chắn muốn chia sẻ ""{name}""?
-Người nhận sẽ có toàn quyền truy cập bao gồm xóa và xem lịch sử cũng như tương lai của cuộc trò chuyện.
-Hiện tại cuộc trò chuyện này chưa được gán cho bất kỳ tài khoản người dùng nào, quyền sở hữu sẽ được chuyển cho tài khoản người dùng đầu tiên tham gia vào cuộc trò chuyện.","您确定要分享“{name}”吗？
-接收者将拥有完全的访问权限，包括删除以及查看该线程的历史和未来内容。
-目前该线程未分配给任何用户账户，其所有权将转移给第一个加入该线程的用户账户。"
+Anyone with the link can do everything you can: read, write, edit and delete.
+This thread does not belong to an account yet. The first person who signs in with it becomes its owner.","¿Estás seguro de que quieres compartir ""{name}""?
+Cualquiera que tenga el enlace podrá hacer lo mismo que tú: leer, escribir, editar y eliminar.
+Este hilo aún no pertenece a ninguna cuenta. La primera persona que inicie sesión con él será su propietaria.","Êtes-vous sûr de vouloir partager ""{name}"" ?
+Toute personne disposant du lien pourra faire tout ce que vous pouvez faire : lire, écrire, modifier et supprimer.
+Cette discussion n'appartient encore à aucun compte. La première personne qui se connecte avec elle en devient propriétaire.","Вы уверены, что хотите поделиться ""{name}""?
+Любой, у кого есть ссылка, сможет делать всё то же, что и вы: читать, писать, изменять и удалять.
+Эта тема пока не принадлежит ни одной учётной записи. Её владельцем станет первый, кто откроет её и войдёт в свою учётную запись.","Bạn có chắc chắn muốn chia sẻ ""{name}""?
+Bất kỳ ai có liên kết đều có thể làm mọi việc như bạn: đọc, viết, sửa và xóa.
+Chủ đề này chưa thuộc về tài khoản nào. Người đầu tiên đăng nhập cùng với nó sẽ trở thành chủ sở hữu.","您确定要分享“{name}”吗？
+拥有链接的任何人都可以执行您能执行的所有操作：阅读、发言、编辑和删除。
+此线程尚不属于任何账户。第一个打开它并登录的人将成为其所有者。"
+chat.alert.shareThread.newLink,,New link,Nuevo enlace,Nouveau lien,Новая ссылка,Liên kết mới,新链接
+chat.alert.shareThread.newLinkHint,,"Want to stop sharing it? Create a new link, and this one stops working.",¿Quieres dejar de compartirlo? Crea un enlace nuevo y este dejará de funcionar.,Vous ne voulez plus la partager ? Créez un nouveau lien et celui-ci cessera de fonctionner.,"Хотите закрыть доступ? Создайте новую ссылку, и эта перестанет работать.","Muốn ngừng chia sẻ? Hãy tạo liên kết mới, liên kết này sẽ không còn hoạt động.",想停止分享？创建新链接后，此链接将失效。
 chat.alert.shareThread.title,,Share Thread,Compartir hilo,Partager la discussion,Поделиться дискуссией,Chia sẻ chủ đề,共享线程
 chat.components.chatSearchDialog.enterToSend.p2,,to start new chat,para iniciar nuevo chat,pour démarrer une nouvelle conversation,чтобы начать новый чат,để bắt đầu cuộc trò chuyện mới,开始新聊天
 chat.components.chatSearchDialog.noResultsFound,,No results found.,No se encontraron resultados.,Aucun résultat trouvé.,Результаты не найдены.,Không tìm thấy kết quả nào.,未找到结果。
@@ -55,6 +57,7 @@ chat.settings.general.shortcuts.toggleSettings,,Toggle Settings,Alternar configu
 chat.settings.general.shortcuts.toggleSidebar,,Toggle Sidebar,Alternar barra lateral,Afficher/masquer la barre latérale,Переключить боковую панель,Bật/tắt thanh bên,切换侧边栏
 chat.settings.general.title,,General Settings,Configuración general,Paramètres généraux,Общие настройки,Cài đặt chung,常规设置
 chat.settings.providers.title,,Providers Settings,Configuración de proveedores,Paramètres des fournisseurs,Настройки провайдеров,Cài đặt nhà cung cấp,服务提供商设置
+chat.settings.providers.addCustom,,Add custom provider,Añadir proveedor personalizado,Ajouter un fournisseur personnalisé,Добавить своего провайдера,Thêm nhà cung cấp tùy chỉnh,添加自定义服务提供商
 chat.settings.providerDialog.addModel.button,,Add,Añadir,Ajouter,Добавить,Thêm,添加
 chat.settings.providerDialog.addModel.placeholder,,Add a model id (e.g. gpt-4o),Añade el id de un modelo (ej: gpt-4o),Ajouter un id de modèle (ex. gpt-4o),Добавьте id модели (например gpt-4o),Thêm id mô hình (ví dụ gpt-4o),添加模型 ID（例如 gpt-4o）
 chat.settings.providerDialog.capability.audio,,Audio,Audio,Audio,Аудио,Âm thanh,音频
@@ -63,6 +66,23 @@ chat.settings.providerDialog.capability.pdf,,PDF,PDF,PDF,PDF,PDF,PDF
 chat.settings.providerDialog.capability.text,,Text,Texto,Texte,Текст,Văn bản,文本
 chat.settings.providerDialog.capability.tools,,Tools,Herramientas,Outils,Инструменты,Công cụ,工具
 chat.settings.providerDialog.capability.video,,Video,Vídeo,Vidéo,Видео,Video,视频
+chat.settings.providerDialog.custom.apiKeyHint,,"Leave empty if the provider needs no key. Our server sends your key and messages to this address, so only add providers you trust.","Déjala vacía si el proveedor no necesita clave. Nuestro servidor envía tu clave y tus mensajes a esta dirección, así que añade solo proveedores de confianza.",Laissez vide si le fournisseur ne demande pas de clé. Notre serveur envoie votre clé et vos messages à cette adresse : n'ajoutez que des fournisseurs de confiance.,"Оставьте пустым, если провайдеру не нужен ключ. Наш сервер отправляет ваш ключ и сообщения на этот адрес, поэтому добавляйте только провайдеров, которым доверяете.","Để trống nếu nhà cung cấp không cần khóa. Máy chủ của chúng tôi gửi khóa và tin nhắn của bạn đến địa chỉ này, vì vậy chỉ thêm nhà cung cấp mà bạn tin tưởng.",如果服务提供商不需要密钥，请留空。我们的服务器会将您的密钥和消息发送到此地址，因此请只添加您信任的服务提供商。
+chat.settings.providerDialog.custom.baseURL,,Base URL,URL base,URL de base,Базовый URL,URL cơ sở,基础 URL
+chat.settings.providerDialog.custom.invalidUrl,,"Enter a full URL such as https://api.example.com/v1, without a user name, password or ""?"".","Introduce una URL completa, como https://api.example.com/v1, sin nombre de usuario, contraseña ni ""?"".","Saisissez une URL complète, par exemple https://api.example.com/v1, sans nom d'utilisateur, mot de passe ni ""?"".","Введите полный URL, например https://api.example.com/v1, без имени пользователя, пароля и ""?"".","Nhập URL đầy đủ, ví dụ https://api.example.com/v1, không có tên người dùng, mật khẩu hoặc ""?"".",请输入完整的 URL，例如 https://api.example.com/v1，不要包含用户名、密码或“?”。
+chat.settings.providerDialog.custom.name,,Name,Nombre,Nom,Название,Tên,名称
+chat.settings.providerDialog.custom.namePlaceholder,,My provider,Mi proveedor,Mon fournisseur,Мой провайдер,Nhà cung cấp của tôi,我的服务提供商
+chat.settings.providerDialog.custom.remove,,Delete provider,Eliminar proveedor,Supprimer le fournisseur,Удалить провайдера,Xóa nhà cung cấp,删除服务提供商
+chat.settings.providerDialog.custom.removeDescription,,"Are you sure you want to delete ""{name}""?
+Its key and models are removed from this browser. Chats stay.","¿Estás seguro de que quieres eliminar ""{name}""?
+Su clave y sus modelos se borrarán de este navegador. Los chats se conservan.","Êtes-vous sûr de vouloir supprimer ""{name}"" ?
+Sa clé et ses modèles seront supprimés de ce navigateur. Les conversations sont conservées.","Вы уверены, что хотите удалить ""{name}""?
+Его ключ и модели будут удалены из этого браузера. Чаты останутся.","Bạn có chắc chắn muốn xóa ""{name}"" không?
+Khóa và các mô hình của nó sẽ bị xóa khỏi trình duyệt này. Các cuộc trò chuyện vẫn được giữ lại.","您确定要删除“{name}”吗？
+其密钥和模型将从此浏览器中移除，聊天记录会保留。"
+chat.settings.providerDialog.custom.requestUrl,,Requests go to {url},Las solicitudes van a {url},Les requêtes sont envoyées à {url},Запросы отправляются на {url},Yêu cầu được gửi đến {url},请求将发送至 {url}
+chat.settings.providerDialog.custom.type,,Type,Tipo,Type,Тип,Loại,类型
+chat.settings.providerDialog.custom.typeAnthropic,,Anthropic-compatible,Compatible con Anthropic,Compatible avec Anthropic,Совместимый с Anthropic,Tương thích với Anthropic,兼容 Anthropic
+chat.settings.providerDialog.custom.typeOpenai,,OpenAI-compatible,Compatible con OpenAI,Compatible avec OpenAI,Совместимый с OpenAI,Tương thích với OpenAI,兼容 OpenAI
 chat.settings.providerDialog.description,,"Changes are automatically saved, just close!","Los cambios se guardan automáticamente, ¡solo cierra!","Les modifications sont automatiquement enregistrées, il suffit de fermer !","Изменения сохраняются автоматически, просто закройте!","Các thay đổi được tự động lưu, chỉ cần đóng lại!",更改会自动保存，直接关闭即可！
 chat.settings.providerDialog.form.apiKey,,API Key,Clave API,Clé API,Ключ API,Khóa API,API 密钥
 chat.settings.providerDialog.form.models,,Models,Modelos,Modèles,Модели,Các mô hình,模型
@@ -99,9 +119,11 @@ chat.toast.attachmentsUploadFailed,,Some attachments failed to upload. Please tr
 chat.toast.copyFailed,,Couldn't copy to the clipboard. Please copy it manually.,No se pudo copiar al portapapeles. Cópialo manualmente.,Impossible de copier dans le presse-papiers. Copiez-le manuellement.,Не удалось скопировать в буфер обмена. Скопируйте вручную.,Không thể sao chép vào bảng tạm. Vui lòng sao chép thủ công.,无法复制到剪贴板。请手动复制。
 chat.toast.menuOpenedFirstTime,,"Tip: you can right click / hold (for mobile) on a ""Thread"" item to open a context menu.","Consejo: puedes hacer clic derecho / mantener pulsado (para móvil) en un elemento ""Hilo"" para abrir un menú contextual.","Astuce : vous pouvez faire un clic droit / maintenir appuyé (pour mobile) sur un élément ""Fil de discussion"" pour ouvrir un menu contextuel.","Подсказка: вы можете щелкнуть правой кнопкой мыши или удерживать (на мобильных устройствах) элемент ""Тема"", чтобы открыть контекстное меню.","Mẹo: bạn có thể nhấp chuột phải / nhấn giữ (đối với thiết bị di động) vào một mục ""Thread"" để mở menu ngữ cảnh.",提示：您可以右键单击（或在移动设备上长按）“线程”项目以打开上下文菜单。
 chat.toast.shareLinkFailed,,Couldn't create the share link. Please try again.,No se pudo crear el enlace para compartir. Inténtalo de nuevo.,Impossible de créer le lien de partage. Veuillez réessayer.,Не удалось создать ссылку для общего доступа. Попробуйте ещё раз.,Không thể tạo liên kết chia sẻ. Vui lòng thử lại.,无法创建分享链接。请重试。
+chat.toast.shareLinkReplaced,,The new link is ready. The old one no longer works.,El nuevo enlace está listo. El anterior ya no funciona.,Le nouveau lien est prêt. L'ancien ne fonctionne plus.,Новая ссылка готова. Старая больше не работает.,Liên kết mới đã sẵn sàng. Liên kết cũ không còn hoạt động.,新链接已就绪，旧链接已失效。
 chat.toast.threadBranched,,The thread has been branched off.,La conversación ha sido ramificada.,La conversation a été ramifiée.,Тема была выделена в отдельную ветку.,Chủ đề đã được tạo nhánh.,话题已被分支。
 chat.toast.busyStreaming,,Please wait for the current reply to finish.,Espera a que termine la respuesta actual.,Veuillez attendre la fin de la réponse en cours.,Дождитесь завершения текущего ответа.,Vui lòng đợi phản hồi hiện tại kết thúc.,请等待当前回复完成。
 chat.toast.missingApiKey,,"Add an API key for ""{provider}"" in the chat settings first.","Añade primero una clave API para ""{provider}"" en los ajustes del chat.","Ajoutez d'abord une clé API pour ""{provider}"" dans les paramètres du chat.","Сначала добавьте API-ключ для ""{provider}"" в настройках чата.","Trước tiên hãy thêm khóa API cho ""{provider}"" trong cài đặt trò chuyện.",请先在聊天设置中为“{provider}”添加 API 密钥。
+chat.toast.missingCustomProvider,,This reply came from a custom provider that is not set up in this browser. Edit the question to answer it with the selected model.,Esta respuesta es de un proveedor personalizado que no está configurado en este navegador. Edita la pregunta para responderla con el modelo seleccionado.,Cette réponse vient d'un fournisseur personnalisé qui n'est pas configuré dans ce navigateur. Modifiez la question pour y répondre avec le modèle sélectionné.,"Этот ответ получен от своего провайдера, который не настроен в этом браузере. Измените вопрос, чтобы на него ответила выбранная модель.",Câu trả lời này đến từ một nhà cung cấp tùy chỉnh chưa được thiết lập trên trình duyệt này. Hãy sửa câu hỏi để trả lời bằng mô hình đang chọn.,此回复来自自定义服务提供商，而当前浏览器尚未配置它。请编辑问题，以便用所选模型回答。
 chat.toast.notThreadOwner,,Only the thread owner can change its messages.,Solo el propietario del hilo puede cambiar sus mensajes.,Seul le propriétaire du fil peut modifier ses messages.,Только владелец ветки может изменять её сообщения.,Chỉ chủ sở hữu chuỗi mới có thể thay đổi tin nhắn.,只有线程所有者才能更改其消息。
 chat.toast.threadRemovedExternal,,The chat has been removed by the owner.,El chat ha sido eliminado por el propietario.,Le chat a été supprimé par le propriétaire.,Чат был удалён владельцем.,Cuộc trò chuyện đã bị xóa bởi chủ sở hữu.,此聊天已被所有者移除。
 chat.toast.threadNameRemovedExternal,,"Thread ""{name}"" has been removed by the owner.","El hilo ""{name}"" ha sido eliminado por el propietario.","La discussion ""{name}"" a été supprimée par le propriétaire.","Тема ""{name}"" была удалена владельцем.","Cuộc trò chuyện ""{name}"" đã bị xóa bởi chủ sở hữu.",主题“{name}”已被所有者移除。
@@ -120,5 +142,6 @@ pages.chat.userLabel,,You,Tú,Vous,Вы,Bạn,您
 chat.scrollToTop,,Scroll to top,Ir al principio,Aller en haut,Прокрутить вверх,Cuộn lên đầu,滚动到顶部
 chat.scrollToBottom,,Scroll to bottom,Ir al final,Aller en bas,Прокрутить вниз,Cuộn xuống cuối,滚动到底部
 chat.attachFiles,,Attach files,Adjuntar archivos,Joindre des fichiers,Прикрепить файлы,Đính kèm tệp,添加附件
+chat.removeAttachment,,Remove {name},Quitar {name},Retirer {name},Убрать {name},Bỏ {name},移除 {name}
 chat.send,,Send message,Enviar mensaje,Envoyer le message,Отправить сообщение,Gửi tin nhắn,发送消息
 chat.sidebar.search.clear,,Clear search,Borrar búsqueda,Effacer la recherche,Очистить поиск,Xóa tìm kiếm,清除搜索

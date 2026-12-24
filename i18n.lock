@@ -71,8 +71,10 @@ checksums:
   bd22b587bf4cf4eae181319b2d5ecf0a:
     chat.alert.deleteThread.description: b0cca6d07bbbd907b4d25dc2a1dbe2e3
     chat.alert.deleteThread.title: 3dea4a78f8c5c2073d8eab4aad3f2015
-    chat.alert.shareThread.description: 38470c662f7c91952c7190a873d200ac
-    chat.alert.shareThread.descriptionDanger: 85dad0b017b628e0c2e29abb45e3d5fa
+    chat.alert.shareThread.description: 06b6cff08d8b7fd459688716648a7c99
+    chat.alert.shareThread.descriptionDanger: a8df0faa0c6d02e2070815d01815a8e5
+    chat.alert.shareThread.newLink: b225bff3a155ae7ade1632d0edf1b0b1
+    chat.alert.shareThread.newLinkHint: 6d05b9aa550a3f33ed7b53793bf40636
     chat.alert.shareThread.title: e00e8208d2dd52a00a4cbccdc57199e3
     chat.components.chatSearchDialog.enterToSend.p2: 8200cd3e922c0c7e39704491c3e5773a
     chat.components.chatSearchDialog.noResultsFound: 8e37a23d37d7b4f501a20991a0d311ea
@@ -89,15 +91,51 @@ checksums:
     chat.provider.hosted: 582f9507edebe074a4e28c50934142c1
     chat.provider.openai: 386a12cfe55562a8e181c9bfcac6b156
     chat.provider.openrouter: 6b69e3f00f088bceefec2df193999b61
+    chat.settings.general.personalContext.aboutYou: abf912bc3f3d4c31a8028872d92fa79a
+    chat.settings.general.personalContext.aboutYouPlaceholder: 679edce7992afbba0c85c2546629245a
+    chat.settings.general.personalContext.customInstructions: 2192b1da52d598403f2985584671111f
+    chat.settings.general.personalContext.customInstructionsPlaceholder: f652390b33cec9e9ade0d49c78387b21
+    chat.settings.general.personalContext.description: 85632c7b2fce0744f77720f23ab88b4e
+    chat.settings.general.personalContext.title: e2fe9947ad7d47cf89402f6f8e2f5b7f
     chat.settings.general.shortcuts.newChat: 3d7b701878aca8e2dbb7c6732f7f3bee
     chat.settings.general.shortcuts.search: 49dd6c21604b5e8d4153ff1aff2177e1
     chat.settings.general.shortcuts.toggleSettings: 5a73e6330a42000e225218d844d96f59
     chat.settings.general.shortcuts.toggleSidebar: 0ef91fcb33b04612eb8a202f673d7881
     chat.settings.general.title: 651afaa0d070ecc9a98b70581e25872f
     chat.settings.providers.title: 885363f661b972c99ee993471ffd3668
+    chat.settings.providers.addCustom: 8535b8d456b6d37ba03772dcd5aa0a83
+    chat.settings.providerDialog.addModel.button: 87c4a663507f2bcbbf79934af8164e13
+    chat.settings.providerDialog.addModel.placeholder: 47c269b95097ccbadb8c3c6b0186090b
+    chat.settings.providerDialog.capability.audio: 2be95a0576c5f2dc8c4359afa6cac340
+    chat.settings.providerDialog.capability.image: 9305827c28694866f49db42b4c51831f
+    chat.settings.providerDialog.capability.pdf: 876897932ab5113ca1deaa5074d146ca
+    chat.settings.providerDialog.capability.text: 4ddccc1974775ed7357f9beaf9361cec
+    chat.settings.providerDialog.capability.tools: b97917281ca74e5b9de6122632979796
+    chat.settings.providerDialog.capability.video: 8050c90e4289b105a0780f0fdda6ff66
+    chat.settings.providerDialog.custom.apiKeyHint: b1f64c784d17b4aee58d53ab93dadd56
+    chat.settings.providerDialog.custom.baseURL: 3af3ef926c3531a2fb49de3afd8c6007
+    chat.settings.providerDialog.custom.invalidUrl: bce03485f0e6762df1a8b845b6c01eb1
+    chat.settings.providerDialog.custom.name: 9368b5a047572b6051f334af5aa76819
+    chat.settings.providerDialog.custom.namePlaceholder: b947c13494184a7ebdc551d5b424c010
+    chat.settings.providerDialog.custom.remove: d61f2f4ef02bfad94c83bf50e3ba152e
+    chat.settings.providerDialog.custom.removeDescription: d19a067242cf33d9c90655b568a49cc5
+    chat.settings.providerDialog.custom.requestUrl: 23be24fc6e949d29918b67ba32c21b4c
+    chat.settings.providerDialog.custom.type: f04471a7ddac844b9ad145eb9911ef75
+    chat.settings.providerDialog.custom.typeAnthropic: 486016de56c33267df4a71504dc52694
+    chat.settings.providerDialog.custom.typeOpenai: 778faf461d6aedb47141674fd05a44b9
     chat.settings.providerDialog.description: 714bdd74c5dfa51ebdeed2a0bc6c7644
     chat.settings.providerDialog.form.apiKey: ce825fec5b3e1f8e27c45b1a63619985
     chat.settings.providerDialog.form.models: d7687c91fa3ba81da866dee3becc5b5b
+    chat.settings.providerDialog.model.acceptsPlaceholder: 4520281dc522a5e4d894efbf91a6f6e9
+    chat.settings.providerDialog.model.capabilities: fd27a0028b8e4b31e39c77814f2bd47a
+    chat.settings.providerDialog.model.generation: 0301a8b01967c92e50b78d9e43d395f6
+    chat.settings.providerDialog.model.maxOutputTokens: f0ac7f1337bca19dd02649f5f54d5e91
+    chat.settings.providerDialog.model.remove: f1592f100702317f8d064b6e1d5ad7d1
+    chat.settings.providerDialog.model.temperature: 8636978f8f6086b141e66f53eb87e1ac
+    chat.settings.providerDialog.model.topP: 6f1cf78dd4d4ffa34d2b5101ab2411c0
+    chat.settings.providerDialog.model.traits: 62de7d7ddede0fe10030dc1c11fa9b84
+    chat.settings.providerDialog.model.traitsPlaceholder: cbaf8783c285ce869094bd729e0ca6f1
+    chat.settings.providerDialog.models.hint: 356ed4348dd1ea6963f0987c00eaafa6
     chat.sidebar.newChat: 3d7b701878aca8e2dbb7c6732f7f3bee
     chat.sidebar.search.placeholder: 7dead413e5e7e09286f0aaa95a755d6a
     chat.sidebar.threads.empty: eaa3199ed3ba5dd2bb3988ea999649e3
@@ -111,13 +149,39 @@ checksums:
     chat.thread.share: 3a257c0d42ffa5ed6eddfc71e46db6c0
     chat.thread.unfreeze: 0fcaf656c357870fb42132f7342aa23a
     chat.thread.unpin: 9f3e0c1a25452b171dfffee566e11d49
+    chat.tool.error: 3c95bcb32c2104b99a46f5b3dd015248
+    chat.tool.input: c281c28cbb062bc3538cbd4a42d79cf6
+    chat.tool.output: c1e7f08b62c52a91234e00b88f52acc2
+    chat.tool.state.call: ce8fd74513d3e47b9ee14ec20d4665e8
+    chat.tool.state.error: 1697b9c510cf06bcc75808c22fe6708c
+    chat.tool.state.result: 129bcb4b9bf5d8ce5d7171bccba6df18
+    chat.toast.attachmentsUploadFailed: bc8300c9f7d75a7a4cf4c0b2a8c1386a
+    chat.toast.copyFailed: 051d34e973f66d63b70010efc240595a
     chat.toast.menuOpenedFirstTime: eaf71306cc359e6f887ea63200ed8758
+    chat.toast.shareLinkFailed: ebb988cfa81b7da0d7e0ffde63dda89b
+    chat.toast.shareLinkReplaced: 97e7faa0e95227543bc562e407ba5d72
     chat.toast.threadBranched: edc2466649225081b38d4c6fe1dd27cf
+    chat.toast.busyStreaming: 46ec31b9de9fecccf85d6d037063823f
+    chat.toast.missingApiKey: 9c9d47e2065a7495279f90c067aa2f47
+    chat.toast.missingCustomProvider: 9aba12fc87947da5e322516134ad4698
+    chat.toast.notThreadOwner: 65f45a42b336c4c6bf7d54305255a667
     chat.toast.threadRemovedExternal: db7f0c7a17abd8f2fa3bdf24f0e81377
     chat.toast.threadNameRemovedExternal: 4a962f76e9e63e9c764659f88661058c
     chat.toast.threadShareLinkCopied: 301236632c59a15e329f433e7b4a3706
     chat.typeYourMessageHere: 592c39355ee2ce96113655e58b1e65c9
+    chat.stopGenerating: 85053e2e46bee474ee54b4c7b6472342
+    chat.message.regenerate: 79bc737effc16d0546c048c6aa2ec415
+    chat.message.thinking: 6ea728a87df2a68e40938bba653845d2
+    chat.message.embed: cc853dae71ec7e8d8ec6f7ae508d8aff
+    chat.message.edit: bce4e2ac7a4fb0b4d43dad6690ec5eff
+    chat.toast.emptyMessage: 15b663d39ba30f81a09e67102c93b281
     pages.chat.aiLabel: b764382ca31f0c1570802ead170ad235
     pages.chat.loginPrompt: b04016c6bb495df222e7ab52e2061921
     pages.chat.title: 1171b63c16b3431dca319af1804de2a0
     pages.chat.userLabel: db2a4a796b70cc1430d1b21f6ffb6dcb
+    chat.scrollToTop: 65c6e103171f3fcaa73c9b6ea559b50d
+    chat.scrollToBottom: 9481586f42c7c8b1b91c220346e1e630
+    chat.attachFiles: d22b2c793ccd28540680439bc02e1156
+    chat.removeAttachment: b3df5605d8e299ccb7cd0a2cb22141f2
+    chat.send: 19e7006870c6e407dece25ee8c9d5333
+    chat.sidebar.search.clear: 0ee4a80abe134b7edd90c74f03638877
