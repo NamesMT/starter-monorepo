@@ -13,6 +13,9 @@ const { data: agentsSettings, isFinished: agentsSettingsLoaded } = useIDBKeyval<
   providers: {
   },
   selectedAgent: `hosted/${HOSTED_DEFAULT_MODEL}`,
+}, {
+  // Choosing a model in one tab must not switch the others.
+  listenToStorageChanges: false,
 })
 
 await until(computed(() =>
