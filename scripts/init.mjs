@@ -103,8 +103,8 @@ try {
 catch {
   fail('this needs a git repository: run `git init`, then commit the files')
 }
-if (status.trim())
-  fail('commit or stash your changes first, so that this can be undone')
+if (status.trim() || !run('git', 'ls-files', 'package.json').trim())
+  fail('commit or stash everything first, so that this can be undone')
 
 let answers
 try {
@@ -118,15 +118,7 @@ const { name, chat } = answers
 const url = answers.url || `https://${name}.example.com`
 const repo = findRepo() ?? `https://github.com/your-org/${name}`
 
-// It lists what it could not remove; the rest of the setup is still worth doing.
-if (!chat && spawnSync(process.execPath, ['scripts/remove-chat.mjs'], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] }).status !== 0)
-  process.exitCode = 1
-
-for (const entry of ['.github/workflows/init.yml', 'scripts/init.mjs'])
-  fs.rmSync(path.join(root, entry))
-
-// In order: the longer texts contain the template's name.
-const replacements = [
+const replacements = new Map([
   [TEMPLATE_REPO, repo],
   ['https://starter-monorepo.isthe.top', url],
   ['"CONVEX_URL": "https://amiable-octopus-367.convex.cloud"', '"CONVEX_URL": ""'],
@@ -134,11 +126,16 @@ const replacements = [
   ['client_01JW6JMTP3CCKVBR5V7K8BT6R4', 'YOUR_WORKOS_CLIENT_ID'],
   ['© 2025 NamesMT.', `© ${new Date().getFullYear()} ${name}.`],
   ['<h1>Starter Monorepo</h1>', `<h1>${name}</h1>`],
-  ['    "init": "node scripts/init.mjs",\n', ''],
-  [/^.*`pnpm run init`.*\n/gm, ''],
   ['`init.mjs` turns the template into a project, ', ''],
   ['starter-monorepo', name],
-]
+])
+// One pass, so that inserted text is not replaced again.
+const templateText = new RegExp([...replacements.keys()].map(RegExp.escape).join('|'), 'g')
+const initLines = /^.*(?:`pnpm run init`|"init": "node scripts).*\r?\n/gm
+
+// It lists what it could not remove; the rest of the setup is still worth doing.
+const clean = chat || spawnSync(process.execPath, ['scripts/remove-chat.mjs'], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] }).status === 0
+
 // The changelog and the agent prompt are about the template itself.
 const files = run('git', 'ls-files', '-z', '--', ':!CHANGELOG.md', ':!INIT_PROMPT*.md').split('\0')
 for (const file of files) {
@@ -146,19 +143,35 @@ for (const file of files) {
   if (!file || !fs.existsSync(target))
     continue
   const text = fs.readFileSync(target, 'utf8')
-  const next = replacements.reduce((result, [from, to]) => result.replaceAll(from, () => to), text)
+  const next = text.replace(initLines, '').replace(templateText, match => replacements.get(match))
   if (next !== text)
     fs.writeFileSync(target, next)
 }
 
+for (const entry of ['.github/workflows/init.yml', 'scripts/init.mjs'])
+  fs.rmSync(path.join(root, entry))
+
 console.log('[init] files are ready, installing dependencies')
 const pnpm = (...args) => execFileSync('pnpm', args, { cwd: root, stdio: 'inherit', shell: process.platform === 'win32' })
-pnpm('install', '--no-frozen-lockfile')
-// The name is also a translation, and pnpm skips this when no dependency changed.
-pnpm('--filter=@local/locales', 'run', 'postinstall')
+let installed = true
+try {
+  pnpm('install', '--no-frozen-lockfile')
+  // The name is also a translation, and pnpm skips this when no dependency changed.
+  pnpm('--filter=@local/locales', 'run', 'postinstall')
+}
+catch {
+  installed = false
+}
+
+const problems = [
+  ...clean ? [] : ['remove by hand what [remove-chat] listed above'],
+  ...installed ? [] : ['installing dependencies failed: see above, then run `pnpm install --no-frozen-lockfile`'],
+]
+if (problems.length)
+  process.exitCode = 1
 
 console.log(`
-[init] ${name} is ready${chat ? '' : ', without AI chat'}. Review it with \`git diff\` and commit.
+${problems.length ? `[init] ${name} is not ready yet:\n${problems.map(problem => `  - ${problem}`).join('\n')}\nThen review` : `[init] ${name} is ready${chat ? '' : ', without AI chat'}. Review`} it with \`git diff\` and commit.
 
 Set before deploying:
 ${answers.url ? '' : `  - your address, in place of ${url} (wrangler.jsonc, apps/frontend/.env.prod)\n`}  - your Convex address, if you use it (CONVEX_URL in wrangler.jsonc, NUXT_PUBLIC_CONVEX_URL in apps/frontend/.env.prod)
