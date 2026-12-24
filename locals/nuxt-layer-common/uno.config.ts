@@ -173,7 +173,7 @@ export default defineConfig({
   presets: [
     presetWind4({
       preflights: {
-        reset: false, // We import the preflight reset ourself in main.scss
+        reset: false, // We import the preflight reset ourself in main.css
       },
     }),
     presetIcons({

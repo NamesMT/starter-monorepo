@@ -40,7 +40,7 @@ pages, components, `server/api` handlers) resolve app-first.
 
 Style-related contents are defaults an app overrides:
 
-* **CSS** — the layer adds `app/assets/css/main.scss` to `css`; an app adds its own
+* **CSS** — the layer adds `app/assets/css/main.css` to `css`; an app adds its own
   file to `css` and wins by load order. To change some colors, set only those variables
   ([`frontend-second`'s `theme.css`](../../apps/frontend-second/app/assets/css/theme.css)); for a
   separate theme, replace the whole palette ([`frontend`](../../apps/frontend/app/assets/css/theme.css)).

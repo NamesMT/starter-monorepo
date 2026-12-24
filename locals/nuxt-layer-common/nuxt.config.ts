@@ -214,7 +214,7 @@ export default defineNuxtConfig({
 
   // Default styling; apps append their own `css` and override these values.
   css: [
-    resolve(currentDir, 'app/assets/css/main.scss'),
+    resolve(currentDir, 'app/assets/css/main.css'),
   ],
 
   svgo: {
