@@ -25,18 +25,18 @@ export interface ChatContext {
 }
 export const [useChatContext, provideChatContext] = createContext<ChatContext>('chat/root')
 
-/** What to call a provider the user added: its name, or else its host. */
-export function customProviderName(custom: CustomProvider) {
+/** What to call a provider the user added: its name, or else its host. `unnamed` is the translated `chat.provider.custom`. */
+export function customProviderName(custom: CustomProvider, unnamed: string) {
   const baseURL = parseProviderBaseUrl(custom)
-  return custom.name?.trim() || (baseURL && new URL(baseURL).host) || 'Custom'
+  return custom.name?.trim() || (baseURL && new URL(baseURL).host) || unnamed
 }
 
-export function displayActiveAgent({ provider, model, custom }: AgentObject) {
+export function displayActiveAgent({ provider, model, custom }: AgentObject, unnamed: string) {
   if (provider === 'hosted')
     return `H/${model}`
 
   return `${custom
-    ? customProviderName(custom)
+    ? customProviderName(custom, unnamed)
     : provider}/${model}`
 }
 
@@ -168,14 +168,13 @@ export function useThreadIdRef() {
   })
 }
 
-/**
- * The `sendMessage` query is watched by `ChatInterface` to submit the message.
- */
-export function newThreadAndSubmit(content: string) {
-  navigateTo({
-    path: '/chat',
-    query: { sendMessage: content },
-  })
+/** A message that `ChatInterface` sends as soon as it is set. */
+export const useQueuedMessage = () => useState('chat/queuedMessage', () => '')
+
+export async function newThreadAndSubmit(content: string) {
+  const queuedMessage = useQueuedMessage()
+  await navigateTo('/chat')
+  queuedMessage.value = content
 }
 
 export interface PostChatStreamArgs {

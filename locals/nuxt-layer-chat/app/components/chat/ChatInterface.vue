@@ -16,6 +16,7 @@ const convex = useConvexClient()
 const chatContext = useChatContext()
 const { ts } = useI18n()
 
+const router = useRouter()
 const threadIdRef = useThreadIdRef()
 const { lenisRef, nearTopBottom, scrollToBottom } = useChatScroll()
 const {
@@ -84,7 +85,6 @@ function returnRefusedDrafts() {
 }
 watch([threadIdRef, isSubmitting], returnRefusedDrafts)
 
-/** Whether a thread was created and opened. */
 /** Why no thread could be made. */
 function threadErrorText(error: unknown) {
   if (error instanceof ConvexError && error.data?.kind === 'RateLimited') {
@@ -95,6 +95,7 @@ function threadErrorText(error: unknown) {
   return getConvexErrorMessage(error as Error)
 }
 
+/** Whether a thread was created and opened. */
 async function startThread(title: string) {
   try {
     const { threadId, lockerKey } = await createNewThread(convex, { title })
@@ -443,6 +444,10 @@ async function _branchThreadFromMessage(message: CustomMessage) {
     if (lockerKey)
       setLockerKey(threadId, lockerKey)
 
+    // A shared link's key is not the branch's.
+    await router.replace({
+      query: { ...router.currentRoute.value.query, lockerKey: undefined },
+    })
     await openThreadWith(threadId, shown)
 
     toast(ts('chat.toast.threadBranched'))
@@ -544,20 +549,19 @@ async function _editMessage({ messageId, content }: { messageId: string, content
   })
 }
 
-// Last, because `handleSubmit` needs everything above. The query is gone before sending: opening the
-// new thread also navigates, and would otherwise carry it along to be sent again on reload.
-const router = useRouter()
+// Last, because `handleSubmit` needs everything above.
+const queuedMessage = useQueuedMessage()
+whenever(queuedMessage, (input) => {
+  queuedMessage.value = ''
+  handleSubmit({ input })
+}, { immediate: true })
+
+// Any site can link here, so the visitor sends it.
 const sendMessageRef = useRouteQuery<string | undefined>('sendMessage')
-whenever(
-  sendMessageRef,
-  async (input) => {
-    await router.replace({
-      query: { ...router.currentRoute.value.query, sendMessage: undefined },
-    })
-    await handleSubmit({ input })
-  },
-  { immediate: true },
-)
+whenever(sendMessageRef, (input) => {
+  chatInput.value = String(input)
+  sendMessageRef.value = undefined
+}, { immediate: true })
 </script>
 
 <template>

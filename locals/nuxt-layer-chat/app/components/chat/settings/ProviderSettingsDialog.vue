@@ -51,7 +51,7 @@ const emit = defineEmits<{
 
 const { ts } = useI18n()
 const label = computed(() => settings.custom
-  ? customProviderName(settings.custom)
+  ? customProviderName(settings.custom, ts('chat.provider.custom'))
   : ts(`chat.provider.${name}`))
 
 const CUSTOM_TYPES = [

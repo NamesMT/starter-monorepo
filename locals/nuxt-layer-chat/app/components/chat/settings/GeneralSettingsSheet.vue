@@ -159,7 +159,7 @@ const [DefineShortcutLi, ReuseShortcutLi] = createReusableTemplate<{ title: stri
             class="flex gap-2 items-center justify-between"
           >
             <div class="min-w-0 truncate">
-              {{ setting.custom ? customProviderName(setting.custom) : $t(`chat.provider.${id}`) }}
+              {{ setting.custom ? customProviderName(setting.custom, $ts('chat.provider.custom')) : $t(`chat.provider.${id}`) }}
             </div>
 
             <div class="flex shrink-0 gap-2 items-center">

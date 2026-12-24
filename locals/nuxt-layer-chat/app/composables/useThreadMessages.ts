@@ -227,12 +227,16 @@ export function useThreadMessages({ threadIdRef, scrollToBottom }: UseThreadMess
 
         // If the owner have deleted the thread, remove it locally
         // (or the demo crons cleaned it)
-        if (getConvexErrorMessage(error as Error) === 'Thread not found') {
+        const reason = getConvexErrorMessage(error as Error)
+        if (reason === 'Thread not found') {
           toast.error(ts('chat.toast.threadRemovedExternal'))
 
           const foundAt = chatContext.threads.value.findIndex(t => t._id === threadId)
           if (foundAt !== -1)
             chatContext.threads.value.splice(foundAt, 1)
+        }
+        else if (reason === 'You are not authorized to view this thread') {
+          toast.error(ts('chat.toast.threadRefused'))
         }
         return
       }

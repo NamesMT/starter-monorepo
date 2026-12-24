@@ -5,11 +5,11 @@ import { adoptStoredTurn, agentProblem, buildChatStreamBody, chatErrorMessage, d
 
 describe('displayActiveAgent', () => {
   it('prefixes a hosted model with `H/` so the UI does not imply a BYOK provider', () => {
-    expect(displayActiveAgent({ provider: 'hosted', model: 'auto/free' } as any)).toBe('H/auto/free')
+    expect(displayActiveAgent({ provider: 'hosted', model: 'auto/free' } as any, 'Unnamed')).toBe('H/auto/free')
   })
 
   it('shows provider and model for BYOK', () => {
-    expect(displayActiveAgent({ provider: 'openai', model: 'gpt-4o' } as any)).toBe('openai/gpt-4o')
+    expect(displayActiveAgent({ provider: 'openai', model: 'gpt-4o' } as any, 'Unnamed')).toBe('openai/gpt-4o')
   })
 
   it('shows the name of a custom provider, or else its host, and never its id', () => {
@@ -19,15 +19,15 @@ describe('displayActiveAgent', () => {
     expect(displayActiveAgent({
       ...agent,
       custom: { ...custom, name: ' Mine ' },
-    })).toBe('Mine/org/m')
+    }, 'Unnamed')).toBe('Mine/org/m')
     expect(displayActiveAgent({
       ...agent,
       custom: { ...custom, name: ' ' },
-    })).toBe('api.example.com:8443/org/m')
+    }, 'Unnamed')).toBe('api.example.com:8443/org/m')
     expect(displayActiveAgent({
       ...agent,
       custom: { ...custom, baseURL: 'api.exa' },
-    })).toBe('Custom/org/m')
+    }, 'Unnamed')).toBe('Unnamed/org/m')
   })
 })
 

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 const chatContext = useChatContext()
+const { ts } = useI18n()
 const enabledProviders = computed(() =>
   Object.entries(chatContext.agentsSettings.value.providers).filter(([_, v]) => v.enabled && isProviderUsable(v)),
 )
 
-const activeAgentDisplay = computed(() => displayActiveAgent(chatContext.activeAgent.value))
+const activeAgentDisplay = computed(() => displayActiveAgent(chatContext.activeAgent.value, ts('chat.provider.custom')))
 
 // No Tooltip wrapper around the trigger: nesting `TooltipTrigger` and `DropdownMenuTrigger`,
 // both `as-child`, merges two sets of pointer handlers onto the single Button, so the tooltip
@@ -39,7 +40,7 @@ const activeAgentDisplay = computed(() => displayActiveAgent(chatContext.activeA
       <template v-for="[provider, providerSettings] of enabledProviders" :key="provider">
         <DropdownMenuSeparator />
         <DropdownMenuLabel class="max-w-72 truncate">
-          {{ providerSettings.custom ? customProviderName(providerSettings.custom) : $t(`chat.provider.${provider}`) }}
+          {{ providerSettings.custom ? customProviderName(providerSettings.custom, $ts('chat.provider.custom')) : $t(`chat.provider.${provider}`) }}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <AgentSelectorModelItem

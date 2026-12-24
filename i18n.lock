@@ -88,6 +88,7 @@ checksums:
     chat.provider.hosted: 582f9507edebe074a4e28c50934142c1
     chat.provider.openai: 386a12cfe55562a8e181c9bfcac6b156
     chat.provider.openrouter: 6b69e3f00f088bceefec2df193999b61
+    chat.provider.custom: effef9c2b966768180ead50e620c2e78
     chat.settings.general.personalContext.aboutYou: abf912bc3f3d4c31a8028872d92fa79a
     chat.settings.general.personalContext.aboutYouPlaceholder: 679edce7992afbba0c85c2546629245a
     chat.settings.general.personalContext.customInstructions: 2192b1da52d598403f2985584671111f
@@ -164,6 +165,7 @@ checksums:
     chat.toast.missingCustomProvider: 9aba12fc87947da5e322516134ad4698
     chat.toast.notThreadOwner: 65f45a42b336c4c6bf7d54305255a667
     chat.toast.threadRemovedExternal: db7f0c7a17abd8f2fa3bdf24f0e81377
+    chat.toast.threadRefused: fb313977daad031ceb286566c4b16a19
     chat.toast.threadShareLinkCopied: 301236632c59a15e329f433e7b4a3706
     chat.typeYourMessageHere: 592c39355ee2ce96113655e58b1e65c9
     chat.stopGenerating: 85053e2e46bee474ee54b4c7b6472342
