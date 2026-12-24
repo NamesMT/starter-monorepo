@@ -4,7 +4,11 @@
 
 It extends [`@local/nuxt-layer-common`](../../locals/nuxt-layer-common/README.md), which provides the
 modules, design system (UnoCSS + shadcn-vue), layouts, plugins, composables, utils and the `/api/*`
-dev proxy. This app keeps only what is specific to it, e.g.:
+dev proxy.
+
+It also extends [`@local/nuxt-layer-chat`](../../locals/nuxt-layer-chat/README.md), which adds the AI chat page (`/chat`) and its header link.
+
+This app keeps only what is specific to it, e.g.:
 
 * `app/components/Logo.vue`, `app/components/layouts/default/**` — brand shell
 * `app/layouts/default.vue` — overrides the layer's generic default layout

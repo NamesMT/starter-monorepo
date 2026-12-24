@@ -141,6 +141,7 @@ The CLI bundles the library from source at build time. You can ship either packa
 + `@local/common`: a shared library that can contain constants, functions, types.
 + `@local/common-vue`: a shared library that can contain components, constants, functions, types for vue-based apps.
 + [`@local/nuxt-layer-common`](./locals/nuxt-layer-common/README.md): the shared [Nuxt layer](https://nuxt.com/docs/4.x/guide/going-further/layers) extended by the frontend apps.
++ [`@local/nuxt-layer-chat`](./locals/nuxt-layer-chat/README.md): AI chat as a layer on top of it, extended by `frontend`. [Removable](./docs/CHAT.md#removing-chat).
 + `tsconfig`: `tsconfig.json`s used throughout the monorepo.
 
 ### Utilities
