@@ -97,7 +97,7 @@ const edits = [
   ['i18n.json', ...dropLines('"locals/locales/src/sheets/chat/i18n.csv",')],
   ['i18n.lock', [/^ {2}bd22b587bf4cf4eae181319b2d5ecf0a:\n(?: {4}.*\n)*/m, '']],
 
-  ['README.md', ...dropMentions('(#highlight-features--components)', '(#ai--llm-chat)'), [
+  ['README.md', ...dropMentions('(#highlight-features--components)', '(#ai--llm-chat)', '+ [`@local/nuxt-layer-chat`]'), [
     // Only up to the end of chat's own block, and never past another heading.
     /^### Highlight Features \/ Components\n\n#### AI \/ LLM Chat\n(?:(?!#)[^\n]*\n)*?<\/details>\n\n/m,
     '',
@@ -111,6 +111,7 @@ const edits = [
     'Its crons wipe **all** threads and messages daily at 00:00 UTC for demo cost control — remove them before real use.',
     'Its cron clears the demo\'s task list every hour — remove it before real use.',
   ]],
+  ['apps/frontend/README.md', [/^It also extends \[`@local\/nuxt-layer-chat`\].*\n\n/m, '']],
   ['AGENTS.md', [', [`docs/CHAT.md`](./docs/CHAT.md)', ''], ...dropMentions('- [`docs/CHAT.md`]'), [' touching chat', ' touching Convex'], [/, `nuxt-layer-chat` \([^)]*\)/, ''], [', `remove-chat.mjs` removes AI chat', ''], [', and `frontend` also `@local/nuxt-layer-chat`', '']],
   ['docs/ARCHITECTURE.md', [' everything for AI chat is in its `chat/`;', ''], ...dropMentions('`chat/crons.ts` wipes', 'Attachment bytes live', '- `locals/nuxt-layer-chat`'), ['`src/chat.ts`, ', ''], [', as chat does', ''], ['`dist/chat/*`, ', ''], ['the global and chat buckets are', 'the global bucket is']],
   ['docs/WORKFLOWS.md', ['`@local/nuxt-layer-chat`, ', ''], [/; `@local\/nuxt-layer-chat` therefore keeps .*(?=\.\n)/, '']],
