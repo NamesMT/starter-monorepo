@@ -2,10 +2,11 @@ import type { MDCNode, MDCRoot } from '@nuxtjs/mdc'
 
 export const EMBED_TAG = 'chat-embed'
 
-const pageTags = new Set(['iframe', 'frame', 'embed'])
+const pageTags = new Set(['iframe', 'frame', 'frameset', 'embed', 'object', 'portal', 'fencedframe'])
 
 /**
- * Renames every element that loads another page, so replies show `ChatMessageEmbed` instead.
+ * Renames every element that loads another page, so messages show `ChatMessageEmbed` instead, and
+ * drops `<meta>`, whose refresh would send the whole tab away.
  *
  * Done on the tree, not with the renderer's tag map: `::i-frame` misses the map, but the renderer
  * still turns it into an iframe.
@@ -18,8 +19,11 @@ function collapseNode(node: MDCNode): MDCNode {
   if (node.type !== 'element')
     return node
 
-  if (pageTags.has(node.tag.replace(/[^a-z]/gi, '').toLowerCase()))
-    return { ...node, tag: EMBED_TAG, children: [] }
+  const name = node.tag.replace(/[^a-z]/gi, '').toLowerCase()
+  if (name === 'meta')
+    return { type: 'text', value: '' }
+  if (pageTags.has(name))
+    return { ...node, tag: EMBED_TAG, props: { ...node.props, src: node.props?.src ?? node.props?.data }, children: [] }
 
   return { ...node, children: node.children.map(collapseNode) }
 }

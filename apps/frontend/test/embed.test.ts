@@ -17,11 +17,23 @@ describe('collapseEmbeds', () => {
     ['inside svg', '<svg><foreignObject><iframe src="https://a.test"></iframe></foreignObject></svg>'],
     ['inside a list', '- a\n  - <iframe src="https://a.test"></iframe>'],
     ['embed', '<embed src="https://a.test">'],
+    ['a name the renderer turns into object', '::o-bject{src="https://a.test"}\n::'],
   ])('replaces a page loaded by: %s', async (_name, markdown) => {
     const tree = await render(markdown)
 
     expect(tree).toContain('"tag":"chat-embed","props":{"src":"https://a.test"}')
-    expect(tree).not.toMatch(/"tag":"(?:i-?frame|embed)"/i)
+    expect(tree).not.toMatch(/"tag":"(?:i-?frame|embed|o-?bject)"/i)
+  })
+
+  it('reads the address of an object from `data`', async () => {
+    expect(await render('::o-bject{data="https://a.test"}\n::')).toContain('"src":"https://a.test"')
+  })
+
+  it.each(['<meta http-equiv="refresh" content="0;url=https://a.test">', '::meta{http-equiv="refresh"}\n::', 'x :me-ta{http-equiv="refresh"}'])('drops a redirect: %s', async (markdown) => {
+    const tree = await render(markdown)
+
+    expect(tree).not.toMatch(/me-?ta/i)
+    expect(tree).not.toContain('refresh')
   })
 
   it('leaves other content as it is', async () => {

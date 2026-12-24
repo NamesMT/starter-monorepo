@@ -77,10 +77,12 @@ const isGenerating = computed(() =>
                 v-slot="{ body, data }"
                 :value="part.text"
               >
+                <!-- A message's frontmatter must pick neither the root tag nor the tag map. -->
                 <MDCRenderer
                   v-if="body"
+                  tag="div"
                   :body="collapseEmbeds(body)"
-                  :data
+                  :data="{ ...data, mdc: undefined }"
                   :components="messageComponents"
                   class="only-child:[&>.prose-p]:my-0"
                 />
