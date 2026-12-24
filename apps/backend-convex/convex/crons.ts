@@ -11,5 +11,4 @@ crons.interval(
 )
 
 registerChatCrons(crons)
-
 export default crons
