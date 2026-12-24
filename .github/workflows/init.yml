@@ -35,7 +35,7 @@ jobs:
       - run: pnpm run init --name my-app --url https://my-app.example.org ${{ matrix.flags }}
       - name: Look for leftovers of the template
         run: |
-          ! git grep -nIiE 'starter-monorepo|isthe\.top|octopus|panther|client_01|© [0-9]+ NamesMT|init\.mjs' \
+          ! git grep -nIiE 'starter-monorepo|isthe\.top|octopus|panther|client_01|© [0-9]+ NamesMT|init\.mjs|pnpm run init' \
             -- ':!CHANGELOG.md' ':!INIT_PROMPT*.md'
       - name: Look for leftovers of chat
         if: matrix.flags == '--no-chat'
@@ -46,3 +46,7 @@ jobs:
       - run: pnpm run build --filter=frontend --filter=backend
         env:
           NUXT_PUBLIC_CONVEX_URL: https://example-animal-123.convex.cloud
+      - name: Look for the template in the built site
+        run: |
+          grep -q '<title>[^<]*my-app' apps/frontend/.output/public/index.html
+          ! grep -rlE 'starter-monorepo|isthe\.top' apps/frontend/.output/public
