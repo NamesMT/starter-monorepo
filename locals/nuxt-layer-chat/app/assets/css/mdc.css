@@ -12,13 +12,8 @@
   --mdc-border: var(--border);
 
   --mdc-primary: var(--foreground);
-  --mdc-primary-foreground: var(--background);
 
   --mdc-secondary: var(--muted);
-  --mdc-secondary-foreground: var(--foreground);
-
-  --mdc-destructive: var(--destructive);
-  --mdc-destructive-foreground: var(--destructive-foreground);
 
   --mdc-active-link: var(--primary);
   --mdc-code-family: var(--font-mono);

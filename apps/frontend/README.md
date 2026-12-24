@@ -25,7 +25,7 @@ Most features are inherited from the layer; the highlights it enables here:
 * Tanstack Query, for data fetched in the browser
 * [Shadcn/vue](https://www.shadcn-vue.com/) UI kit — shared from the layer; add components with `pnpm -F=@local/nuxt-layer-common shad-add <component>`
 * [UnoCSS](https://unocss.dev/guide/) — the layer provides tokens/rules; this app owns its colors ([`theme.css`](./app/assets/css/theme.css)) and can extend [`uno.config.ts`](./uno.config.ts)
-* [Nuxt Color Mode](https://github.com/nuxt-modules/color-mode), [Nuxt Image](https://image.nuxt.com/), [Nuxt MDC](https://github.com/nuxt-modules/mdc), [nuxt-i18n-micro](https://s00d.github.io/nuxt-i18n-micro/) (with [`@local/locales`](../../locals/locales/README.md) as the shared localization source), [Nuxt SEO](https://nuxtseo.com/) (with `llms.txt`, and a notice when a new version is deployed)
+* [Nuxt Color Mode](https://github.com/nuxt-modules/color-mode), [nuxt-i18n-micro](https://s00d.github.io/nuxt-i18n-micro/) (with [`@local/locales`](../../locals/locales/README.md) as the shared localization source), [Nuxt SEO](https://nuxtseo.com/) (with `llms.txt`, and a notice when a new version is deployed)
 * ESLint via [@nuxt/eslint](https://eslint.nuxt.com/packages/module) + [@antfu/eslint-config](https://github.com/antfu/eslint-config)
 
 Check the [Nuxt documentation](https://nuxt.com/) to learn more.

@@ -145,3 +145,14 @@ chat.attachFiles,,Attach files,Adjuntar archivos,Joindre des fichiers,Прикр
 chat.removeAttachment,,Remove {name},Quitar {name},Retirer {name},Убрать {name},Bỏ {name},移除 {name}
 chat.send,,Send message,Enviar mensaje,Envoyer le message,Отправить сообщение,Gửi tin nhắn,发送消息
 chat.sidebar.search.clear,,Clear search,Borrar búsqueda,Effacer la recherche,Очистить поиск,Xóa tìm kiếm,清除搜索
+code.collapse,Button that folds a long code block,Collapse code,Contraer código,Réduire le code,Свернуть код,Thu gọn mã,折叠代码
+code.expand,Button that unfolds a long code block,Expand code,Expandir código,Développer le code,Развернуть код,Mở rộng mã,展开代码
+copy,Button that copies code or text,Copy,Copiar,Copier,Копировать,Sao chép,复制
+generating,,Generating,Generando,Génération en cours,Генерация,Đang tạo,正在生成
+guest,,Guest,Invitado,Invité,Гость,Khách,访客
+keyboard-shortcuts,,Keyboard Shortcuts,Atajos de teclado,Raccourcis clavier,Горячие клавиши,Phím tắt,键盘快捷键
+loginToEnjoyMore,,Login to enjoy more!,¡Inicia sesión para disfrutar más!,Connectez-vous pour en profiter davantage !,"Войдите, чтобы получить больше возможностей!",Đăng nhập để trải nghiệm nhiều hơn!,登录以享受更多功能！
+pinned,,Pinned,Fijados,Épinglé,Закреплено,Đã ghim,已固定
+recent,,Recent,Recientes,Récent,Недавние,Gần đây,最近
+settings,,Settings,Configuración,Paramètres,Настройки,Cài đặt,设置
+tip.holdShift,,"Hold ""Shift"" to skip confirmation","Mantén presionado ""Shift"" para omitir la confirmación","Maintenez ""Maj"" pour ignorer la confirmation","Удерживайте ""Shift"", чтобы пропустить подтверждение","Giữ phím ""Shift"" để bỏ qua xác nhận","按住 ""Shift"" 跳过确认"

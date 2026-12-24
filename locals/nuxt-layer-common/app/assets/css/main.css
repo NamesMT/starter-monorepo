@@ -4,7 +4,6 @@
 @import './palette.css';
 @import './shadcn.css';
 @import './scrollbar.css';
-@import './mdc.css';
 
 html {
   --at-apply: 'bg-background text-foreground transition-background-color duration-300';

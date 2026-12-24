@@ -1,11 +1,9 @@
 import type { LocaleMeta } from '@local/locales/src/index'
 import type { Locale } from 'nuxt-i18n-micro'
-import type { BundledLanguage } from 'shiki/bundle/full'
 import process from 'node:process'
 import { localcertKeyPath, localcertPath } from '@local/common/dev/cert'
 import { defaultLocaleCode, locales } from '@local/locales/src/index'
 import { basename, resolve } from 'pathe'
-import { bundledLanguagesInfo } from 'shiki/bundle/full'
 
 // A layer's config aliases resolve against the consuming app, so path options below are absolute.
 const currentDir = resolve(import.meta.dirname)
@@ -96,13 +94,6 @@ export default defineNuxtConfig({
       // the apps call `toast()` on another copy than the one the layer's `<Sonner>` renders.
       dedupe: ['vue-sonner'],
     },
-    optimizeDeps: {
-      include: [
-        'debug',
-        'shiki',
-        'remark-emoji',
-      ],
-    },
   },
 
   modules: [
@@ -113,25 +104,12 @@ export default defineNuxtConfig({
     '@nuxtjs/seo',
     '@unocss/nuxt',
     '@nuxtjs/color-mode',
-    '@nuxt/image',
     '@nuxt/fonts',
     'shadcn-nuxt',
-    '@nuxtjs/mdc',
   ],
 
   nuxtQuery: {
     autoImports: true,
-  },
-
-  mdc: {
-    highlight: {
-      wrapperStyle: true,
-      noApiRoute: true,
-      // The default engine is a 160 KB WebAssembly file.
-      shikiEngine: 'javascript',
-      langs: bundledLanguagesInfo.map(l => l.id) as BundledLanguage[],
-    },
-    keepComments: true,
   },
 
   i18n: {
@@ -178,14 +156,6 @@ export default defineNuxtConfig({
         global: true,
       },
     ],
-  },
-
-  image: {
-    domains: ['img.youtube.com', 'i.vimeocdn.com'],
-    alias: {
-      youtube: 'https://img.youtube.com',
-      vimeo: 'https://i.vimeocdn.com',
-    },
   },
 
   // Bundled with `@nuxtjs/seo`, like `aiReady`, which writes `llms.txt` and a Markdown copy of each page.

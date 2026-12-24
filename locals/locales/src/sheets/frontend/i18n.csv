@@ -9,7 +9,6 @@ components.convexIntegrationTest.tasksList.title,,Tasks,Tareas,Tâches,Зада�
 components.convexIntegrationTest.testBackendButton.fetchTasks,,Test Convex integration with `backend` (fetch convex tasks via main `backend`),Probar integración de Convex con `backend` (obtener tareas de Convex a través del `backend` principal),Tester l'intégration de Convex avec `backend` (récupérer les tâches Convex via le `backend` principal),Тестировать интеграцию Convex с `backend` (получить задачи Convex через основной `backend`),Kiểm tra tích hợp Convex với `backend` (lấy công việc Convex qua `backend` chính),测试Convex与`backend`的集成（通过主`backend`获取Convex任务）
 confirm,,Confirm,Confirmar,Confirmer,Подтвердить,Xác nhận,确认
 continue,,Continue,Continuar,Continuer,Продолжить,Tiếp tục,继续
-generating,,Generating,Generando,Génération en cours,Генерация,Đang tạo,正在生成
 getInputThoughtsPlaceholders.0,,What's on your mind? 🤔,¿Qué tienes en mente? 🤔,Qu'avez-vous à l'esprit ? 🤔,О чём вы думаете? 🤔,Bạn đang nghĩ gì? 🤔,你在想什么？🤔
 getInputThoughtsPlaceholders.1,,Let me help you create a plan. 📃,Déjame ayudarte a crear un plan. 📃,Laissez-moi vous aider à créer un plan. 📃,Давайте я помогу вам составить план. 📃,Hãy để tôi giúp bạn tạo một kế hoạch. 📃,让我帮你制定一个计划吧。📃
 getInputThoughtsPlaceholders.2,,What's our goal? 🎯,¿Cuál es nuestro objetivo? 🎯,Quel est notre objectif ? 🎯,Какова наша цель? 🎯,Mục tiêu của chúng ta là gì? 🎯,我们的目标是什么？🎯
@@ -19,10 +18,7 @@ getInputThoughtsPlaceholders.5,,Have a mission for today? 🚀,¿Tienes una misi
 getInputThoughtsPlaceholders.6,,Where are we heading today? 🧑‍🚀,¿Hacia dónde nos dirigimos hoy? 🧑‍🚀,Où allons-nous aujourd'hui ? 🧑‍🚀,Куда мы сегодня направляемся? 🧑‍🚀,Hôm nay chúng ta sẽ đi đâu? 🧑‍🚀,我们今天要去哪里？🧑‍🚀
 getInputThoughtsPlaceholders.7,,Evaluating a strategy? 📊,¿Evaluando una estrategia? 📊,Vous évaluez une stratégie ? 📊,Оцениваете стратегию? 📊,Đang đánh giá một chiến lược? 📊,在评估一个策略吗？📊
 getInputThoughtsPlaceholders.8,,Let's talk about your vision. 🌟,Hablemos de tu visión. 🌟,Parlons de votre vision. 🌟,Давайте поговорим о вашем видении. 🌟,Hãy nói về tầm nhìn của bạn. 🌟,来谈谈你的愿景吧。🌟
-guest,,Guest,Invitado,Invité,Гость,Khách,访客
-keyboard-shortcuts,,Keyboard Shortcuts,Atajos de teclado,Raccourcis clavier,Горячие клавиши,Phím tắt,键盘快捷键
 language,,Language,Idioma,Langue,Язык,Ngôn ngữ,语言
-loginToEnjoyMore,,Login to enjoy more!,¡Inicia sesión para disfrutar más!,Connectez-vous pour en profiter davantage !,"Войдите, чтобы получить больше возможностей!",Đăng nhập để trải nghiệm nhiều hơn!,登录以享受更多功能！
 mainNavigation,Names the header's links for screen readers,Main navigation,Navegación principal,Navigation principale,Основная навигация,Điều hướng chính,主导航
 nuxtSiteConfig.description,,"Monorepo with 🤖 AI initialize and localize | 🔥Hono + OpenAPI & RPC, Nuxt, Convex, SST Ion, WorkOS AuthKit, Tanstack Query, Shadcn, UnoCSS, Spreadsheet I18n, Lingo.dev","Monorepo con 🤖 inicialización y localización por IA | 🔥Hono + OpenAPI & RPC, Nuxt, Convex, SST Ion, WorkOS AuthKit, Tanstack Query, Shadcn, UnoCSS, Spreadsheet I18n, Lingo.dev","Monorepo avec 🤖 initialisation et localisation par IA | 🔥Hono + OpenAPI & RPC, Nuxt, Convex, SST Ion, WorkOS AuthKit, Tanstack Query, Shadcn, UnoCSS, Spreadsheet I18n, Lingo.dev","Монорепозиторий с 🤖 ИИ-инициализацией и локализацией | 🔥Hono + OpenAPI & RPC, Nuxt, Convex, SST Ion, WorkOS AuthKit, Tanstack Query, Shadcn, UnoCSS, Spreadsheet I18n, Lingo.dev","Monorepo với 🤖 khởi tạo và bản địa hóa bằng AI | 🔥Hono + OpenAPI & RPC, Nuxt, Convex, SST Ion, WorkOS AuthKit, Tanstack Query, Shadcn, UnoCSS, Spreadsheet I18n, Lingo.dev","使用 🤖 AI 初始化和本地化的 Monorepo | 🔥Hono + OpenAPI & RPC、Nuxt、Convex、SST Ion、WorkOS AuthKit、Tanstack Query、Shadcn、UnoCSS、Spreadsheet I18n、Lingo.dev"
 nuxtSiteConfig.name,,starter-monorepo,starter-monorepo,starter-monorepo,starter-monorepo,starter-monorepo,starter-monorepo
@@ -59,10 +55,6 @@ pages.test.section.convex.title,,Convex Integration Test,Prueba de Integración 
 pages.test.description,,A page for testing various components and integrations.,Una página para probar varios componentes e integraciones.,Une page pour tester divers composants et intégrations.,Страница для тестирования различных компонентов и интеграций.,Một trang để thử nghiệm các thành phần và tích hợp khác nhau.,用于测试各种组件和集成的页面。
 pages.test.intro,,This is just a simple page to test stuff.,Esta es solo una página simple para probar cosas.,Ceci est juste une page simple pour tester des choses.,Это просто простая страница для тестирования.,Đây chỉ là một trang đơn giản để thử nghiệm mọi thứ.,这只是一个用于测试的简单页面。
 pages.test.title,,Test,Prueba,Test,Тест,Kiểm tra,测试
-pinned,,Pinned,Fijados,Épinglé,Закреплено,Đã ghim,已固定
-recent,,Recent,Recientes,Récent,Недавние,Gần đây,最近
-settings,,Settings,Configuración,Paramètres,Настройки,Cài đặt,设置
 signInNotConfigured,Shown on the disabled sign-in button of a site without sign-in,Sign-in is not set up,El inicio de sesión no está configurado,La connexion n'est pas configurée,Вход не настроен,Đăng nhập chưa được thiết lập,尚未设置登录功能
 skipToContent,"First link of a page, shown on keyboard focus",Skip to content,Saltar al contenido,Aller au contenu,Перейти к содержимому,Bỏ qua đến nội dung,跳到内容
-tip.holdShift,,"Hold ""Shift"" to skip confirmation","Mantén presionado ""Shift"" para omitir la confirmación","Maintenez ""Maj"" pour ignorer la confirmation","Удерживайте ""Shift"", чтобы пропустить подтверждение","Giữ phím ""Shift"" để bỏ qua xác nhận","按住 ""Shift"" 跳过确认"
 nickname,,Nickname,Apodo,Pseudo,Никнейм,Biệt danh,昵称

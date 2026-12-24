@@ -1,7 +1,4 @@
 KEY,Description,en,es,fr,ru,vi,zh-CN
-code.collapse,Button that folds a long code block,Collapse code,Contraer código,Réduire le code,Свернуть код,Thu gọn mã,折叠代码
-code.expand,Button that unfolds a long code block,Expand code,Expandir código,Développer le code,Развернуть код,Mở rộng mã,展开代码
-copy,Button that copies code or text,Copy,Copiar,Copier,Копировать,Sao chép,复制
 hello,,Hello,Hola,Bonjour,Привет,Xin chào,你好
 update.available,Shown when a newer version of the site was deployed,A new version is available,Hay una nueva versión disponible,Une nouvelle version est disponible,Доступна новая версия,Đã có phiên bản mới,有新版本可用
 update.reload,Button that reloads the page,Reload,Recargar,Recharger,Обновить,Tải lại,重新加载

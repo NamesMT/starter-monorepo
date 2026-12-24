@@ -60,7 +60,6 @@ catalog:
   '@namesmt/utils': ^0.5.23
   '@nuxt/eslint': ^1.17.0
   '@nuxt/fonts': ^1.2.2
-  '@nuxt/image': ^2.2.1
   '@nuxtjs/color-mode': ^4.2.0
   '@nuxtjs/mdc': ^0.23.7
   '@nuxtjs/seo': ^6.2.1

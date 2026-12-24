@@ -11,6 +11,9 @@ export default defineNuxtConfig({
 })
 ```
 
+It also brings [Nuxt MDC](https://github.com/nuxt-modules/mdc) with highlighted code (`mdc` in `nuxt.config.ts`, `app/components/mdc`).
+A page of your own that renders Markdown can use `<MDC>` as long as its app extends this layer.
+
 The app must provide a `<Logo>` component, for the sidebar.
 
 Threads have no page of their own in the build: the host must answer `/chat/*` with `200.html`.

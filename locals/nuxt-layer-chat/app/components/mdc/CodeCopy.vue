@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { Check, Copy } from '@lucide/vue'
-import { copyTextToClipboard } from '../../utils/clipboard'
 
 const props = defineProps<{
   code: string
 }>()
 
-const bus = useEventBus('mdc:copied')
 const copied = ref(false)
 let resetTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -20,7 +18,6 @@ async function handleCopy() {
   }
 
   copied.value = true
-  bus.emit(props.code)
 
   if (resetTimer)
     clearTimeout(resetTimer)

@@ -1,9 +1,9 @@
 version: 1
 checksums:
   fdf23e1cc2ec83ec2119d6e6b991ce37:
-    code.collapse: 4abe7492535fb72b344a48944decab8b
-    code.expand: 1334ae9f139e43dba36108a59f17b1ed
     hello: f01e599cced8b7d7105329947b5096de
+    update.available: 0dd805d2d7e3becbb04231645bc2c5da
+    update.reload: b2ade3e814cfd4cf6bcce526e70bcb34
   fa34a32ee742667d36ef7288982efb9c:
     cancel: 2e2a849c2223911717de8caa2c71bade
     close: 2c2e22f8424a1031de89063bd0022e16
@@ -12,10 +12,9 @@ checksums:
     components.convexIntegrationTest.tasksList.add: b28140b1d60f6e695c313d3b0085e522
     components.convexIntegrationTest.tasksList.empty: 353f149e9225b37a2651116189d0bb78
     components.convexIntegrationTest.tasksList.title: efde951ded884b7dbf0f81e45d93a8f9
-    components.convexIntegrationTest.testBackendButton.fetchTasks: 9f58d5b60b733446f4620c944400c102
+    components.convexIntegrationTest.testBackendButton.fetchTasks: 73bc860a8f835e5a6de316f0d770852d
     confirm: 90930b51154032f119fa75c1bd422d8b
     continue: 3cfba90b4600131e82fc4260c568d044
-    generating: 8a5d3a7701dc359fc48ee6f8a188e9c9
     getInputThoughtsPlaceholders.0: b238f585f7d4fd6212af6337eee21835
     getInputThoughtsPlaceholders.1: ff2ecc81d355fd46ca2826361c5c712e
     getInputThoughtsPlaceholders.2: d7b2928edf739f28537a3265dc77cd07
@@ -25,11 +24,10 @@ checksums:
     getInputThoughtsPlaceholders.6: 4f71356cca1a4d9b7c444dd216c5f81a
     getInputThoughtsPlaceholders.7: 615c6d538cc820ceb555c3112590e182
     getInputThoughtsPlaceholders.8: 25c12561f1c70b7b47c00628edbec9aa
-    guest: 2aec6d6ebe0d9a1db0a5c8cd5a98b8c3
-    keyboard-shortcuts: ef00d7494b69def6841620bd6554d040
     language: 277fd1a41cc237a437cd1d5e4a80463b
-    loginToEnjoyMore: 047389679c35d5ff4ab81e5f65e303ec
     mainNavigation: 1eae14dc9836e545e2d7960f98c93481
+    nuxtSiteConfig.description: 364b00eba46204ce09949ad23e1e99eb
+    nuxtSiteConfig.name: aa710f3b27263ddedb61c00a93cf53a6
     pages.home.apiResponse.empty: 0ae6634426bd0372d82f5bcd0441f67e
     pages.home.apiResponse.label: be9e665e68a577f856af838006a9fe43
     pages.home.auth.signInButton: af443132de3ac7a259e74be030196343
@@ -42,6 +40,9 @@ checksums:
     pages.home.carousel.cardContent: ae26381cb32e52c9370e0fbd0afa5a6f
     pages.home.carousel.cardTitle: caf8dbd80e74baa9f9e44ce1d85b024b
     pages.home.dateDisplay.label: 7730e3d1139a831e126744cea74bad08
+    pages.home.hero.description: b1d1ce04913ae972946f2db9a8536836
+    pages.home.hero.repoButton: f4ed8bf57c5ab83d3cf439e6dacc6dd5
+    pages.home.hero.title: 36b6565f9716120c02399a2748e637b4
     pages.home.runtimeConfig.backendUrl: 3d4c5c5570a1c9603da2572e2b07f986
     pages.home.runtimeConfig.frontendUrl: 1a255752840e849b78524bb7d35f4ed5
     pages.home.section.apiInfo.title: 4c09c336b9adc9352fef063b0183687b
@@ -56,16 +57,12 @@ checksums:
     pages.home.title: 104a3db3b671c04e167eafbe21e57881
     pages.showcase.title: 3068add3a838b57c5d36800474881f18
     pages.test.section.convex.status.notFound: bf748ab28ff084adb68a5d24bcd95909
+    pages.test.section.convex.title: 39fdc104ff14fba826033e998c762a84
     pages.test.description: 2bb0336cb31d10a1bfb6164e4035207e
     pages.test.intro: 04c375b5393d5f318fd11c5c372122a9
-    pages.test.section.convex.title: 39fdc104ff14fba826033e998c762a84
     pages.test.title: 82a46f197779af4dde92e7e5f9336ccf
-    pinned: 9bc428a489e05402739d2a01cfbfa7d6
-    recent: 2cef23d0cf0a6cabe9b8cf749549d6c7
-    settings: 8df6777277469c1fd88cc18dde2f1cc3
     signInNotConfigured: 70df69f350b9d721d296220c68eacc26
     skipToContent: b06c206dbd7f20dd2740bf79d2a41d6d
-    tip.holdShift: 895a995e323b21fd1de51496a994103d
     nickname: e15cefebe5e78fba87e455bf246cee89
   bd22b587bf4cf4eae181319b2d5ecf0a:
     chat.alert.deleteThread.description: b0cca6d07bbbd907b4d25dc2a1dbe2e3
@@ -168,8 +165,6 @@ checksums:
     chat.toast.threadRemovedExternal: db7f0c7a17abd8f2fa3bdf24f0e81377
     chat.toast.threadShareLinkCopied: 301236632c59a15e329f433e7b4a3706
     chat.typeYourMessageHere: 592c39355ee2ce96113655e58b1e65c9
-    pages.chat.notConfigured: ff8b3783c97aafa2fae67c2e807cdad3
-    pages.chat.title: 1171b63c16b3431dca319af1804de2a0
     chat.stopGenerating: 85053e2e46bee474ee54b4c7b6472342
     chat.message.regenerate: 79bc737effc16d0546c048c6aa2ec415
     chat.message.thinking: 6ea728a87df2a68e40938bba653845d2
@@ -178,9 +173,22 @@ checksums:
     chat.toast.emptyMessage: 15b663d39ba30f81a09e67102c93b281
     pages.chat.aiLabel: b764382ca31f0c1570802ead170ad235
     pages.chat.userLabel: db2a4a796b70cc1430d1b21f6ffb6dcb
+    pages.chat.notConfigured: ff8b3783c97aafa2fae67c2e807cdad3
+    pages.chat.title: 1171b63c16b3431dca319af1804de2a0
     chat.scrollToTop: 65c6e103171f3fcaa73c9b6ea559b50d
     chat.scrollToBottom: 9481586f42c7c8b1b91c220346e1e630
     chat.attachFiles: d22b2c793ccd28540680439bc02e1156
     chat.removeAttachment: b3df5605d8e299ccb7cd0a2cb22141f2
     chat.send: 19e7006870c6e407dece25ee8c9d5333
     chat.sidebar.search.clear: 0ee4a80abe134b7edd90c74f03638877
+    code.collapse: 4abe7492535fb72b344a48944decab8b
+    code.expand: 1334ae9f139e43dba36108a59f17b1ed
+    copy: 627c00d2c850b9b45f7341a6ac01b6bb
+    generating: 8a5d3a7701dc359fc48ee6f8a188e9c9
+    guest: 2aec6d6ebe0d9a1db0a5c8cd5a98b8c3
+    keyboard-shortcuts: ef00d7494b69def6841620bd6554d040
+    loginToEnjoyMore: 047389679c35d5ff4ab81e5f65e303ec
+    pinned: 9bc428a489e05402739d2a01cfbfa7d6
+    recent: 2cef23d0cf0a6cabe9b8cf749549d6c7
+    settings: 8df6777277469c1fd88cc18dde2f1cc3
+    tip.holdShift: 895a995e323b21fd1de51496a994103d

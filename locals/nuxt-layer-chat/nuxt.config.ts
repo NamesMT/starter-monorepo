@@ -1,4 +1,6 @@
+import type { BundledLanguage } from 'shiki/bundle/full'
 import { resolve } from 'pathe'
+import { bundledLanguagesInfo } from 'shiki/bundle/full'
 
 // A layer's config aliases resolve against the consuming app, so path options below are absolute.
 const currentDir = resolve(import.meta.dirname)
@@ -23,6 +25,33 @@ export default defineNuxtConfig({
       path: resolve(currentDir, 'app/components'),
       pathPrefix: false,
     },
+  ],
+
+  vite: {
+    optimizeDeps: {
+      include: [
+        'debug',
+        'shiki',
+        'remark-emoji',
+      ],
+    },
+  },
+
+  modules: ['@nuxtjs/mdc'],
+
+  mdc: {
+    highlight: {
+      wrapperStyle: true,
+      noApiRoute: true,
+      // The default engine is a 160 KB WebAssembly file.
+      shikiEngine: 'javascript',
+      langs: bundledLanguagesInfo.map(l => l.id) as BundledLanguage[],
+    },
+    keepComments: true,
+  },
+
+  css: [
+    resolve(currentDir, 'app/assets/css/mdc.css'),
   ],
 
   // Threads live in the browser, so there is no content to prerender. `public/_redirects` is the same rule

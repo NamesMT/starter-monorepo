@@ -28,7 +28,7 @@ const refinedSrc = computed(() => {
 
 <template>
   <span class="prose-img-wrapper">
-    <NuxtImg
+    <img
       v-if="refinedSrc"
       :src="refinedSrc"
       :alt="props.alt"
@@ -36,7 +36,7 @@ const refinedSrc = computed(() => {
       :height="props.height"
       :title="props.title"
       class="prose-img"
-    />
+    >
     <span v-if="alt" name="title">{{ props.title || props.alt }}</span>
   </span>
 </template>
