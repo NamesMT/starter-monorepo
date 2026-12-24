@@ -4,18 +4,22 @@
 
 Convex helps you kick-start amazing apps super fast and simple.
 
-## Notes:
+## First run
 
-Auth is optional, you can remove it or just put the following sample config into Convex (for testing and development, do not deploy a production app with this config):
+Run `pnpm -F=backend-convex dev` once by itself: it asks you to log in, or to run Convex on your machine without an account. (Through `pnpm run dev` it can't ask, and picks the second.) It then stops until these are set, because `convex/auth.config.ts` uses them:
+
 ```
 CUSTOM_JWT_ISSUER=https://api.workos.com
 CUSTOM_JWT_JWKS_URL=https://api.workos.com/sso/jwks/client_01JW6JMTP3CCKVBR5V7K8BT6R4
 CUSTOM_JWT_CLIENT_ID=client_01JW6JMTP3CCKVBR5V7K8BT6R4
 ```
+
+That is a sample WorkOS client for development; use your own before you deploy. Set each with the command [below](#environment), or remove `auth.config.ts` if you need no sign-in.
+
 **NOTE**: for auth to work with **WorkOS**, you currently need to manually add `aud` field to WorkOS's JWT payload yourself via `JWT Template` feature of WorkOS.  
 Ref: https://docs.convex.dev/auth/authkit/#debugging-authentication
 
-`convex dev` might create a few new files when you run it for the first time, you should discard it: `tsconfig.json`, `.gitignore`, `README.md`
+`convex dev` might create a few files on its first run. Discard them: `AGENTS.md`, `CLAUDE.md`, `.gitignore`, `convex/tsconfig.json`, `convex/README.md`.
 
 ## Environment
 
@@ -24,9 +28,9 @@ Set these on the deployment with `pnpm -F=backend-convex exec convex env set <NA
 | Variable | Purpose |
 | --- | --- |
 | `OPENROUTER_API_KEY` | Keyed member of the hosted free chain (`openrouter/free`). |
-| `OPENAI_API_KEY` | The BYOK `openai` provider. |
 | `CUSTOM_JWT_*` | Auth, see above. |
-| `REDIS_URL` | Rate limiter backing store. |
+
+Users bring the keys of the other providers themselves; a key set here is not used for them.
 
 Prompt caching needs no variable: Anthropic markers and OpenAI's cache key are derived per
 request. Anthropic is the only provider here that needs explicit markers, so caching is inert on
@@ -36,11 +40,10 @@ The hosted free chain in `@local/common` also has **keyless** members (Pollinati
 no variable at all, so a deployment with no AI keys still answers. A member whose `apiKeyEnv` is
 unset is skipped rather than failing the request. See [`docs/CHAT.md`](../../docs/CHAT.md#the-hosted-free-tier).
 
-
 ## Cookbook:
 
 For developing a new feature, and for small features, create functions in `convex/` directly as per common Convex usage.
 
-When it's stable and grows, move it to `functions/` and re-exports it from there.
+When it grows, move the code to a folder of its own beside `convex/`, and re-export the functions from `convex/`.
 
 Reusable utils that does not closely tied to any function / table should be placed in `utils/`.

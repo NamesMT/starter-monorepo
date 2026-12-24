@@ -11,26 +11,27 @@ The AI chat lives in `apps/backend-convex/chat` (model calls, persistence) and t
 ## Anonymous access
 
 A thread is identified either by a signed-in user (`threads.userId`, from the verified identity) or
-by a **`lockerKey`**: an opaque string the client chooses and stores, sent as a form field on every
-chat, thread and message call. `threads:create` is unauthenticated by design so a guest can chat,
+by a **`lockerKey`**: 32 random bytes the server creates with the thread, which the client stores and
+sends with every chat, thread and message call. It is also what a share link carries. `threads:create` is unauthenticated by design so a guest can chat,
 and `assertThreadAccess` then lets `lockerKey` stand in for identity.
 
-Two consequences, both currently unguarded and tracked as findings rather than fixed:
+Consequences:
 
-- Anyone who knows or guesses a `lockerKey` **is** that guest. It is a bearer secret, so it must be
-  long and random; it is never derived from anything guessable.
-- The chat rate limit keys on `userIdentity?.subject ?? lockerKey` (`chat/http/chat.ts`), and
-  thread creation is free, so a new `lockerKey` buys a fresh bucket.
+- Whoever holds a guest thread's key **is** that guest. A signed-in user's thread stays theirs: with
+  its share link others can read and write, but not edit, regenerate, freeze or delete.
+- The per-caller rate limit uses the user or the `lockerKey`, and new threads are free, so a guest can
+  get around it. `aiChatGlobal` in `chat/http/chat.ts` limits all callers together; lower it where the
+  deployment is public.
 
 ## Deliberate choices
 
 These are tradeoffs, not oversights — change them knowingly.
 
 - **Polling, not SSE.** Keeps the deployment to Convex alone: no pub-sub or Redis, which matters for the self-host/family use this template targets. The HTTP endpoint rejects `resumeStreamId` on purpose (`chat/http/chat.ts`); SSE resume needs a pub-sub wired into `ChatInterface`.
-- **Cooperative stop.** Convex actions have no abort signal, so stop sets `cancelRequested` on the message and the generating action polls it (`CANCEL_POLL_MS`) into a local abort. The `requestStop` mutation also finalizes the message itself, because aborting ends the HTTP response and the action's post-abort `onEnd` work is not guaranteed to survive that teardown — relying on it left `isStreaming` set and the client polling a reply that never ended.
+- **Cooperative stop.** Convex actions have no abort signal, so stop clears the message's `streamId`, and the generating action polls for that (`CANCEL_POLL_MS`) and aborts itself. `requestStop` finalizes the message, because aborting ends the HTTP response and the action's post-abort `onEnd` work is not guaranteed to survive that teardown — relying on it left `isStreaming` set and the client polling a reply that never ended.
 - **Messages store ordered `parts`.** An assistant reply interleaves text, reasoning and tool calls, so it is stored as the AI SDK's part list (`text`, `reasoning`, `dynamic-tool`, `step-start`) rather than a flat string plus a sibling tool array. That is the shape the SDK's `convertToModelMessages` expects, which is now what builds the prompt.
 - **No per-part `state`.** Whether a reply is still streaming is `message.isStreaming`. Keeping a second copy inside each part needed a final write to beat Convex tearing the action down as the response ended, and it lost that race.
-- **History window, not summarization.** `windowChatHistory` keeps the last 40 messages. Deterministic and cheap; summarization would need an extra model call that can fail mid-conversation.
+- **History window, not summarization.** The prompt has the last 40 messages, and only those are read. Deterministic and cheap; summarization would need an extra model call that can fail mid-conversation.
 - **Regenerate rewrites in place.** It replays the thread without that reply and reuses the same message row, so a regenerated turn keeps its position and id instead of appending a second answer. It calls the provider that wrote the reply, with that provider's key; a request naming another provider is refused.
 - **Old content goes only when new content arrives.** Regenerate and edit mark their reply `awaitingOutput`; its first saved output discards what it replaces, in one mutation. If the provider fails, the user stops, or the action dies before that, the thread stays as it was and the error is shown as a toast. The mutation that opens the reply also refuses a second one, and a new turn is refused while an edit waits, since it would answer the text being replaced; the composer gets that message back.
 - **Edit rewrites in place and drops what followed.** Editing a user message deletes every later message, because those answered text that no longer exists. Keeping them would leave the thread contradicting itself. There is no undo.
@@ -98,7 +99,7 @@ account, shared by every `:free` model (verified against `/api/v1/key`:
 capacity. Additional capacity has to come from a different provider, which is why the chain
 includes keyless endpoints that need no credential at all.
 
-Both keyless endpoints answered live with streaming and tool-calling. OVH is rate-limited to
+OVH offers no tools here, and is rate-limited to
 2 requests/minute per IP, which is why it sits last and why a retryable 429 is what the failover
 is for.
 
@@ -108,27 +109,13 @@ no attachments, so `auto/free` claims none. Pick a specific model to send a file
 Entries declare an optional `apiKeyEnv`. A missing key skips that member rather than failing the
 request, so a fresh clone with no provider keys still answers from the keyless members.
 
-## Migrating an existing deployment
-
-The parts schema was a **breaking change for stored data**: Convex validates every existing row
-when the schema is pushed, so old rows would have failed the deploy. The migration therefore ran
-in two phases — first the old fields stayed accepted as optional and were read through
-`resolveMessageParts`, then two batched, self-rescheduling migrations converted the data in
-place (`messages:migrateToParts`, then `messages:dropPartState`).
-
-Both reported `remaining: 0` and the first-phase code has been removed: `parts` is now a
-**required** field, `content`/`toolInvocations` and the legacy per-part `state` are gone from the
-schema, and `resolveMessageParts` is a plain cast. The migration functions themselves were
-deleted with them, so a deployment that has not been migrated must run them from an older commit
-before upgrading past this point.
-
 ## Reclaiming orphaned attachments
 
 Attachments live in Convex file storage; the message row only holds a `storageId`. Deleting a
 thread or message removes the rows but not the blobs, and the daily demo cron wipes every thread
 and message — so without a sweep every attachment ever uploaded stays orphaned and billed
 forever. `messages:clearOrphanedAttachments` (daily, 00:30 UTC, after the wipes) collects every
-referenced `storageId` and deletes stored files that are unreferenced **and** at least an hour
+referenced `storageId` and deletes stored files that are unreferenced **and** at least a day
 old. The age guard matters: an upload and its message row are two steps, so a freshly uploaded
 blob that has not been attached yet looks exactly like an orphan.
 
@@ -140,30 +127,17 @@ blob that has not been attached yet looks exactly like an orphan.
   question about an image is answered from text alone. Fixing it means re-reading each referenced
   blob into the prompt (cost, and a stored file can disappear), which is a deliberate tradeoff
   rather than an oversight.
-- **Editing drops later replies.** An edited user message deletes every message after it, because
-  those answered the old text. There is no undo.
 
-## On adopting `@ai-sdk/vue`
+## Why not `@ai-sdk/vue`
 
-The chat loop is hand-rolled on purpose, and migrating it is currently **not** justified. The
-decisive finding: the Vue `useChat` `throttle` option the docs advertise does not exist until
-`@ai-sdk/vue@4.0.108`, and that line pins `ai` exactly — so adopting it at our pinned
-`ai@7.0.97` would reinstate per-token reactive rendering, which is precisely the jank the
-hand-rolled adaptive flush (`min(250, 60 + textLength/120)`) was written to avoid. `AbstractChat`
-writes state once per chunk with no batching.
+The chat loop is written by hand on purpose. When this was last checked, `useChat` would have needed
+a custom transport (it sends JSON, our action takes a form), and it works differently in ways that matter here:
 
-Other concrete blockers, all verified against source: `HttpChatTransport` hardcodes
-`POST` + `Content-Type: application/json` + `JSON.stringify`, while our action is form-encoded
-(so a custom `ChatTransport` is required); the framework-agnostic `Chat` class is deprecated in
-favour of the composable; `regenerate()` assigns a fresh message id and truncates later messages,
-whereas ours rewrites one Convex row in place; `stop()` is a client-side abort only, so our
-cooperative `requestStop` stays necessary; and resume is React-only (`resume: true`) while our
-server deliberately rejects SSE resume.
+- `regenerate()` gives the message a new id and drops the later ones. Ours rewrites one row in place.
+- `stop()` only aborts in the browser, so `requestStop` would stay.
+- Its state changes with every chunk, while ours is throttled to keep long replies smooth.
 
-The response envelope already matches what the SDK parses, so nothing there needs to change.
-If this is ever revisited, the low-risk shape is `AbstractChat` (already installed, no version
-bump) plus a custom transport and our own throttled `ChatState` — adopt the chunk→parts state
-machine, not the render loop.
+The response already has the format the SDK reads, so its message parser could be adopted alone.
 
 ## Removing chat
 

@@ -13,12 +13,13 @@ The Node development server generates temporary keys at startup. To keep session
 - [RPC](https://hono.dev/docs/guides/rpc) & [OpenAPI](https://github.com/rhinobase/hono-openapi): You can access the OpenAPI spec and Scalar UI under the public prefix, at: https://127.0.0.1:3400/api/openapi/ui.
 - Shared i18n with monorepo via [`@local/locales`](../../locals/locales/README.md) (using [@i18n-micro/core](./src/helpers/i18n.ts)).
 - [Arktype](https://arktype.io/) validation setup.
-- [Session management](./src/middlewares/session.ts).
+- Cookie session management with [hono-cookie-state](https://github.com/NamesMT/hono-cookie-state), set up in [`app.ts`](./src/app.ts).
 - Multi-platform support, one codebase that works for Node, Cloudflare Workers, AWS Lambda, and more.
-- Efficient providers management pattern, auto-optimize depends on platforms, with on-demand initialization support, sample providers includes:
+- Efficient providers management pattern, auto-optimize depends on platforms, with on-demand initialization support, sample providers include:
   - WorkOS AuthKit
   - Convex
-  - grammY telegram bot
+  - grammY telegram bot. Its sample routes refuse every request until `GRAMMY_MAIN_TOKEN`, `GRAMMY_MAIN_WEBHOOK_SECRET_TOKEN` and `DUMMY_GRAMMY_API_KEY` are set.
+  - DynamoDB and Cloudflare R2
 - And more minor goodies!
 
 *You can view the OpenAPI UI live demo [HERE](https://starter-monorepo.isthe.top/api/openapi/ui).*
@@ -54,4 +55,4 @@ Again, the recommended structure is to mirror the api url path, but, if for some
 
 ### Deploying to AWS Lambda for medium / big functions
 
-When deploying to AWS Lambda, the best pratice is that you'll use something like `https://github.com/0x80/isolate-package` to isolate and create a zip file for all prod dependencies packages, zip it, and deploy it as a "layer" for the Lambda function.
+When deploying to AWS Lambda, the best practice is that you'll use something like `https://github.com/0x80/isolate-package` to isolate and create a zip file for all prod dependencies packages, zip it, and deploy it as a "layer" for the Lambda function.

@@ -9,14 +9,14 @@
 - `apps/backend` — main Hono API (auth, i18n, providers, OpenAPI/RPC); dev `127.0.0.1:3400`.
 - `apps/backend-convex` — optional Convex backend; everything for AI chat is in its `chat/`; only `dev`/`dev:prepare`, deploy stays disabled as `_deploy`.
   - `chat/crons.ts` wipes **all** threads and messages daily at 00:00 UTC (cost control for the demo) — remove those crons before real use.
-  - Attachment bytes live in Convex file storage; nothing calls `storage.delete`, so removing a message does not free its blobs.
-- `locals/common` — framework-agnostic shared code: `src/chat.ts`, `src/types/user.ts`, `src/utils/*`, `dev/` local TLS certs.
+  - Attachment bytes live in Convex file storage; removing a message leaves them to the daily `clearOrphanedAttachments` sweep.
+- `locals/common` — framework-agnostic shared code: `src/chat.ts`, `src/chatStream.ts`, `src/types/user.ts`, `src/utils/*`, `dev/` local TLS certs.
 - `locals/common-vue` — Vue-only shared components (`GridMaker.vue`) plus its own `uno.config.ts`.
 - `locals/locales` — i18n source of truth: CSVs under `src/sheets/` compile to JSON under `dist/`.
 - `locals/tsconfig` — `base.tsconfig.json` and `vue.tsconfig.json` extended across the workspace.
 - `locals/nuxt-layer-common` — the Nuxt layer both frontends extend (modules, shadcn kit, plugins, proxy).
 - `locals/nuxt-layer-chat` — AI chat as a layer on top of it, extended by `apps/frontend`; see [`CHAT.md`](./CHAT.md).
-- `scripts/release-target.mjs` — resolves a release package and validates its requested version.
+- `scripts/` — `release-target.mjs` resolves a release package and validates its requested version; `verify-release.mjs` tests it.
 - Deployment surfaces: `sst.config.ts` (backend Lambda), `wrangler.jsonc` (fullstack Workers), `.github/workflows/frontend-to-gh-pages.yml` (static frontend).
 
 ## Layering rules
@@ -26,7 +26,7 @@
 - Apps must provide every dependency that `@local/common` sources import; it declares only `dayjs`/`pathe` itself, so consumers supply the rest.
 - Backend `#src/providers` = 3rd-party connectors grouped by purpose (`auth/`, `baas/`, `db/`, `storage/`, `telegram/`).
 - Backend `#src/services` = orchestration over providers — reserved by convention, `src/services/` does not exist yet.
-- Backend `#src/helpers` = globally reusable code (`arktype`, `error`, `factory`, `i18n`).
+- Backend `#src/helpers` = globally reusable code (`arktype`, `error`, `factory`, `i18n`, `openapi`).
 - Backend locally reusable code sits beside its consumer as `*.helper.ts`.
 - Frontend app-specific code stays in the app, shared setup in the layer; read the layer README before touching either.
 
@@ -54,7 +54,7 @@
 
 ## Locales data flow
 
-- Edit CSVs in `locals/locales/src/sheets/**`; `entry.ts` regenerates `dist/` on `postinstall` and in `dev`.
+- Edit CSVs in `locals/locales/src/sheets/**`; `entry.ts` regenerates `dist/` on `postinstall`, in `dev` and in `build`.
 - Buckets: `dist/<locale>.json` (global), `dist/frontend/*`, `dist/chat/*`, `dist/backend/*`; the global and chat buckets are folded into the frontend one.
 - Backend inlines `dist/{locale}.json` + `dist/backend/{locale}.json` through literal dynamic imports in `#src/helpers/i18n.ts`.
 - Frontends read `translationDir` = `locals/locales/dist/frontend` (set by the layer, overridable per app).

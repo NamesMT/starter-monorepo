@@ -59,7 +59,7 @@ Welcome! Use this template to configure your new project based on the `starter-m
    2. **INIT_PROMPT cleanup:** `INIT_PROMPT.md` and its related files (`INIT_PROMPT-EXAMPLES.md`) will be removed.
    3. **Prepare the project:** Run `pnpm install` at the root to refresh the lockfile, then run `pnpm run check`. Report any failures or unmet prerequisites.
    4. **Planning phase:** Agent will ask if you want to enter a feedback loop to make plans, create goals, and break down your project goals into actionable steps.
-     <!-- + Context for Agent: If the user wants to enter the planning feedback loop, start the task in a clean new (blank) task / context if possible for token efficiency (like `new_task` tool for Roo Code Agent) -->
+     <!-- + Context for Agent: If the user wants to enter the planning feedback loop, start the task in a clean new (blank) task / context if possible for token efficiency -->
 
 **Required Information:**
 

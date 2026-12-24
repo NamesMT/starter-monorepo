@@ -17,26 +17,27 @@
 - Frontend unit tests can't reach Nuxt's auto-imports or `useRuntimeConfig`, so they cover plain helpers and composables; `@local/nuxt-layer-chat` therefore keeps its request building in pure functions (e.g. `buildChatStreamForm`) rather than inside the fetch call.
 - Frontend E2E is Playwright, outside `quickcheck` because it needs a browser and a server: `pnpm -F=frontend test:e2e` reuses a running dev server or starts one with `locals/common/dev/tls.env` (without it the dev proxy's outbound TLS call fails and every `/api` request 500s).
 - `apps/frontend` extras: `build:workerdLocal` (sets `TARGET=workerdLocal`) and `preview`; `deploy` runs the build itself.
-- Turbo outputs cached for `build`: `.nuxt/**`, `.output/**`, `dist/**`; `globalDependencies` are `**/.env` and `**/.env.*`.
+- Turbo outputs cached for `build`: `.nuxt/**`, `.output/**`, `dist/**`; `globalDependencies` are `**/.env`, `**/.env.*` and `eslint.config.js`.
 - After changing a dependency, restart the dev server — Vite/HMR does not pick up new deps.
 
 ## Task graph (turbo.json)
 
 - `build` depends on `^build`; `deploy` depends on `build` + `check` and is not cached; `dev`/`dev:prepare` are persistent/uncached, and neither is marked `interactive` so `pnpm run dev` also works without a TTY (background job, container, CI).
 - `test` and `lint` are cacheable. Each package's `check` is self-contained (`lint && test:types && test`), so `check` needs no `dependsOn` — adding one ran every suite twice. A package with no tests has no `check`; turbo simply skips it, so a fork can add tests anywhere without touching Turborepo.
-- `apps/frontend/turbo.json` (extends `//`): `deploy` additionally waits on `backend#deploy` and `backend-convex#deploy` so SSG runs against deployed backends, and `quickcheck`/`check` depend on their `^` counterpart so a dependency's `tsc` runs first.
+- `apps/frontend/turbo.json` (extends `//`): `deploy` does not wait for its own `build` task, since the script builds; it waits on `backend#deploy` and `backend-convex#deploy` so SSG runs against deployed backends, and `quickcheck`/`check` depend on their `^` counterpart so a dependency's `tsc` runs first.
 - `frontend#deploy` therefore pulls in both backend deploys; `frontend-second#deploy` does not.
 
 ## CI pipelines (`.github/workflows/`)
 
-- `quickcheck.yml` (the file keeps its name, but runs `pnpm run check`) — `workflow_dispatch` + `workflow_call`; checks out, caches `.turbo`, pnpm/Node 24, `pnpm install --frozen-lockfile`, `pnpm run check`.
+- `quickcheck.yml` (the file keeps its name, but runs `pnpm run check`) — every push and PR to `main`, by hand, and called by `frontend-to-gh-pages.yml`; `pnpm install --frozen-lockfile`, then `pnpm run check`.
+- `init.yml` — every push and PR to `main`; runs `pnpm run init` in each variant, then looks for leftovers, checks and builds the result.
 - `frontend-to-gh-pages.yml` — `workflow_dispatch` (the `push` block is commented out); calls `quickcheck.yml`, builds `--filter=frontend`, uploads `./apps/frontend/dist` as the Pages artifact, then deploys via `actions/deploy-pages`.
 - `release.yml` — `workflow_dispatch` with inputs `package` (required), `version`, `publish` (default true), `dry-run` and `publish-only` (both default false); it is the only release path.
 - Release steps: checkout with `fetch-depth: 0`, pnpm/Node 24, `npm install -g npm@latest`, `pnpm install --frozen-lockfile`, `release-target.mjs`, `pnpm run check`, then `npm pack` and `publint --strict` on the resulting tarball in the selected public package for publish or preview, followed by `npx -y repo-release@latest`.
 - Release sets a git identity and refuses a dry run without an explicit version; dry run stops before committing, pushing, releasing and publishing.
 - Release args: `--pkg=<package>`, `-r <version>` when given, `--bump` only without a version, then `--release --push` and `--publish` only when not private.
 - `scripts/release-target.mjs` matches the workspace name, rejects a version that is not `x.y.z[-prerelease]` or not greater than the on-disk version, and emits `path=` / `publish=false` for `"private"` packages.
-- Every workflow pins Node 24 and `pnpm install --frozen-lockfile`; pnpm itself comes from `packageManager` (`pnpm@12.3.4`).
+- Every workflow pins Node 24; pnpm itself comes from `packageManager` (`pnpm@12.3.4`).
 
 ## Retrying an npm upload
 

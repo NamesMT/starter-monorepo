@@ -59,6 +59,6 @@ TARGET_HAVE_FRONTEND="true"
 # Must specify true if the new frontend uses Vue
 FRONTEND_HAVE_VUE="true"
 # REMOVE_SST is omitted (defaults to false), keeping SST for the demo backend.
-# If TARGET_HAVE_FRONTEND or FRONTEND_HAVE_VUE were omitted here, Roo would ask.
+# If TARGET_HAVE_FRONTEND or FRONTEND_HAVE_VUE were omitted here, the agent would ask.
 
 [Include/Paste INIT_PROMPT.md]

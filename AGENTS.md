@@ -45,18 +45,19 @@ Ports (all `127.0.0.1`, all HTTPS): `frontend` 3300 · `frontend-second` 3301 ·
 
 - `apps/*` — `frontend`, `frontend-second` (Nuxt 4, SSG via `nuxt generate`), `backend` (Hono), `backend-convex` (Convex) are private. `greeting` (library) and `greeting-cli` (standalone command) are independently publishable npm examples.
 - `locals/*` — shared, never-published code consumed as `"@local/<pkg>": "workspace:*"`: `common` (framework-agnostic fns/types/constants + `dev/` certs/env helpers), `common-vue`, `locales` (i18n source of truth: sheets → generated JSON), `tsconfig` (shared `tsconfig.json`s), `nuxt-layer-common` (the base layer every frontend extends), `nuxt-layer-chat` (AI chat, removable; nothing outside it and `apps/backend-convex/chat` may import from it). Code used by more than one app goes here, not duplicated in an app.
-- `scripts/*` — repo-level Node scripts; `init.mjs` turns the template into a project, `release-target.mjs` backs the release workflow, `remove-chat.mjs` removes AI chat.
-- `.github/workflows/*` — `quickcheck` (manual + `workflow_call`-reusable; its `push` block is commented out), `frontend-to-gh-pages` (manual; `push` block commented out), `release` (manual dispatch only, no `push` trigger). Uncomment a `push` block where one exists; never add one to `release`.
+- `scripts/*` — repo-level Node scripts; `init.mjs` turns the template into a project, `release-target.mjs` backs the release workflow (`verify-release.mjs` tests it in `check`), `remove-chat.mjs` removes AI chat.
+- `.github/workflows/*` — `quickcheck` (every push and PR to `main`, also reused by `frontend-to-gh-pages`), `frontend-to-gh-pages` (manual; uncomment its `push` block to automate it), `release` (manual only; never add a `push` trigger).
+- `.github/workflows/init.yml` — checks on every push and PR to `main` that `pnpm run init` makes a working project.
 
 ## Conventions
 
 - pnpm workspace + Turborepo; versions pinned through the **catalog** in `pnpm-workspace.yaml` (`"<pkg>": "catalog:"`). After changing a dependency, **restart the dev server** — Vite/HMR does not pick up new deps (`Cannot find package`, `504 Outdated Optimize Dep`).
 - `@local/common` is imported by source path (`@local/common/src/...`) and declares almost no dependencies of its own; each app provides the packages those sources import, so a missing app-level declaration only breaks once that app stops providing it.
-- `@local/locales`: edit CSVs in `locals/locales/src/sheets/**`; JSON generates into `dist/` on `postinstall`/`dev`. Backend reads `dist/{locale}.json` + `dist/backend/*`; frontends read `dist/frontend` (global bucket merged in). `nuxtSiteConfig.name/description` keys are required for titles/meta; `pnpm run i18n` localizes via lingo.dev.
+- `@local/locales`: edit CSVs in `locals/locales/src/sheets/**`; JSON generates into `dist/` on `postinstall`/`dev`/`build`. Backend reads `dist/{locale}.json` + `dist/backend/*`; frontends read `dist/frontend` (global bucket merged in). `nuxtSiteConfig.name/description` keys are required for titles/meta; `pnpm run i18n` localizes via lingo.dev.
 - Tests are vitest per package (`pnpm test` runs them all) and live in that package's `check`, not `quickcheck`. Frontend SFCs need `@vitejs/plugin-vue` + `happy-dom`; E2E is Playwright (`pnpm -F=frontend test:e2e`), outside both because it needs a browser and a server.
 - Conventional commits: `type(scope): subject` (e.g. `fix(frontend): ...`).
 - ESLint via `@antfu/eslint-config`; `lint-staged` runs `eslint --fix` on commit. Imports are sorted by eslint; no blank lines between them.
-- Put scratch/temp files in `/tmp`.
+- Put scratch/temp files outside the repository.
 
 ## How to work here
 

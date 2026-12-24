@@ -22,6 +22,7 @@
       * [`frontend-second`: a minimal sample app consuming the shared layer.](#frontend-second-a-minimal-sample-app-consuming-the-shared-layer)
       * [`backend`: a Hono🔥 app.](#backend-a-hono-app)
       * [`backend-convex`: a Convex app.](#backend-convex-a-convex-app)
+    * [npm packages](#npm-packages)
     * [Local packages](#local-packages)
     * [Utilities](#utilities)
     * [Build](#build)
@@ -48,27 +49,38 @@ Out-of-the-box with the included apps, we have a fullstack project: with a `fron
   * General APIs, such as authentication, are handled by the main `backend`, which is designed to be serverless-compatible and can be deployed anywhere, allowing for the best possible latency, performance, and cost, according to your needs.
   * `backend-convex` is an optional, modular/add-in backend, utilized to power components like `AI Chat`.
 
-It is recommended to use an AI Agent ([`Roo Code`](https://github.com/RooVetGit/Roo-Code) recommended) to help you setup the monorepo according to your needs, see [Utilities](#utilities)
+To make a copy yours, run `pnpm run init`.
+An AI agent can adapt the rest to your needs, see [Utilities](#utilities).
 
 ## What's inside?
 
 ### Overview of the tech
 
-⏩ This template is powered by [Turborepo](https://turbo.build/repo).
+⏩ This template is powered by [Turborepo](https://turborepo.dev/).
 
 😊 Out-of-the-box, this repo is configured for an SSG `frontend` Nuxt app, and a `backend` Hono app that will be the main API, to optimize on cost and simplicity.
 - You can change the `apps/frontend`'s `build` script to `nuxt build` to enable SSR bundle, but some features like authentication will require manual upgrade by you.
 
-🌩️ [SST Ion](https://ion.sst.dev/), an Infrastructure-as-Code solution, with powerful [Live](https://ion.sst.dev/docs/live/) development.  
+🌩️ [SST](https://sst.dev/), an Infrastructure-as-Code solution, with powerful [Live](https://sst.dev/docs/live) development.  
 - SST is 100% opt-in, by using `sst` CLI commands yourself, like `sst dev`,  
   simply remove `sst` dependency and `sst.config.ts` if you want to use another solution.
 - *currently only `backend` app is configured, which will deploy a Lambda with Function URL enabled*
 
-🔐 Comes with authentication boilerplate via [**WorkOS AuthKit**](https://workos.com/), see: `/apps/backend/api/auth`
-- *Add your env variables, DONE!*
+🔐 Comes with authentication boilerplate via [**WorkOS AuthKit**](https://workos.com/), see: [`apps/backend/src/api/auth`](./apps/backend/src/api/auth)
+- *Add the `WORKOS_*` env variables, DONE!*
 - Please note that by default `backend` comes with a cookies-based session manager, which have great DX, security and does not require an external database (which also means great performance), but as the `backend` is decoupled with the Nuxt's SSR server, it will not work well with SSR (the session/auth state is not shared).  
 So, if you use SSR, you should implement another auth solution.
   - If you have a good session manager implementation, a PR is greatly appreciated!
+
+🔗 End-to-end types: the frontends call the `backend` through Hono's RPC client, and the same routes produce an OpenAPI spec with a Scalar UI.
+
+🎨 Nuxt frontends share one [layer](./locals/nuxt-layer-common/README.md): UnoCSS with a shadcn-vue kit, Tanstack Query, color mode and translations.
+
+🔎 [Nuxt SEO](https://nuxtseo.com/) is set up: sitemap, `robots.txt`, OG images, and `llms.txt` with Markdown copies for AI agents.
+- `robots.txt` allows search engines and AI assistants to use the content. Set `aiReady.contentSignal` in the layer's [`nuxt.config.ts`](./locals/nuxt-layer-common/nuxt.config.ts) if you don't want that.
+- Pages render in the browser, so their Markdown copies hold only the title and description until you prerender the content.
+
+♻️ Open pages keep working after a deploy, and offer to reload when a new version is out.
 
 💯 JS is always [**TypeScript**](https://www.typescriptlang.org/) where possible.
 
@@ -136,7 +148,7 @@ The CLI bundles the library from source at build time. You can ship either packa
 ### Local packages
 
 + [`@local/locales`](./locals/locales/README.md): a shared central locales/i18n data library powered by [**spreadsheet-i18n**](https://github.com/NamesMT/spreadsheet-i18n--mono).
-  + 🌐✨🤖 **AUTOMATIC** localization with AI, powered by [**lingo.dev**](https://lingo.dev/), just `pnpm run i18n`.
+  + 🌐✨🤖 **AUTOMATIC** localization with AI, powered by [**lingo.dev**](https://lingo.dev/), just `pnpm run i18n`. It needs a `LINGODOTDEV_API_KEY` in the root `.env`.
   + 🔄️ Hot-reload and automatic-reload supported, changes are reflected in apps (`frontend`, `frontend-second`, `backend`) instantly.
 + `@local/common`: a shared library that can contain constants, functions, types.
 + `@local/common-vue`: a shared library that can contain components, constants, functions, types for vue-based apps.
@@ -162,14 +174,14 @@ To build all apps and packages, run the following command:
 
 ### Develop
 
-If you just want a quick check out, without having to set up anything, you can use `pnpm run dev:noConvex`, this will skips `backend-convex`, which is the only component that have initial set ups, though, this of course means related features are disabled (AI Chat). Sign-in stays unavailable (its routes answer 503 `AUTH_NOT_CONFIGURED`) until you set the `WORKOS_*` keys in `apps/backend/.env.dev.local`.
+If you just want a quick check out, without having to set up anything, you can use `pnpm run dev:noConvex`, this skips `backend-convex`, the only component that needs an [initial setup](./apps/backend-convex/README.md#first-run). Features that use it are then disabled (AI Chat). Sign-in stays unavailable (its routes answer 503 `AUTH_NOT_CONFIGURED`) until you set the `WORKOS_*` keys in `apps/backend/.env.dev.local`.
 
 To develop all apps and packages, run the following command:  
 `pnpm run dev`
 
 By default, the access URL is set to: `127.0.0.1:3300` (`frontend`); `frontend-second` boots on `127.0.0.1:3301`.
 
-For local development environment variables / secrets, create a copy of `.env.dev` to `.env.dev.local`.
+For local environment variables and secrets, copy an app's `.env.dev` to `.env.dev.local`, which git ignores.
 
 Before running Wrangler or deploying, [configure the two backend cookie secrets](./apps/backend/README.md#cookie-secrets). The Node dev server generates temporary keys automatically.
 
@@ -228,7 +240,7 @@ If you use a named Wrangler environment, add the same `--env` selection to the l
 
 * You can add your custom deploy instructions in `deploy` script and `scripts/deploy.sh` in each app, it could be a full script that deploys to a platform, or necessary actions before for some platform integration deploys it, `frontend` will only start [build and deploy after all backends are deployed](./apps/frontend/turbo.json), to have context for SSG.
 * The repo also contains some deployment presets samples:
-  + [GitHub Action to deploy `frontend` to GitHub Pages](./.github/workflows/frontend-to-gh-pages.yml)
+  + [GitHub Action to deploy `frontend` to GitHub Pages](./.github/workflows/frontend-to-gh-pages.yml). Set `NUXT_PUBLIC_FRONTEND_URL` and `NUXT_PUBLIC_BACKEND_URL`, and `NUXT_PUBLIC_CONVEX_URL` if you use Convex, as variables of the repository.
   + [Wrangler configured to deploy fullstack to Cloudflare](./wrangler.jsonc), just run `npx wrangler deploy` or connect and deploy it through the Cloudflare Dashboard.
     + Wrangler will deploy `backend` and `frontend` at the same time, which might cause `frontend` to have old context for SSG, you should trigger a redeploy in such case.
   + [Deploy backend to Lambda via SST](./sst.config.ts)
@@ -271,9 +283,9 @@ Node does not trust these local certificates, so the `dev*` scripts load `locals
 
 ### Turborepo Remote Caching
 
-Turborepo can use a technique known as [Remote Caching](https://turbo.build/repo/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
+Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
 
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup), then enter the following commands:
+By default, Turborepo will cache locally. Remote Caching needs a provider: Vercel, or [a self-hosted cache](https://turborepo.dev/docs/core-concepts/remote-caching#self-hosting). For Vercel, [create an account](https://vercel.com/signup) if you have none, then run:
 
 ```
 npx turbo login
@@ -293,12 +305,11 @@ Learn more about the tech of the repo:
 
 ### Turborepo
 
-- [Tasks](https://turbo.build/repo/docs/core-concepts/monorepos/running-tasks)
-- [Caching](https://turbo.build/repo/docs/core-concepts/caching)
-- [Remote Caching](https://turbo.build/repo/docs/core-concepts/remote-caching)
-- [Filtering](https://turbo.build/repo/docs/core-concepts/monorepos/filtering)
-- [Configuration Options](https://turbo.build/repo/docs/reference/configuration)
-- [CLI Usage](https://turbo.build/repo/docs/reference/command-line-reference)
+- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
+- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
+- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
+- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
+- [CLI Usage and Filtering](https://turborepo.dev/docs/reference/run)
 
 ### grammY
 

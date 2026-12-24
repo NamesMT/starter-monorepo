@@ -139,6 +139,10 @@ const edits = [
     [`, 'chat/i18n.csv'`, ''],
   ],
   [
+    'locals/locales/README.md',
+    ...dropMentions('`chat/i18n.csv`'),
+  ],
+  [
     'i18n.json',
     ...dropLines('"locals/locales/src/sheets/chat/i18n.csv",'),
   ],
@@ -185,7 +189,7 @@ const edits = [
     'docs/ARCHITECTURE.md',
     [' everything for AI chat is in its `chat/`;', ''],
     ...dropMentions('`chat/crons.ts` wipes', 'Attachment bytes live', '- `locals/nuxt-layer-chat`'),
-    ['`src/chat.ts`, ', ''],
+    ['`src/chat.ts`, `src/chatStream.ts`, ', ''],
     [', as chat does', ''],
     ['`dist/chat/*`, ', ''],
     ['the global and chat buckets are', 'the global bucket is'],
@@ -197,7 +201,8 @@ const edits = [
   ],
   [
     'apps/backend-convex/README.md',
-    ...dropMentions('`OPENROUTER_API_KEY`', '`OPENAI_API_KEY`'),
+    ...dropMentions('`OPENROUTER_API_KEY`'),
+    [/^Users bring the keys.*\n\n/m, ''],
     [/^Prompt caching needs no variable.*\n(?:.+\n)*\n/m, ''],
     [/^The hosted free chain in.*\n(?:.+\n)*\n/m, ''],
   ],

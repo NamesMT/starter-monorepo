@@ -63,4 +63,5 @@ v8-compile-cache*/
 node-compile-cache/
 .dev.vars
 .dev.vars.*
+.wrangler
 !.dev.vars.example

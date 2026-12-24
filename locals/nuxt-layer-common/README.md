@@ -20,12 +20,12 @@ See [`apps/frontend`](../../apps/frontend) (full app) and
 
 | Area | Contents |
 | --- | --- |
-| `nuxt.config.ts` | Modules, `experimental`, dev-server TLS, Vite, MDC, SEO, i18n base, image, svgo, eslint, telemetry |
-| `app/components` | Shell (`GlobalProvider`, `LoadingScreen`, `IsSST`), MDC/prose, `LiquidGlassDiv`, default `OgImage/Frame.takumi.vue` |
+| `nuxt.config.ts` | Modules, `experimental`, dev-server TLS, Vite, MDC, SEO (with AI Ready and Skew Protection), i18n base, image, svgo, eslint, telemetry |
+| `app/components` | Shell (`GlobalProvider`, `GlobalRegister` with the new version notice, `LoadingScreen`, `IsSST`), MDC/prose, `LiquidGlassDiv`, default `OgImage/Frame.takumi.vue` |
 | `app/lib/shadcn` | The shared shadcn-vue UI kit; toasts are `vue-sonner`, mounted as `<Sonner />` in `GlobalRegister` — call `toast()` / `toast.error()` |
 | `app/composables` | `useLocalState`, `useHHMMSSFormat` |
 | `app/layouts` | `default` and `basic` layouts |
-| `app/plugins` | `init`, `rpcApi`, `auth`, `initConvex`, `li18n`, `vueQuery`, `lenis` |
+| `app/plugins` | `init`, `rpcApi`, `auth`, `initConvex`, `li18n`, `vueQuery` |
 | `app/utils` | Generic helpers (`cn`, clipboard, `hcParse`, auth URLs, dayjs, convex errors, input placeholders) |
 | `app/assets/css` | Default styling (main.scss, palette, shadcn vars, scrollbar, MDC) |
 | `server/api` | `/api/*` proxy to `runtimeConfig.public.backendUrl` |
