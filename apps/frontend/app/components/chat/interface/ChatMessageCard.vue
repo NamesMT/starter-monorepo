@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import LiquidGlassDiv from '#layers/nuxt-layer-common/app/components/LiquidGlassDiv.vue'
+import { collapseEmbeds, EMBED_TAG } from '~/utils/chat/embed'
+import ChatMessageEmbed from './ChatMessageEmbed.vue'
 
 const {
   message,
@@ -17,6 +19,8 @@ const emit = defineEmits<{
 }>()
 
 const chatContext = useChatContext()
+
+const messageComponents = { [EMBED_TAG]: ChatMessageEmbed }
 
 /** The inline editor for this card, started by the edit button. */
 const isEditing = ref(false)
@@ -70,9 +74,17 @@ const isGenerating = computed(() =>
               <MDC
                 v-if="part.type === 'text' && part.text"
                 :key="`t-${index}-${message.isStreaming}`"
+                v-slot="{ body, data }"
                 :value="part.text"
-                class="only-child:[&>.prose-p]:my-0"
-              />
+              >
+                <MDCRenderer
+                  v-if="body"
+                  :body="collapseEmbeds(body)"
+                  :data
+                  :components="messageComponents"
+                  class="only-child:[&>.prose-p]:my-0"
+                />
+              </MDC>
               <ChatMessageReasoning
                 v-else-if="part.type === 'reasoning' && part.text"
                 :part="part"
