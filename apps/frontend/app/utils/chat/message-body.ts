@@ -1,14 +1,17 @@
-import type { MDCNode, MDCRoot } from '@nuxtjs/mdc'
+import type { MDCElement, MDCNode, MDCRoot } from '@nuxtjs/mdc'
 
 export const EMBED_TAG = 'chat-embed'
 
 /** Elements that load another page; shown as `ChatMessageEmbed`. */
 const pageTags = new Set(['iframe', 'frame', 'embed', 'object'])
 
-/** `foreignObject`, animations and `maction` are left out, as they can smuggle in the rest. */
+/**
+ * Without forms, dialogs and styles, which could fake a login page. `foreignObject`, animations and
+ * `maction` are left out as they can smuggle in the rest.
+ */
 const allowedTags = new Set([
   // HTML
-  ...['a', 'abbr', 'address', 'area', 'article', 'aside', 'audio', 'b', 'bdi', 'bdo', 'blockquote', 'br', 'button', 'canvas', 'caption', 'cite', 'code', 'col', 'colgroup', 'data', 'datalist', 'dd', 'del', 'details', 'dfn', 'dialog', 'div', 'dl', 'dt', 'em', 'fieldset', 'figcaption', 'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hgroup', 'hr', 'i', 'img', 'input', 'ins', 'kbd', 'label', 'legend', 'li', 'link', 'main', 'map', 'mark', 'menu', 'meter', 'nav', 'ol', 'optgroup', 'option', 'output', 'p', 'picture', 'pre', 'progress', 'q', 'rp', 'rt', 'ruby', 's', 'samp', 'section', 'select', 'small', 'source', 'span', 'strong', 'style', 'sub', 'summary', 'sup', 'table', 'tbody', 'td', 'template', 'textarea', 'tfoot', 'th', 'thead', 'time', 'tr', 'track', 'u', 'ul', 'var', 'video', 'wbr'],
+  ...['a', 'abbr', 'address', 'area', 'article', 'aside', 'audio', 'b', 'bdi', 'bdo', 'blockquote', 'br', 'caption', 'cite', 'code', 'col', 'colgroup', 'data', 'dd', 'del', 'details', 'dfn', 'div', 'dl', 'dt', 'em', 'figcaption', 'figure', 'footer', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hgroup', 'hr', 'i', 'img', 'ins', 'kbd', 'li', 'main', 'map', 'mark', 'menu', 'meter', 'nav', 'ol', 'p', 'picture', 'pre', 'progress', 'q', 'rp', 'rt', 'ruby', 's', 'samp', 'section', 'small', 'source', 'span', 'strong', 'sub', 'summary', 'sup', 'table', 'tbody', 'td', 'template', 'tfoot', 'th', 'thead', 'time', 'tr', 'track', 'u', 'ul', 'var', 'video', 'wbr'],
   // SVG, as the parser spells it
   ...['svg', 'circle', 'clip-path', 'defs', 'desc', 'ellipse', 'g', 'image', 'line', 'linear-gradient', 'marker', 'mask', 'path', 'pattern', 'polygon', 'polyline', 'radial-gradient', 'rect', 'stop', 'symbol', 'text', 'title', 'tspan', 'use'],
   // MathML
@@ -23,6 +26,7 @@ const allowedTags = new Set([
  *
  * An allow list, as the renderer turns other spellings into the real thing (`::i-frame`,
  * `<x:script>`) and `::name` into any global component. Unknown elements keep only their content.
+ * The card also confines painting to the message, in case one still gets to place itself.
  */
 export function safeMessageBody(body: MDCRoot): MDCRoot {
   return { ...body, children: body.children.map(safeNode) } as MDCRoot
@@ -35,10 +39,45 @@ function safeNode(node: MDCNode): MDCNode {
   if (pageTags.has(node.tag))
     return { ...node, tag: EMBED_TAG, props: { ...node.props, src: node.props?.src ?? node.props?.data }, children: [] }
 
+  // A task list's checkbox
+  if (node.tag === 'input' && node.props?.type === 'checkbox')
+    return { type: 'element', tag: 'input', props: { type: 'checkbox', checked: !!node.props.checked, disabled: true }, children: [] }
+
+  if (node.tag === 'style' && isHighlightCss(node))
+    return { ...node, props: {} }
+
   const children = (node.children ?? []).map(safeNode)
   return allowedTags.has(node.tag)
-    ? { ...node, children }
+    ? { ...node, props: safeProps(node.props), children }
     : { type: 'element', tag: 'span', props: {}, children }
+}
+
+/** Classes the markdown parser and the code highlighter set themselves. */
+const parserClass = /^(?:language-\S+|shiki(?:-themes)?|line|highlight|contains-task-list|task-list-item|footnotes|sr-only|data-footnote-backref)$/
+
+/** Drops what changes the look or place of an element, and every bound (`:x`, `v-x`, `@x`) attribute. */
+function safeProps(props: Record<string, any> = {}) {
+  const safe: Record<string, any> = {}
+  for (const [key, value] of Object.entries(props)) {
+    const name = key.toLowerCase()
+    if (!/^[a-z_]/.test(name) || name.startsWith('v-') || name === 'popover' || name === 'overflow')
+      continue
+
+    if (name === 'class' || name === 'classname')
+      safe[key] = [value].flat().join(' ').split(/\s+/).filter(token => parserClass.test(token))
+    else if (name === 'style')
+      safe[key] = String(value).split(';').filter(rule => /^\s*(?:--shiki-[\w-]+|color|background-color)\s*:\s*[#\w-]+\s*$/.test(rule)).join(';')
+    else
+      safe[key] = value
+  }
+  return safe
+}
+
+/** Whether this is the stylesheet the code highlighter adds: colours of `.shiki` tokens only. */
+function isHighlightCss({ children }: MDCElement) {
+  const css = children.map(child => child.type === 'text' ? child.value : '<').join('')
+  return css.split('}').every(rule => !rule.trim()
+    || /^[\w\s.,-]*\.shiki span\s*\{(?:\s*(?:color|background|font-style|font-weight|text-decoration):\s*var\(--shiki-[\w-]+\);)*\s*$/.test(rule))
 }
 
 /** The address of an embed and how strictly to confine it, or nothing when it cannot be opened. */

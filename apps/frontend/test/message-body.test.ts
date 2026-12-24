@@ -44,6 +44,45 @@ describe('safeMessageBody', () => {
     expect(JSON.stringify(elements(body).map(n => n.props))).not.toContain('PWN')
   })
 
+  it('removes a fake login form but keeps its text', async () => {
+    const tree = await render('<form action="https://PWN"><label>Password</label><input type="password" name="p"><button>Log in</button></form>\n\n<dialog open>hey</dialog>')
+
+    expect(tree).not.toMatch(/"tag":"(?:form|label|input|button|dialog)"|PWN/)
+    expect(tree).toContain('Password')
+    expect(tree).toContain('Log in')
+  })
+
+  it.each([
+    ['style', '<div style="position:fixed;inset:0">x</div>'],
+    ['upper case style', '::div{STYLE="position:fixed"}\nx\n::'],
+    ['bound style', '::div{:style="{\\"position\\":\\"fixed\\"}"}\nx\n::'],
+    ['classes', '[x](https://a.test){.fixed .inset-0}'],
+    ['bound classes', '::div{:class="\\"fixed\\""}\nx\n::'],
+    ['classes on code', '```ts {class="fixed"}\nx\n```\n\n`x`{.fixed}'],
+    ['popover', '<div popover="fixed">x</div>'],
+    ['overflowing svg', '<svg overflow="fixed"><rect width="9999"/></svg>'],
+    ['stylesheet', '<style>.shiki span { position: fixed }</style>'],
+    ['stylesheet with an import', '<style>@import "//a.test/fixed"; .shiki span {}</style>'],
+    ['linked stylesheet', '<link rel="stylesheet" href="https://a.test/fixed.css">'],
+  ])('ignores styling: %s', async (_name, markdown) => {
+    const body = safeMessageBody(await parse(markdown))
+    const active = (node: any): any[] => [node.props, node.tag === 'style' ? node.children : [], ...(node.children ?? []).map(active)]
+
+    expect(JSON.stringify(active(body)).replaceAll('meta', '')).not.toMatch(/"[^"]*fixed/)
+  })
+
+  it('keeps the colours of highlighted code', () => {
+    const css = 'html .default .shiki span {color: var(--shiki-default);background: var(--shiki-default-bg);}html.dark .shiki span {color: var(--shiki-dark);}'
+    const body = { type: 'root', children: [
+      { type: 'element', tag: 'pre', props: { className: ['language-ts', 'shiki', 'shiki-themes'], style: '--shiki-default:#24292e;--shiki-dark-bg:#24292e' }, children: [
+        { type: 'element', tag: 'span', props: { class: ['line'], line: 1, style: '--shiki-default:#D73A49;--shiki-dark:#F97583' }, children: [] },
+      ] },
+      { type: 'element', tag: 'style', props: {}, children: [{ type: 'text', value: css }] },
+    ] } as any
+
+    expect(safeMessageBody(body)).toEqual(body)
+  })
+
   it('keeps the content of an unknown element', async () => {
     expect(await render('<think>why <b>not</b></think>')).toMatch(/"tag":"span","props":\{\},"children":\[\{"type":"text","value":"\s*(?:\\n)?why.*"tag":"b".*not/)
   })
