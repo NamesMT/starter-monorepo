@@ -16,13 +16,21 @@ concurrency:
 jobs:
   # A project made from the template must pass its own checks, with and without chat.
   project:
-    name: init ${{ matrix.flags }}
-    runs-on: ubuntu-latest
+    name: init ${{ matrix.flags }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest]
         flags: [--chat, --no-chat]
+        include:
+          # Files have CRLF line endings there. Only creates the project.
+          - os: windows-latest
+            flags: --no-chat
     steps:
       - uses: actions/checkout@v7
         with:
@@ -40,13 +48,17 @@ jobs:
       - name: Look for leftovers of chat
         if: matrix.flags == '--no-chat'
         run: |
-          ! git grep -nIiE 'nuxt-layer-chat|chat\.md|ai chat|/chat\b|chat/|remove-chat|shardedCounter|@ai-sdk|openrouter' \
+          ! git grep -nIiE 'nuxt-layer-chat|chat\.md|ai chat|/chat\b|chat/|remove-chat|shardedCounter|threads and messages|@ai-sdk|openrouter' \
             -- ':!CHANGELOG.md' ':!INIT_PROMPT*.md' ':!pnpm-workspace.yaml' ':!pnpm-lock.yaml'
       - run: pnpm run check
+        if: runner.os == 'Linux'
       - run: pnpm run build --filter=frontend --filter=backend
+        if: runner.os == 'Linux'
         env:
           NUXT_PUBLIC_CONVEX_URL: https://example-animal-123.convex.cloud
       - name: Look for the template in the built site
+        if: runner.os == 'Linux'
         run: |
           grep -q '<title>[^<]*my-app' apps/frontend/.output/public/index.html
-          ! grep -rlE 'starter-monorepo|isthe\.top' apps/frontend/.output/public
+          # Bundles may contain the checkout's path, which has the repository's name.
+          ! grep -rhoE '.{0,40}(starter-monorepo|isthe\.top).{0,40}' apps/frontend/.output/public | grep -v '/starter-monorepo/'
