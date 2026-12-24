@@ -67,10 +67,4 @@ export default defineNuxtConfig({
     metaBaseUrl: siteConfig.url,
     translationDir: '../../locals/locales/dist/frontend',
   },
-
-  llms: {
-    domain: siteConfig.url,
-    title: siteConfig.name,
-    description: siteConfig.description,
-  },
 })

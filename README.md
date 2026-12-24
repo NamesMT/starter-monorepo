@@ -203,6 +203,8 @@ For the best development experience, for VSCode and its forks, you should use th
 
 **Cloudflare Workers**
 
+If Cloudflare builds the project, turn on **Settings → Build → Build cache** of the Worker. Each deploy then keeps the frontend files of earlier ones, so pages that are still open keep working until they are reloaded.
+
 Even public API routes use the session middleware. A 500 response with `Invalid session configuration` means a secret is missing, shorter than 32 characters, or identical to the other secret.
 
 For an existing Worker, open **Workers & Pages → your Worker → Settings → Variables and Secrets**. Add both names as encrypted secrets and deploy. To use Wrangler instead, run the following from the repository root with the Worker name from [wrangler.jsonc](./wrangler.jsonc). Check the account and replace the example name if you renamed the Worker.

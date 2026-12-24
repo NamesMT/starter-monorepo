@@ -126,7 +126,6 @@ catalog:
   lint-staged: ^17.7.1
   nuxt: ^4.7.1
   nuxt-i18n-micro: ^4.1.7
-  nuxt-llms: ^0.3.3
   nuxt-svgo: ^5.3.6
   pathe: ^2.0.3
   publint: ^0.3.25

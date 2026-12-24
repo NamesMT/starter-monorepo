@@ -1,9 +1,10 @@
 import type { LocaleMeta } from '@local/locales/src/index'
 import type { Locale } from 'nuxt-i18n-micro'
 import type { BundledLanguage } from 'shiki/bundle/full'
+import process from 'node:process'
 import { localcertKeyPath, localcertPath } from '@local/common/dev/cert'
 import { defaultLocaleCode, locales } from '@local/locales/src/index'
-import { resolve } from 'pathe'
+import { basename, resolve } from 'pathe'
 import { bundledLanguagesInfo } from 'shiki/bundle/full'
 import optimizeExclude from 'vite-plugin-optimize-exclude'
 
@@ -121,7 +122,6 @@ export default defineNuxtConfig({
     '@nuxtjs/color-mode',
     '@nuxt/image',
     'nuxt-svgo',
-    'nuxt-llms',
     // 'nuxt-booster',
     'shadcn-nuxt',
     'convex-nuxt',
@@ -162,12 +162,15 @@ export default defineNuxtConfig({
     },
   },
 
-  // Bundled with `@nuxtjs/seo`. Its Markdown pages would be nearly empty here, as most content renders
-  // in the browser, and it adds AI permissions to `robots.txt`. `nuxt-llms` writes `llms.txt`.
-  aiReady: false,
-
-  // Also bundled. It recovers files of older builds on a 404, but the Worker answers those with the app.
-  skewProtection: false,
+  // Bundled with `@nuxtjs/seo`, like `aiReady`, which writes `llms.txt` and a Markdown copy of each page.
+  skewProtection: {
+    storage: {
+      driver: 'fs-lite',
+      // Files of earlier builds, kept so that open pages still work after a deploy. Cloudflare's build
+      // cache only covers this folder for Nuxt. One per app, as each build cleans up its own.
+      base: resolve(currentDir, '../../node_modules/.cache/nuxt/skew-protection', basename(process.cwd())),
+    },
+  },
 
   linkChecker: {
     enabled: false,

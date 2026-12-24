@@ -29,6 +29,10 @@ export const app = appFactory.createApp()
     if (c.req.path.startsWith('/api'))
       return c.text('four-o-four', 404)
 
+    // Not the page: a browser would try to run it as a script, and may cache it.
+    if (c.req.path.startsWith('/_nuxt/'))
+      return c.text('four-o-four', 404, { 'Cache-Control': 'no-store' })
+
     if (isWorkerd)
       return c.env.ASSETS.fetch('https://assets.local/200.html')
 

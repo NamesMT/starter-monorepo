@@ -81,10 +81,4 @@ export default defineNuxtConfig({
     // `frontend/` already contains the shared (global) bucket merged in, see `@local/locales/entry.ts`.
     translationDir: '../../locals/locales/dist/frontend',
   },
-
-  llms: {
-    domain: siteConfig.url,
-    title: siteConfig.name,
-    description: siteConfig.description,
-  },
 })

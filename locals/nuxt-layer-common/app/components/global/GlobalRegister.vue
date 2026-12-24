@@ -1,4 +1,20 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
+
+// Checked once an hour. Open pages keep working on the old version until reloaded.
+const { ts } = useI18n()
+const { onAppOutdated } = useSkewProtection()
+onAppOutdated(() => {
+  toast.info(ts('update.available'), {
+    id: 'app-outdated',
+    duration: Infinity,
+    closeButton: true,
+    action: {
+      label: ts('update.reload'),
+      onClick: () => reloadNuxtApp({ force: true }),
+    },
+  })
+})
 </script>
 
 <template>
