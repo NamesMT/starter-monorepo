@@ -12,8 +12,6 @@
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
     "test:types": "nuxt typecheck",
-    "quickcheck": "pnpm run lint && pnpm run test:types",
-    "check": "pnpm run lint && pnpm run test:types && pnpm run test",
     "postinstall": "nuxt prepare"
   },
   "dependencies": {

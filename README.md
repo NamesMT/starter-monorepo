@@ -50,7 +50,7 @@ Out-of-the-box with the included apps, we have a fullstack project: with a `fron
   * `backend-convex` is an optional, modular/add-in backend, utilized to power components like `AI Chat`.
 
 To make a copy yours, run `pnpm run init`.
-An AI agent can adapt the rest to your needs, see [Utilities](#utilities).
+To remove more, see [Removing parts](./docs/WORKFLOWS.md#removing-parts).
 
 ## What's inside?
 
@@ -62,8 +62,8 @@ An AI agent can adapt the rest to your needs, see [Utilities](#utilities).
 - You can change the `apps/frontend`'s `build` script to `nuxt build` to enable SSR bundle, but some features like authentication will require manual upgrade by you.
 
 🌩️ [SST](https://sst.dev/), an Infrastructure-as-Code solution, with powerful [Live](https://sst.dev/docs/live) development.  
-- SST is 100% opt-in, by using `sst` CLI commands yourself, like `sst dev`,  
-  simply remove `sst` dependency and `sst.config.ts` if you want to use another solution.
+- SST is 100% opt-in and not installed: `pnpm run devSST` downloads and starts it, `pnpm dlx sst deploy --stage production` deploys.  
+  Remove `sst.config.ts`, `.env.sst` and the `devSST` script if you want to use another solution.
 - *currently only `backend` app is configured, which will deploy a Lambda with Function URL enabled*
 
 🔐 Comes with authentication boilerplate via [**WorkOS AuthKit**](https://workos.com/), see: [`apps/backend/src/api/auth`](./apps/backend/src/api/auth)
@@ -138,12 +138,7 @@ the `/api/*` dev proxy. See the layer's README for the authoring rules.
 
 ### npm packages
 
-| Directory | Release target | Output |
-| --- | --- | --- |
-| [apps/greeting](./apps/greeting/README.md) | `@namesmt/starter-greeting` | ESM library with TypeScript declarations |
-| [apps/greeting-cli](./apps/greeting-cli/README.md) | `@namesmt/starter-greeting-cli` | Standalone `greet` executable |
-
-The CLI bundles the library from source at build time. You can ship either package first. Release the CLI again to include later library fixes.
+[`packages/`](./packages/README.md) holds a sample library and a sample CLI, both ready to publish to npm.
 
 ### Local packages
 
@@ -164,8 +159,6 @@ This Turborepo has some additional tools already setup for you:
 + 📚 A few more goodies like:
   + [lint-staged](https://github.com/lint-staged/lint-staged) pre-commit hook
   + 🚀 `pnpm run init` makes a fresh copy yours: it asks for a name, an address and whether to keep AI chat. Commit first, so you can review and undo its changes.
-  + 🤖 Initialization prompt for AI Agents to modify the monorepo according to your needs.
-    * To start, open the chat with your AI Agent, and include the [`INIT_PROMPT.md`](./INIT_PROMPT.md) file in your prompt.
 
 ### Build
 
@@ -176,10 +169,12 @@ To build all apps and packages, run the following command:
 
 If you just want a quick check out, without having to set up anything, you can use `pnpm run dev:noConvex`, this skips `backend-convex`, the only component that needs an [initial setup](./apps/backend-convex/README.md#first-run). Features that use it are then disabled (AI Chat). Sign-in stays unavailable (its routes answer 503 `AUTH_NOT_CONFIGURED`) until you set the `WORKOS_*` keys in `apps/backend/.env.dev.local`.
 
-To develop all apps and packages, run the following command:  
+To develop all apps and packages, do the [first run](./apps/backend-convex/README.md#first-run) of `backend-convex` once, then:  
 `pnpm run dev`
 
 By default, the access URL is set to: `127.0.0.1:3300` (`frontend`); `frontend-second` boots on `127.0.0.1:3301`.
+
+`NUXT_APP_SECRET`, which the build log mentions, is only needed if you render OG images on a server (SSR): static builds render them all in advance.
 
 For local environment variables and secrets, copy an app's `.env.dev` to `.env.dev.local`, which git ignores.
 
@@ -205,7 +200,7 @@ Both local setups need [two session secrets](./apps/backend/README.md#cookie-sec
   * Close the `backend` server
 * (Optional) Run the convex dev server if you use convex.
 * Run `pnpm dlx wrangler dev` to start wrangler dev server, and you can connect via `127.0.0.1:3450`.
-  * The included Dev Container uses a glibc-based Arch Linux image (`namesmt/linux-stuff:arch-node-dev`), so `workerd` works out of the box. If you swap in another base image, note that `workerd` does not work with Alpine (musl).
+  * If you change the Dev Container's image, note that `workerd` does not work with Alpine (musl).
 
 #### IMPORTANT:
 
@@ -251,23 +246,7 @@ If you use a named Wrangler environment, add the same `--env` selection to the l
 
 ### Release
 
-Releases are **per package**, and run from **Actions → Release → Run workflow**
-([`.github/workflows/release.yml`](./.github/workflows/release.yml)): give it a workspace package
-name (e.g. `@namesmt/starter-greeting`) and, optionally, the version to ship.
-
-It resolves the package and checks the version, runs `check`, then lets
-[`repo-release`](https://github.com/namesmt/repo-release) write that package's `CHANGELOG.md`, bump
-its `package.json`, commit, tag `<package>@<version>`, push, create the GitHub release, and publish
-it to npm when **publish** is selected. Private packages always skip npm. A normal push to main does not publish.
-
-1. When adapting the template, choose package names in your own scope. Update both manifests, the CLI import, TypeScript path, tsdown bundle rule, library test and repository URLs. Run `pnpm install` to refresh the workspace.
-2. Preview each target with **dry-run** and an explicit higher version such as `0.1.0`. This builds the npm tarball, checks the packed entry points with publint and prints the changelog without pushing, tagging or publishing.
-3. Configure [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) separately for each package with the GitHub owner, repository and workflow filename `release.yml`. If npm requires an initial authenticated publish to create the package, first dispatch with **publish** unchecked, then publish that tagged version from its package directory with `npm publish --access public` and configure trust before the next release.
-4. Dispatch once per package with **publish** checked and **dry-run** off. The package's `prepack` hook builds its distribution before npm packs it.
-
-Run `pnpm install` first. Supply a higher SemVer without a leading `v`, whitespace or build metadata. For example, `1.0.0-rc.10` follows `1.0.0-rc.2`. Leave the version empty for an automatic bump.
-
-Locally, `pnpm run release:check <package> [version]` validates a target before you dispatch.
+See [`packages/README.md`](./packages/README.md#release-a-package): releases are per package, from **Actions → Release → Run workflow**.
 
 ### Notes
 

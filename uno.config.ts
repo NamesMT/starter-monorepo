@@ -1,3 +1,3 @@
-import frontendUnoConfig from 'frontend/uno.config.ts'
+import frontendUnoConfig from './apps/frontend/uno.config.ts'
 
 export default frontendUnoConfig

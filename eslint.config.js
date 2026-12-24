@@ -1,5 +1,5 @@
 import antfu from '@antfu/eslint-config'
-import frontendNuxtConfig from 'frontend/.nuxt/eslint.config.mjs'
+import frontendNuxtConfig from './apps/frontend/.nuxt/eslint.config.mjs'
 
 export default frontendNuxtConfig(await antfu(
   {

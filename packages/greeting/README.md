@@ -11,4 +11,4 @@ console.log(greet()) // Hello, world!
 
 Names are trimmed. Empty or whitespace-only names use the default greeting.
 
-From the workspace root, run `pnpm -F @namesmt/starter-greeting run check`. To inspect the npm package, run `npm pack --dry-run` in this directory. The prepack hook builds the JavaScript and declarations.
+To see what npm would get, run `pnpm pack --dry-run` in this directory. It builds the JavaScript and declarations first.

@@ -19,7 +19,7 @@ That is a sample WorkOS client for development; use your own before you deploy. 
 **NOTE**: for auth to work with **WorkOS**, you currently need to manually add `aud` field to WorkOS's JWT payload yourself via `JWT Template` feature of WorkOS.  
 Ref: https://docs.convex.dev/auth/authkit/#debugging-authentication
 
-`convex dev` might create a few files on its first run. Discard them: `AGENTS.md`, `CLAUDE.md`, `.gitignore`, `convex/tsconfig.json`, `convex/README.md`.
+`convex dev` might create `convex/tsconfig.json` and `convex/README.md` on its first run. Discard them.
 
 ## Environment
 

@@ -4,14 +4,15 @@
 
 - Install: `pnpm install`; `postinstall` runs `nuxt prepare` (apps + layer) and `@local/locales`' CSV→JSON generation.
 - `lint` and the layer's tests read generated files (`apps/frontend/.nuxt/eslint.config.mjs`, the layer's `.nuxt/tsconfig.*.json`), so run `pnpm install`/`nuxt prepare` first — deleting `.nuxt` breaks `lint` until it is regenerated.
-- Root tasks go through Turbo: `lint`, `test`, `test:types`, `quickcheck`, `check`, `build`, `deploy`.
-- `pnpm run quickcheck` = per-package `lint && test:types` (fast; no tests). `pnpm run check` adds each package's tests — the gate CI, `deploy` and `release` use. `pnpm run lint` / `pnpm run test:types` / `pnpm run test` run one piece each.
-- `pnpm run dev` = `dev:prepare` then `dev`; `pnpm run dev:noConvex` adds `--filter=!backend-convex`.
+- Root tasks go through Turbo: `lint`, `test`, `test:types`, `quickcheck`, `check`, `build`, `deploy`. `lint:root` lints the files outside the packages.
+- `pnpm run quickcheck` = `lint` and `test:types` everywhere (fast; no tests). `pnpm run check` adds the tests — the gate CI and `release` use. Both report every failing package. `pnpm run lint` / `pnpm run test:types` / `pnpm run test` run one piece each.
+- `pnpm run lint:fix` fixes what ESLint can fix, in every package. It skips Turbo's cache, which would replay the log without fixing a repeated mistake.
+- `pnpm run dev` = `dev:prepare` then `dev`; `pnpm run dev:noConvex` adds `--filter=!backend-convex` and `SKIP_CONVEX=1`, which makes the other apps ignore a Convex deployment set up earlier.
 - Env loading: root `dev`/`build`/`deploy` wrap Turbo in `dotenvx run`; only the `dev*` scripts add `locals/common/dev/tls.env`, which turns off Node's TLS verification for the local certificates, and Turbo hides that variable from every other task; `backend`/`backend-convex` scripts layer `.env.<mode>.local` → `.env.<mode>` → `.env` through `dotenvx`; each frontend's `nuxt.config.ts` loads `.env.<mode>.local` → `.env.<mode>` with `dotenv` (never the root `.env`), plus `.env.workerd.dev*` when `TARGET=workerdLocal`.
-- `pnpm run devSST` runs `sst dev` with `.env.sst` + `tls.env` + `.env` for the frontend dev server.
+- `pnpm run devSST` downloads SST with `pnpm dlx` and runs `sst dev` with `.env.sst` + `tls.env` + `.env` for the frontend dev server.
 - `pnpm run i18n` = `pnpm dlx lingo.dev run`, using the root `i18n.json` CSV buckets.
 - `pnpm run release:check <package> [version]` validates a release target locally.
-- Backend tests: `pnpm test` (Turbo, workspace) / `pnpm -F=backend test` (runs once) / `pnpm -F=backend test:watch` (watch) / `pnpm -F=backend check` (lint + types + coverage) / `pnpm -F=backend-convex check`.
+- Backend tests: `pnpm test` (Turbo, workspace) / `pnpm -F=backend test` (runs once) / `pnpm -F=backend test:watch` (watch).
 - Backend tests hit the real app with `app.request()` and set `FRONTEND_URL` and the cookie secrets (plus `WORKOS_*` where auth is under test) before importing `#src/app.js`.
 - `@local/common`, `@local/nuxt-layer-common`, `@local/nuxt-layer-chat`, `@local/common-vue`, `apps/frontend` and the backends all have vitest (`test`/`test:watch`); a layer's `test/` dir is outside `app/`, so Nuxt never auto-imports test files as utils. `@local/common-vue` and `apps/frontend` add `happy-dom` and `@vitejs/plugin-vue` so SFCs compile.
 - Frontend unit tests can't reach Nuxt's auto-imports or `useRuntimeConfig`, so they cover plain helpers and composables; `@local/nuxt-layer-chat` therefore keeps its request building in pure functions (e.g. `buildChatStreamForm`) rather than inside the fetch call.
@@ -22,9 +23,10 @@
 
 ## Task graph (turbo.json)
 
-- `build` depends on `^build`; `deploy` depends on `build` + `check` and is not cached; `dev`/`dev:prepare` are persistent/uncached, and neither is marked `interactive` so `pnpm run dev` also works without a TTY (background job, container, CI).
-- `test` and `lint` are cacheable. Each package's `check` is self-contained (`lint && test:types && test`), so `check` needs no `dependsOn` — adding one ran every suite twice. A package with no tests has no `check`; turbo simply skips it, so a fork can add tests anywhere without touching Turborepo.
-- `apps/frontend/turbo.json` (extends `//`): `deploy` does not wait for its own `build` task, since the script builds; it waits on `backend#deploy` and `backend-convex#deploy` so SSG runs against deployed backends, and `quickcheck`/`check` depend on their `^` counterpart so a dependency's `tsc` runs first.
+- `build` depends on `^build`; `deploy` depends on `build`, `lint`, `test:types` and `test`, and is not cached; `dev`/`dev:prepare` are persistent/uncached, and neither is marked `interactive` so `pnpm run dev` also works without a TTY (background job, container, CI).
+- `lint`, `test:types` and `test` are cached per package. `test` depends on `transit`, a task no package has: it only makes a dependency's source part of the cache key. `test:types` runs the dependencies' first, because the frontends read the declarations the backends' `tsc` emits.
+- A package without a script for a task is skipped, so a fork can add tests anywhere without touching Turborepo.
+- `apps/frontend/turbo.json` (extends `//`): `deploy` does not wait for its own `build` task, since the script builds; it waits on `backend#deploy` and `backend-convex#deploy` so SSG runs against deployed backends.
 - `frontend#deploy` therefore pulls in both backend deploys; `frontend-second#deploy` does not.
 
 ## CI pipelines (`.github/workflows/`)
@@ -33,14 +35,27 @@
 - `init.yml` — every push and PR to `main`; runs `pnpm run init` in each variant, then looks for leftovers, checks and builds the result.
 - `frontend-to-gh-pages.yml` — `workflow_dispatch` (the `push` block is commented out); calls `quickcheck.yml`, builds `--filter=frontend`, uploads `./apps/frontend/dist` as the Pages artifact, then deploys via `actions/deploy-pages`.
 - `release.yml` — `workflow_dispatch` with inputs `package` (required), `version`, `publish` (default true), `dry-run` and `publish-only` (both default false); it is the only release path.
-- Release steps: checkout with `fetch-depth: 0`, pnpm/Node 24, `npm install -g npm@latest`, `pnpm install --frozen-lockfile`, `release-target.mjs`, `pnpm run check`, then `npm pack` and `publint --strict` on the resulting tarball in the selected public package for publish or preview, followed by `npx -y repo-release@latest`.
+- Release steps: checkout with `fetch-depth: 0`, pnpm/Node 24, `npm install -g npm@12`, `pnpm install --frozen-lockfile`, `release-target.mjs`, `pnpm run check`, then `pnpm pack` and `publint --strict` on the resulting tarball in the selected public package for publish or preview, followed by `pnpm dlx repo-release@^0.8.0`.
 - Release sets a git identity and refuses a dry run without an explicit version; dry run stops before committing, pushing, releasing and publishing.
 - Release args: `--pkg=<package>`, `-r <version>` when given, `--bump` only without a version, then `--release --push` and `--publish` only when not private.
 - `scripts/release-target.mjs` matches the workspace name, rejects a version that is not `x.y.z[-prerelease]` or not greater than the on-disk version, and emits `path=` / `publish=false` for `"private"` packages.
 - Every workflow pins Node 24; pnpm itself comes from `packageManager` (`pnpm@12.3.4`).
 
-## Retrying an npm upload
+Releasing step by step, and retrying a failed npm upload: [`packages/README.md`](../packages/README.md#release-a-package).
 
-Check npm for the exact version and any pending approvals first. Allow time for registry indexing. If publication failed after the GitHub release, select the same public package and its current version on `main`, enable **publish** and **publish-only**, and start with **dry-run** checked. Clear **dry-run** to upload. Prereleases use `next`.
+## Removing parts
 
-The retry requires an existing public GitHub release, a reachable tag and an unpublished version. It refuses changed source anywhere in the workspace except the release workflow. It skips the changelog, version bump, commit, tag and GitHub release steps.
+Delete the folder, then what refers to it, then run `pnpm install` and `pnpm run check`. Search for the name of what you removed to find leftovers.
+
+- **AI chat**: `node scripts/remove-chat.mjs`. Do this before you remove `frontend` or `backend-convex`.
+- **`apps/frontend-second`**: nothing refers to it.
+- **`packages/*`**: also `packages/*` in `pnpm-workspace.yaml`, `.github/workflows/release.yml`, `scripts/release-target.mjs`, `scripts/verify-release.mjs` with its call in the root `check` script, and the root `repo-release`, `release:check`, `publint` and `semver` entries.
+- **`apps/backend-convex`**:
+  - `apps/backend`: `src/providers/baas`, `src/api/dummy/convexTasks.ts` and their uses in `src/providers/index.ts`, `src/api/$.ts`, `src/api/dummy/hello.ts` and `src/dev.ts`.
+  - `apps/frontend`: `ConvexIntegrationTest.vue` and its use in `pages/test.vue`, `getConvexEnvs` in `nuxt.config.ts`, and the entry in `turbo.json`.
+  - `locals/nuxt-layer-common`: `app/plugins/initConvex.ts`, `app/utils/convex.ts`, the Convex part of `app/plugins/auth.ts` and the `convex*` modules in `nuxt.config.ts`.
+  - Everywhere: the `backend-convex` and `convex*` dependencies, the `tsconfig.json` references, the `*CONVEX*` variables in `.env*` and `wrangler.jsonc`, its block in `eslint.config.js`, and the `dev:noConvex` script.
+- **`apps/backend`**: `app/plugins/rpcApi.ts`, `app/plugins/auth.ts`, `server/` and their uses in `locals/nuxt-layer-common`; the demo calls in the frontends' pages; `main` and the variables in `wrangler.jsonc`; `sst.config.ts`; its block in `eslint.config.js`; and the entry in `apps/frontend/turbo.json`.
+- **`apps/frontend`**: `uno.config.ts`, the `.nuxt/eslint.config.mjs` import in `eslint.config.js` (use another Nuxt app's, or drop the wrapper), `assets` in `wrangler.jsonc`, `frontend-to-gh-pages.yml` and the `devSST` script. Without any frontend, also `locals/nuxt-layer-common` and `locals/common-vue`.
+- **SST**: `sst.config.ts`, `.env.sst` and the `devSST` script. If nothing else runs on AWS Lambda, also `apps/backend/src/aws.ts` with its entry in `tsdown.config.ts`, and `hono-adapter-aws-lambda` with its uses in `src/`.
+- **lingo.dev**: `i18n.json`, `i18n.lock` and the `i18n` script. Translations keep working from the sheets.

@@ -7,7 +7,7 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/NamesMT/starter-monorepo.git",
-    "directory": "apps/greeting-cli"
+    "directory": "packages/greeting-cli"
   },
   "publishConfig": {
     "access": "public"
@@ -24,17 +24,18 @@
   "scripts": {
     "build": "tsdown",
     "lint": "eslint .",
-    "test": "pnpm run build && node --test test.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "test:types": "tsc --noEmit",
-    "quickcheck": "pnpm run lint && pnpm run test:types",
-    "check": "pnpm run quickcheck && pnpm run test",
     "prepack": "pnpm run build"
   },
   "devDependencies": {
     "@local/tsconfig": "workspace:*",
     "@namesmt/starter-greeting": "workspace:*",
     "@types/node": "catalog:",
+    "publint": "catalog:",
     "tsdown": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

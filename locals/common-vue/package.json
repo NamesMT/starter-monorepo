@@ -7,9 +7,7 @@
     "lint": "eslint .",
     "test:types": "vue-tsc --noEmit",
     "test": "vitest run --passWithNoTests",
-    "test:watch": "vitest",
-    "quickcheck": "pnpm run lint && pnpm run test:types",
-    "check": "pnpm run lint && pnpm run test:types && pnpm run test"
+    "test:watch": "vitest"
   },
   "dependencies": {
     "unocss": "catalog:",

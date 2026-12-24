@@ -10,37 +10,25 @@ minimumReleaseAgeExclude:
   - spreadsheet-i18n@0.4.2
 
 trustPolicy: no-downgrade
-trustPolicyExclude:
-  - chokidar@4.0.3
-  - jose@4.15.9
-  - semver@6.3.1
-
 shamefullyHoist: true
 shellEmulator: true
 
 packages:
   - apps/*
   - locals/*
+  - packages/*
 
 overrides:
   # `ai` pins @ai-sdk/provider exactly while some providers float to a newer patch; two
   # copies make their `LanguageModelV4` nominally different types, so the model wrappers
   # (ai-fallback, withProviderErrorAsText) stop type-checking. One copy for the workspace.
-  '@ai-sdk/provider': 4.0.43
+  '@ai-sdk/provider': 'catalog:'
   '@ai-sdk/provider-utils': 5.0.94
-  is-arguments: npm:@nolyfill/is-arguments@^1.0.44
   is-core-module: npm:@nolyfill/is-core-module@^1.0.39
-  is-generator-function: npm:@nolyfill/is-generator-function@^1.0.44
-  is-typed-array: npm:@nolyfill/is-typed-array@^1.0.44
   isarray: npm:@nolyfill/isarray@^1.0.44
-  safer-buffer: npm:@nolyfill/safer-buffer@^1.0.44
-  side-channel: npm:@nolyfill/side-channel@^1.0.44
-  string.prototype.codepointat: npm:@nolyfill/string.prototype.codepointat@^1.0.44
-  which-typed-array: npm:@nolyfill/which-typed-array@^1.0.44
 
 allowBuilds:
   '@parcel/watcher': true
-  aws-sdk: false
   esbuild: true
   sharp: true
   simple-git-hooks: true
@@ -82,13 +70,11 @@ catalog:
   '@takumi-rs/wasm': ^2.23.2
   '@tanstack/query-persist-client-core': ^5.108.9
   '@tanstack/vue-query': ^5.108.9
-  '@types/aws-lambda': ^8.10.166
   '@types/node': ^26.6.12
   '@unocss/eslint-plugin': ^66.14.0
   '@unocss/nuxt': ^66.14.0
   '@unocss/reset': ^66.14.0
   '@vitejs/plugin-vue': ^6.1.2
-  '@vitest/coverage-v8': ^5.1.2
   '@vue/test-utils': ^2.6.0
   '@vue/tsconfig': ^0.9.1
   '@vueuse/core': ^15.1.0
@@ -136,7 +122,6 @@ catalog:
   simple-git-hooks: ^2.14.0
   spreadsheet-i18n: ^0.4.2
   srvx: ^1.0.11
-  sst: ^4.17.2
   std-env: ^4.3.0
   tailwind-merge: ^3.7.3
   tsdown: ^0.23.11
