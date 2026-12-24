@@ -167,19 +167,6 @@ machine, not the render loop.
 
 ## Removing chat
 
-Convex stays, with the task list demo.
-
-1. Delete:
-   - `locals/nuxt-layer-chat`, `locals/locales/src/sheets/chat`, `locals/common/src/chat*.ts`
-   - `apps/backend-convex/chat` and `messages.ts`, `threads.ts`, `files.ts` in `apps/backend-convex/convex`
-   - `apps/frontend/e2e/chat.spec.ts` and this file
-2. Remove the lines that name them:
-   - `@local/nuxt-layer-chat` in `apps/frontend/nuxt.config.ts` and `apps/frontend/package.json`
-   - `chatTables`, `registerChatCrons`, `registerChatRoutes` and `shardedCounter` in `schema.ts`, `crons.ts`, `http.ts` and `convex.config.ts` in `apps/backend-convex/convex`
-   - the `chat` sheet in `locals/locales/entry.ts` and `i18n.json`
-   - in `apps/backend-convex/package.json`: `@ai-sdk/*`, `@convex-dev/sharded-counter`, `@hono/zod-validator`, `@openrouter/ai-sdk-provider`, `ai`, `ai-fallback`, `kontroll` and `zod`
-3. Run `pnpm install`, then `pnpm -F=backend-convex dev:prepare` to regenerate `convex/_generated`. It needs a dev deployment with the `CUSTOM_JWT_*` variables set; without one, delete the lines naming `messages`, `threads`, `files` and `shardedCounter` from `api.d.ts` there.
-4. Drop what still mentions them, mostly docs: `git grep -nE "nuxt-layer-chat|CHAT\.md|sheets/chat|chat/i18n"`.
-5. Run `pnpm run check`.
+`node scripts/remove-chat.mjs`, then `pnpm install` and `pnpm run check`. Convex stays, with the task list demo. Commit first: the script edits files in place, and lists any edit it could not make because you changed that part.
 
 On a deployment that already holds chats, Convex keeps the old `threads` and `messages` data until you delete those tables in its dashboard.

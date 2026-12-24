@@ -150,6 +150,7 @@ This Turborepo has some additional tools already setup for you:
 + 📦📢 [`repo-release`](https://github.com/namesmt/repo-release) script, easily generates changelog, bump version, create GitHub release, and publish your packages to npm.
 + 📚 A few more goodies like:
   + [lint-staged](https://github.com/lint-staged/lint-staged) pre-commit hook
+  + 🚀 `pnpm run init` makes a fresh copy yours: it asks for a name, an address and whether to keep AI chat. Commit first, so you can review and undo its changes.
   + 🤖 Initialization prompt for AI Agents to modify the monorepo according to your needs.
     * To start, open the chat with your AI Agent, and include the [`INIT_PROMPT.md`](./INIT_PROMPT.md) file in your prompt.
 

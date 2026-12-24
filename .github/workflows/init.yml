@@ -1,0 +1,48 @@
+name: Init
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: init-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # A project made from the template must pass its own checks, with and without chat.
+  project:
+    name: init ${{ matrix.flags }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        flags: [--chat, --no-chat]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm run init --name my-app --url https://my-app.example.org ${{ matrix.flags }}
+      - name: Look for leftovers of the template
+        run: |
+          ! git grep -nIiE 'starter-monorepo|isthe\.top|octopus|panther|client_01|© [0-9]+ NamesMT|init\.mjs' \
+            -- ':!CHANGELOG.md' ':!INIT_PROMPT*.md'
+      - name: Look for leftovers of chat
+        if: matrix.flags == '--no-chat'
+        run: |
+          ! git grep -nIiE 'nuxt-layer-chat|chat\.md|ai chat|/chat\b|chat/|remove-chat|shardedCounter|@ai-sdk|openrouter' \
+            -- ':!CHANGELOG.md' ':!INIT_PROMPT*.md' ':!pnpm-workspace.yaml'
+      - run: pnpm run check
+      - run: pnpm run build --filter=frontend --filter=backend
+        env:
+          NUXT_PUBLIC_CONVEX_URL: https://example-animal-123.convex.cloud
