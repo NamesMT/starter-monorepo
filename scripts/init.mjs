@@ -362,12 +362,28 @@ for (const file of run('git', 'ls-files', '-z').split('\0')) {
 console.log('[init] files are ready, installing dependencies')
 const pnpm = (...args) => execFileSync('pnpm', args, { cwd: root, stdio: 'inherit', shell: process.platform === 'win32' })
 try {
+  // pnpm would remove what is installed for the web app, but on Windows gives up at the first file in use.
+  if (preset === 'packages') {
+    for (const folder of [
+      '.',
+      'locals/tsconfig',
+      ...fs.readdirSync(path.join(root, 'packages')).map(name => `packages/${name}`),
+    ]) {
+      fs.rmSync(path.join(root, folder, 'node_modules'), {
+        recursive: true,
+        force: true,
+        maxRetries: 10,
+        retryDelay: 200,
+      })
+    }
+  }
   pnpm('install', '--no-frozen-lockfile')
   // The name is also a translation, and pnpm skips this when no dependency changed.
   if (preset === 'web')
     pnpm('--filter=@local/locales', 'run', 'postinstall')
 }
-catch {
+catch (error) {
+  console.error(error.message)
   problems.push('installing dependencies failed: see above, then run `pnpm install --no-frozen-lockfile`')
 }
 try {
