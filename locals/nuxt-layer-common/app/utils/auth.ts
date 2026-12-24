@@ -1,5 +1,4 @@
 import { tokenRefreshAt } from '@local/common/src/utils/authToken'
-import { decode } from 'hono/jwt'
 import { withQuery } from 'ufo'
 
 /**
@@ -12,7 +11,7 @@ export function authRefreshDelay(token: string | null, now = Date.now()) {
     return max
 
   try {
-    const { iat, exp } = decode(token).payload
+    const { iat, exp } = JSON.parse(atob(token.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/')))
     return exp === undefined
       ? max
       : Math.min(max, Math.max(30_000, tokenRefreshAt({ iat, exp }) - now))
