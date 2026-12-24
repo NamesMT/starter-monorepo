@@ -152,6 +152,15 @@ const edits = [
   ],
 
   [
+    'sst.config.ts',
+    ...dropMentions('// Only the browser can render a chat', '"/chat/"'),
+  ],
+  [
+    '.github/workflows/docker.yml',
+    ...dropMentions('/chat/'),
+  ],
+
+  [
     'README.md',
     ...dropMentions('(#highlight-features--components)', '(#ai--llm-chat)', '+ [`@local/nuxt-layer-chat`]'),
     [
