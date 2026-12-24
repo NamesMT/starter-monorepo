@@ -67,7 +67,7 @@ Three independent samples, each for the signed-in user's own data. Without their
 | `/api/dummy/dynamo`: the same notes | `providers/db/dynamo-main.ts`, `api/dummy/dynamo.ts`, `test/dynamo.test.ts`, `scripts/dynamo-table.ts` | AWS DynamoDB |
 | `/api/dummy/storage`: files | `providers/storage/s3-main.ts`, `api/dummy/storage.ts`, `test/storage.test.ts` | AWS S3, Cloudflare R2, or a server of your own such as [Garage](https://garagehq.deuxfleurs.fr/) |
 
-To remove one, delete its files, its line in [`api/$.ts`](./src/api/$.ts), its service in `compose.yaml`, its scripts and dependencies in `package.json`, and its settings (search for `POSTGRES`, `DYNAMO` or `S3_MAIN`). DynamoDB and storage share `aws4fetch`.
+To remove one, delete its files, its line in [`api/$.ts`](./src/api/$.ts), its service in `compose.yaml`, its scripts and dependencies in `package.json`, and its settings (search the repository for `POSTGRES`, `HYPERDRIVE`, `DYNAMO` or `S3_MAIN`). Its dependencies are also listed in the catalog of `pnpm-workspace.yaml`. DynamoDB and storage share `aws4fetch`.
 
 **Which one, by host:**
 
@@ -98,5 +98,7 @@ On Lambda the function's own permissions are used, so there are no keys to store
 
 Good to know:
 - Postgres over the internet needs `?sslmode=verify-full` at the end of its address; without it the connection is not encrypted.
+- Amazon RDS and Aurora sign with their own authority, which Node does not know: add `&sslrootcert=/var/runtime/ca-cert.pem` on Lambda, and elsewhere (also for `db:migrate:prod`) the path of the [downloaded certificates](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.SSL.html). RDS Proxy doesn't need it.
+- The limits are per account, and nothing limits how often an account writes or reads. Before anyone may sign up, add a rate limit (such as Cloudflare's rate limiting rules or AWS WAF) and a billing alarm.
 - Uploads go through the backend and are limited to 4 MB, because Lambda takes no larger requests. For larger files, let the browser upload to a [presigned address](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html), which `aws4fetch` can sign.
-- Unused, the samples add about 70 KB (gzip) to the Worker and no measurable start time. Nearly all of it is Postgres, which is loaded by its first request.
+- Unused, the samples add about 70 KB (gzip) to the Worker and no measurable start time. About 59 KB of it is Postgres, which is loaded by its first request.
