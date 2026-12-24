@@ -263,9 +263,6 @@ catalogs:
     convex-helpers:
       specifier: ^0.1.140
       version: 0.1.140
-    convex-nuxt:
-      specifier: ^0.1.5
-      version: 0.1.5
     convex-vue:
       specifier: ^0.1.5
       version: 0.1.5
@@ -991,9 +988,6 @@ importers:
       convex:
         specifier: 'catalog:'
         version: 1.52.0
-      convex-nuxt:
-        specifier: 'catalog:'
-        version: 0.1.5(convex-vue@0.1.5(convex@1.52.0)(vue@3.5.48(typescript@6.0.3)))(magicast@0.5.4)
       convex-vue:
         specifier: 'catalog:'
         version: 0.1.5(convex@1.52.0)(vue@3.5.48(typescript@6.0.3))
@@ -6218,11 +6212,6 @@ packages:
         optional: true
       zod:
         optional: true
-
-  convex-nuxt@0.1.5:
-    resolution: {integrity: sha512-Sz1nzXPPFomSs7M8qzAldE8SOpqQI/8AUV2UUHqoTUbqynRAoM1J0uHrLlLm0LDfJD5RlDhM4Kv0q6JWx7zwag==}
-    peerDependencies:
-      convex-vue: ^0.1.4
 
   convex-vue@0.1.5:
     resolution: {integrity: sha512-0kyM4rkGzDDW9mrK4O3q9cCByzezBm6cnjfeB+i5Wc/BNKfXeAWKFyOKvAuCqjC8WGCbUG/OtbMFbUlWT3dD3g==}
@@ -17901,13 +17890,6 @@ snapshots:
       prettier: 3.8.3
       typescript: 6.0.3
       zod: 4.6.7
-
-  convex-nuxt@0.1.5(convex-vue@0.1.5(convex@1.52.0)(vue@3.5.48(typescript@6.0.3)))(magicast@0.5.4):
-    dependencies:
-      '@nuxt/kit': 3.21.2(magicast@0.5.4)
-      convex-vue: 0.1.5(convex@1.52.0)(vue@3.5.48(typescript@6.0.3))
-    transitivePeerDependencies:
-      - magicast
 
   convex-vue@0.1.5(convex@1.52.0)(vue@3.5.48(typescript@6.0.3)):
     dependencies:

@@ -71,6 +71,9 @@ export default defineNuxtConfig({
       resolve(currentDir, 'app/composables/**'),
       resolve(currentDir, 'app/utils/**'),
     ],
+    presets: [
+      { from: 'convex-vue', imports: ['useConvexClient', 'useConvexMutation', 'useConvexQuery'] },
+    ],
   },
 
   components: [
@@ -118,7 +121,6 @@ export default defineNuxtConfig({
     '@nuxt/fonts',
     'nuxt-svgo',
     'shadcn-nuxt',
-    'convex-nuxt',
     '@nuxtjs/mdc',
   ],
 
@@ -133,10 +135,6 @@ export default defineNuxtConfig({
       langs: bundledLanguagesInfo.map(l => l.id) as BundledLanguage[],
     },
     keepComments: true,
-  },
-
-  convex: {
-    manualInit: true,
   },
 
   i18n: {

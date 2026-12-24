@@ -57,10 +57,6 @@ export default defineNuxtConfig({
     '~/assets/css/theme.css',
   ],
 
-  convex: {
-    url: siteConfig.convex,
-  },
-
   site: siteConfig,
 
   i18n: {

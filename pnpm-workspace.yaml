@@ -103,7 +103,6 @@ catalog:
   clsx: ^2.1.1
   convex: ^1.52.0
   convex-helpers: ^0.1.140
-  convex-nuxt: ^0.1.5
   convex-vue: ^0.1.5
   destr: ^2.0.5
   dotenv: ^18.0.10
