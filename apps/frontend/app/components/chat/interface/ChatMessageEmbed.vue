@@ -35,7 +35,7 @@ const open = ref(false)
       :sandbox="embed.sandbox"
       referrerpolicy="strict-origin-when-cross-origin"
       allow="fullscreen"
-      class="border-0 w-full aspect-video block"
+      class="border-0 max-w-full w-560px aspect-video block"
     />
   </details>
 </template>
