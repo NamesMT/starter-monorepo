@@ -240,6 +240,8 @@ function keepOnlyPackages() {
   keepOnly('.', '.devcontainer', '.github', '.gitignore', '.vscode', 'AGENTS.md', 'LICENSE', 'README.md', 'eslint.config.js', 'locals', 'package.json', 'packages', 'pnpm-workspace.yaml', 'renovate.json', 'scripts', 'turbo.json')
   keepOnly('.github', 'workflows')
   keepOnly('.github/workflows', 'quickcheck.yml', 'release.yml')
+  // Its last job tests the backend.
+  edit('.github/workflows/quickcheck.yml', text => text.replace(/\n+ {2}# [^\n]*\n {2}services:\n[\s\S]*/, '\n'))
   keepOnly('.vscode', 'extensions.json', 'settings.json')
   keepOnly('locals', 'tsconfig')
   keepOnly('locals/tsconfig', 'base.tsconfig.json', 'package.json')
