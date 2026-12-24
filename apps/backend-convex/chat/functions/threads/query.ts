@@ -47,7 +47,7 @@ export const get = query({
   },
   handler: async (ctx, args) => {
     const threadId = ctx.db.normalizeId('threads', args.threadId)
-    const thread = threadId && await ctx.db.get(threadId)
+    const thread = threadId && await ctx.db.get('threads', threadId)
     if (!thread)
       throw new ConvexError('Thread not found')
 

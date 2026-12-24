@@ -27,7 +27,7 @@ function makeCtx(subject?: string) {
     },
     db: {
       normalizeId: (_table: string, id: string) => id,
-      get: async (id: string) => [source, ...messages].find(row => row._id === id),
+      get: async (_table: string, id: string) => [source, ...messages].find(row => row._id === id),
       insert: async (_table: string, row: any) => {
         inserted.push(row)
         return `new${inserted.length}`

@@ -45,11 +45,11 @@ export const requestStop = mutation({
     lockerKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const message = await ctx.db.get(args.messageId)
+    const message = await ctx.db.get('messages', args.messageId)
     if (!message)
       return false
 
-    const thread = await ctx.db.get(message.threadId)
+    const thread = await ctx.db.get('threads', message.threadId)
     if (!thread)
       return false
 
@@ -61,9 +61,9 @@ export const requestStop = mutation({
 
     // An edit stopped before its first output changed nothing yet, so its hidden reply just goes.
     if (message.awaitingOutput?.edit)
-      await ctx.db.delete(args.messageId)
+      await ctx.db.delete('messages', args.messageId)
     else
-      await ctx.db.patch(args.messageId, patch)
+      await ctx.db.patch('messages', args.messageId, patch)
 
     return true
   },

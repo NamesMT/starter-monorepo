@@ -43,7 +43,7 @@ const db = {
   normalizeId: (_table: string, id: string) => id.startsWith('bogus')
     ? null
     : id,
-  get: async (id: string) => structuredClone(id === 't1'
+  get: async (_table: string, id: string) => structuredClone(id === 't1'
     ? thread
     : rows.find(row => row._id === id)) ?? null,
   insert: async (_table: string, row: any) => {
@@ -51,7 +51,7 @@ const db = {
     rows.push({ ...row, _id })
     return _id
   },
-  patch: async (id: string, patch: any) => {
+  patch: async (_table: string, id: string, patch: any) => {
     const row: any = id === 't1'
       ? thread
       : rows.find(row => row._id === id)
@@ -62,7 +62,7 @@ const db = {
         row[key] = value
     }
   },
-  delete: async (id: string) => {
+  delete: async (_table: string, id: string) => {
     rows = rows.filter(row => row._id !== id)
   },
   query: () => {

@@ -9,7 +9,7 @@ export const listByThread = query({
     lockerKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const thread = await ctx.db.get(args.threadId)
+    const thread = await ctx.db.get('threads', args.threadId)
     if (!thread)
       throw new ConvexError('Thread not found')
 
@@ -33,7 +33,7 @@ export const countByThread = query({
     lockerKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const thread = await ctx.db.get(args.threadId)
+    const thread = await ctx.db.get('threads', args.threadId)
     if (!thread)
       throw new ConvexError('Thread not found')
 
@@ -53,7 +53,7 @@ export const latestIdByThread = query({
     lockerKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const thread = await ctx.db.get(args.threadId)
+    const thread = await ctx.db.get('threads', args.threadId)
     if (!thread)
       throw new ConvexError('Thread not found')
 
@@ -76,11 +76,11 @@ export const get = query({
     lockerKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const message = await ctx.db.get(args.messageId)
+    const message = await ctx.db.get('messages', args.messageId)
     if (!message)
       throw new ConvexError('Message not found')
 
-    const thread = await ctx.db.get(message.threadId)
+    const thread = await ctx.db.get('threads', message.threadId)
     if (!thread)
       throw new ConvexError('Thread not found')
 

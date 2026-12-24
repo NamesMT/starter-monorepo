@@ -15,7 +15,7 @@ export const generateUploadUrl = mutation({
     lockerKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const thread = await ctx.db.get(args.threadId)
+    const thread = await ctx.db.get('threads', args.threadId)
     if (!thread)
       throw new ConvexError('Thread not found')
 

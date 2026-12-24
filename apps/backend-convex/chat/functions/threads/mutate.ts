@@ -46,7 +46,7 @@ export const del = mutation({
     lockerKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const thread = await ctx.db.get(args.threadId)
+    const thread = await ctx.db.get('threads', args.threadId)
     if (!thread)
       throw new ConvexError('Thread not found')
 
@@ -60,6 +60,7 @@ export const del = mutation({
     // thread, which then throws "Thread not found" forever.
     const { deleted, remaining } = await deleteInBatches(
       ctx,
+      'messages',
       ctx.db.query('messages')
         // Use this index because its likely to be cached
         .withIndex('by_thread_and_timestamp', q => q.eq('threadId', args.threadId)),
@@ -70,7 +71,7 @@ export const del = mutation({
       return { deleted, remaining }
     }
 
-    await ctx.db.delete(args.threadId)
+    await ctx.db.delete('threads', args.threadId)
     return { deleted, remaining: 0 }
   },
 })
@@ -89,11 +90,11 @@ export const branchThreadFromMessage = mutation({
     if (!userIdentity)
       await rateLimiter.limit(ctx, 'createThreadAsGuest', { throws: true })
 
-    const message = await ctx.db.get(args.messageId)
+    const message = await ctx.db.get('messages', args.messageId)
     if (!message)
       throw new ConvexError('Message not found')
 
-    const thread = await ctx.db.get(message.threadId)
+    const thread = await ctx.db.get('threads', message.threadId)
     if (!thread)
       throw new ConvexError('Thread not found')
 
@@ -142,14 +143,14 @@ export const freeze = mutation({
     lockerKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const thread = await ctx.db.get(args.threadId)
+    const thread = await ctx.db.get('threads', args.threadId)
     if (!thread)
       throw new ConvexError('Thread not found')
 
     await assertThreadAccess(ctx, { thread, lockerKey: args.lockerKey })
     assertThreadOwner(thread, { userIdentity: await ctx.auth.getUserIdentity(), lockerKey: args.lockerKey })
 
-    await ctx.db.patch(args.threadId, {
+    await ctx.db.patch('threads', args.threadId, {
       frozen: true,
     })
   },
@@ -161,14 +162,14 @@ export const unfreeze = mutation({
     lockerKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const thread = await ctx.db.get(args.threadId)
+    const thread = await ctx.db.get('threads', args.threadId)
     if (!thread)
       throw new ConvexError('Thread not found')
 
     await assertThreadAccess(ctx, { thread, lockerKey: args.lockerKey })
     assertThreadOwner(thread, { userIdentity: await ctx.auth.getUserIdentity(), lockerKey: args.lockerKey })
 
-    await ctx.db.patch(args.threadId, {
+    await ctx.db.patch('threads', args.threadId, {
       frozen: undefined,
     })
   },
@@ -184,7 +185,7 @@ export const migrateToUser = mutation({
     if (!userIdentity)
       throw new ConvexError('Not authenticated')
 
-    const thread = await ctx.db.get(args.threadId)
+    const thread = await ctx.db.get('threads', args.threadId)
     if (!thread)
       throw new ConvexError('Thread not found')
     if (thread.userId)
@@ -192,7 +193,7 @@ export const migrateToUser = mutation({
 
     await assertThreadAccess(ctx, { thread, lockerKey: args.lockerKey })
 
-    await ctx.db.patch(args.threadId, {
+    await ctx.db.patch('threads', args.threadId, {
       userId: userIdentity.subject,
     })
   },
@@ -211,7 +212,7 @@ export const setLockerKey = mutation({
     currentLockerKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const thread = await ctx.db.get(args.threadId)
+    const thread = await ctx.db.get('threads', args.threadId)
     if (!thread)
       throw new ConvexError('Thread not found')
 
@@ -229,7 +230,7 @@ export const setLockerKey = mutation({
 
     const lockerKey = generateLockerKey()
 
-    await ctx.db.patch(args.threadId, { lockerKey })
+    await ctx.db.patch('threads', args.threadId, { lockerKey })
 
     return { lockerKey }
   },

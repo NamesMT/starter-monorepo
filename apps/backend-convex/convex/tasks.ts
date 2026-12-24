@@ -54,6 +54,6 @@ export const clearAll = internalMutation({
   args: {},
   handler: async (ctx) => {
     const tasks = await ctx.db.query('tasks').collect()
-    await Promise.all(tasks.map(task => ctx.db.delete(task._id)))
+    await Promise.all(tasks.map(task => ctx.db.delete('tasks', task._id)))
   },
 })

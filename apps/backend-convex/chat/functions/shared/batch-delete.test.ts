@@ -18,7 +18,7 @@ function makeCtx(totalDocs: number, opts: { budgetDocs?: number } = {}) {
 
   const ctx = {
     db: {
-      async delete(id: number) {
+      async delete(_table: string, id: number) {
         deleted.push(id)
       },
     },
@@ -56,7 +56,7 @@ describe('deleteInBatches', () => {
   it('deletes every row and reports nothing remaining for a small table', async () => {
     const { ctx, iterate, deleted } = makeCtx(50)
 
-    const result = await deleteInBatches(ctx as any, iterate())
+    const result = await deleteInBatches(ctx as any, 'messages', iterate() as any)
 
     expect(result).toEqual({ deleted: 50, remaining: 0 })
     expect(deleted).toHaveLength(50)
@@ -67,7 +67,7 @@ describe('deleteInBatches', () => {
     // rather than throw, which would roll back every delete it already did.
     const { ctx, iterate } = makeCtx(5000, { budgetDocs: 900 })
 
-    const result = await deleteInBatches(ctx as any, iterate())
+    const result = await deleteInBatches(ctx as any, 'messages', iterate() as any)
 
     expect(result.remaining).toBe(1)
     expect(result.deleted).toBeGreaterThan(0)
@@ -80,7 +80,7 @@ describe('deleteInBatches', () => {
 
     while (left > 0 && passes < 50) {
       const { ctx, iterate, deleted } = makeCtx(left, { budgetDocs: 900 })
-      const result = await deleteInBatches(ctx as any, iterate())
+      const result = await deleteInBatches(ctx as any, 'messages', iterate() as any)
       left -= result.deleted
       passes++
       if (!deleted.length && result.remaining)
