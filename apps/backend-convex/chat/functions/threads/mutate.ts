@@ -1,7 +1,6 @@
 import { ConvexError, v } from 'convex/values'
 import { internal } from '../../../convex/_generated/api'
 import { mutation } from '../../../convex/_generated/server'
-import { singleShardCounter } from '../../utils/counters'
 import { generateLockerKey } from '../../utils/locker-key'
 import { rateLimiter } from '../../utils/rate-limiter'
 import { deleteInBatches } from '../shared/batch-delete'
@@ -34,6 +33,7 @@ export const create = mutation({
       timestamp: Date.now(),
       lockerKey,
       userId,
+      messageCount: 0,
     })
 
     return { threadId, lockerKey }
@@ -115,6 +115,7 @@ export const branchThreadFromMessage = mutation({
       lockerKey,
       userId: userIdentity?.subject,
       parentThread: thread._id,
+      messageCount: messages.length,
     })
 
     await Promise.all(messages.map(async (m) => {
@@ -130,8 +131,6 @@ export const branchThreadFromMessage = mutation({
         threadId: newThreadId,
       })
     }))
-
-    await singleShardCounter.add(ctx, `messages-in-thread_${newThreadId}`, messages.length)
 
     return { threadId: newThreadId, lockerKey }
   },

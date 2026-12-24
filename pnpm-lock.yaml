@@ -137,9 +137,6 @@ catalogs:
     '@convex-dev/rate-limiter':
       specifier: ^0.5.0
       version: 0.5.0
-    '@convex-dev/sharded-counter':
-      specifier: ^0.2.4
-      version: 0.2.4
     '@dotenvx/dotenvx':
       specifier: ^2.38.2
       version: 2.38.2
@@ -595,9 +592,6 @@ importers:
       '@convex-dev/rate-limiter':
         specifier: 'catalog:'
         version: 0.5.0(@standard-schema/spec@1.1.0)(convex@1.52.0)(hono@5.0.5)(prettier@3.8.3)(typescript@6.0.3)(zod@4.6.7)
-      '@convex-dev/sharded-counter':
-        specifier: 'catalog:'
-        version: 0.2.4(convex@1.52.0)
       '@hono/zod-validator':
         specifier: 'catalog:'
         version: 0.9.2(hono@5.0.5)(zod@4.6.7)
@@ -1685,11 +1679,6 @@ packages:
     peerDependenciesMeta:
       react:
         optional: true
-
-  '@convex-dev/sharded-counter@0.2.4':
-    resolution: {integrity: sha512-MUfwqij3guZMnurThVysdx9DxBpGlcqkueaP99VoFyr8AOc/gz4DDiuAj50+u+dSLlhcQzR/aWXPNiFYDUPHfg==}
-    peerDependencies:
-      convex: ^1.25.4
 
   '@csstools/css-tokenizer@4.0.3':
     resolution: {integrity: sha512-gdkFe/Z4KU1q8Y5S3GYScXGcOnO56dgWwIs5+97Ij1VIKISItOIUlCXUq4VLbdnRclF+SSQ49sLsn3KeV111AA==}
@@ -11227,10 +11216,6 @@ snapshots:
       - prettier
       - typescript
       - zod
-
-  '@convex-dev/sharded-counter@0.2.4(convex@1.52.0)':
-    dependencies:
-      convex: 1.52.0
 
   '@csstools/css-tokenizer@4.0.3': {}
 

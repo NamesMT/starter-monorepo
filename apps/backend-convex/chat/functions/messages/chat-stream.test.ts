@@ -31,8 +31,9 @@ function message(id: string, role: Message['role'], text: string, provider = 'op
 }
 
 let rows: Message[]
-/** Net change to the thread's message counter. */
-let counted: number
+let thread: any
+/** Net change to the thread's message count. */
+const counted = () => thread.messageCount - 4
 /** Names of mutations that changed a message. */
 let writes: string[]
 
@@ -42,14 +43,18 @@ const db = {
   normalizeId: (_table: string, id: string) => id.startsWith('bogus')
     ? null
     : id,
-  get: async (id: string) => structuredClone(rows.find(row => row._id === id)) ?? null,
+  get: async (id: string) => structuredClone(id === 't1'
+    ? thread
+    : rows.find(row => row._id === id)) ?? null,
   insert: async (_table: string, row: any) => {
     const _id = `new${rows.length}`
     rows.push({ ...row, _id })
     return _id
   },
   patch: async (id: string, patch: any) => {
-    const row: any = rows.find(row => row._id === id)
+    const row: any = id === 't1'
+      ? thread
+      : rows.find(row => row._id === id)
     for (const [key, value] of Object.entries(patch)) {
       if (value === undefined)
         delete row[key]
@@ -104,11 +109,8 @@ async function run(reference: any, args: any): Promise<any> {
     name = getFunctionName(reference)
   }
   catch {
-    // Components: the rate limiter and the sharded counter.
-    counted += args.count ?? 0
-    return args.count === undefined
-      ? limit(args.name)
-      : { ok: true }
+    // The rate limiter component.
+    return limit(args.name)
   }
   if (name === 'threads:get')
     return await (threadFunctions as any).get._handler(functionCtx, args)
@@ -121,12 +123,7 @@ const ctx: any = {
   auth: {
     getUserIdentity: async () => null,
   },
-  db: {
-    ...db,
-    get: async (id: string) => id === 't1'
-      ? { _id: 't1', lockerKey: 'k' }
-      : await db.get(id),
-  },
+  db,
   runQuery: run,
   // One at a time: Convex mutations are serialisable.
   runMutation: (reference: any, args: any) => {
@@ -221,7 +218,7 @@ beforeEach(() => {
     message('a2', 'assistant', 'A2 precious', 'hosted', 'auto/free'),
   ]
   writes = []
-  counted = 0
+  thread = { _id: 't1', lockerKey: 'k', messageCount: 4 }
   limit = () => ({ ok: true })
   respond = () => Response.json({
     error: { message: 'captured' },
@@ -363,7 +360,7 @@ it('edit answers the new text and none of the dropped turns', async () => {
     'A2 new',
   ])
   expect(rows.some(row => row.isStreaming)).toBe(false)
-  expect(counted).toBe(0)
+  expect(counted()).toBe(0)
 })
 
 const regenerate = {
@@ -407,7 +404,7 @@ describe('a provider that fails before any output', () => {
     expect(text).toContain('Incorrect API key')
     expect(texts()).toEqual(before)
     expect(rows.some(row => row.isStreaming)).toBe(false)
-    expect(counted).toBe(0)
+    expect(counted()).toBe(0)
   })
 
   it('still records the error for a new turn, which replaces nothing', async () => {
@@ -452,7 +449,7 @@ describe('while the provider has not answered yet', () => {
     expect(texts()).toEqual(name === 'edit'
       ? ['Q1 edited', 'A1 new']
       : ['Q1', 'A1 new', 'Q2', 'A2 precious'])
-    expect(counted).toBe(name === 'edit'
+    expect(counted()).toBe(name === 'edit'
       ? -2
       : 0)
   })
@@ -487,7 +484,7 @@ describe('while the provider has not answered yet', () => {
     await done
 
     expect(texts()).toEqual(original)
-    expect(counted).toBe(0)
+    expect(counted()).toBe(0)
   })
 
   it('committing an edit changes the latest id even when the count stays the same', async () => {
@@ -498,7 +495,7 @@ describe('while the provider has not answered yet', () => {
     answer(openAiStream('A2 new'))
     await done
 
-    expect(counted).toBe(0)
+    expect(counted()).toBe(0)
     expect(await latest()).toBe(rows.at(-1)!._id)
     expect(await latest()).not.toBe('a2')
   })
@@ -619,7 +616,7 @@ describe('a new turn beside an edit', () => {
     expect(status).toBe(400)
     expect(text).toMatch(/still streaming/)
     expect(rows).toEqual(before)
-    expect(counted).toBe(0)
+    expect(counted()).toBe(0)
     expect(outbound).toHaveLength(1)
 
     answer(openAiStream('A1 new'))
@@ -651,7 +648,7 @@ describe('a new turn beside an edit', () => {
           'new',
         ]
       : ['Q1 edited', 'new'])
-    expect(counted).toBe(turnWon
+    expect(counted()).toBe(turnWon
       ? 2
       : -2)
   })
@@ -1021,6 +1018,31 @@ describe('a request the caller got wrong', () => {
     expect(response.headers.get('retry-after')).toBe('6')
     expect(await response.json()).toEqual({ message: 'Too many requests. Try again in 6 seconds.' })
     expect(writes).toEqual([])
+  })
+})
+
+describe('a thread stored before it had a message count', () => {
+  const count = async () => await (messageFunctions as any).countByThread._handler(ctx, { threadId: 't1', lockerKey: 'k' })
+  beforeEach(() => {
+    delete thread.messageCount
+    respond = () => openAiStream('new')
+  })
+
+  it.each([
+    [
+      'new turn',
+      { ...regenerate, regenerateMessageId: undefined, content: 'Q3' },
+      6,
+    ],
+    ['edit', edit, 2],
+    ['regenerate', regenerate, 4],
+  ])('has its messages counted, then kept count of: %s', async (_name, fields, expected) => {
+    expect(await count()).toBe(4)
+
+    await post(JSON.parse(JSON.stringify(fields)))
+
+    expect(await count()).toBe(expected)
+    expect(rows).toHaveLength(expected)
   })
 })
 

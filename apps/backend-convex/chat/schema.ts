@@ -20,6 +20,8 @@ export const chatTables = {
     lockerKey: v.optional(v.string()),
     parentThread: v.optional(v.id('threads')),
     frozen: v.optional(v.boolean()),
+    /** Visible messages. Threads made before this existed get it with their next message. */
+    messageCount: v.optional(v.number()),
   })
     .index('by_user_id_and_timestamp', ['userId', 'timestamp'])
     .index('by_session_id', ['sessionId']),

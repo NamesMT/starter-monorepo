@@ -1,8 +1,7 @@
 import { ConvexError, v } from 'convex/values'
 import { query } from '../../../convex/_generated/server'
-import { singleShardCounter } from '../../utils/counters'
 import { assertThreadAccess } from '../threads/utils'
-import { resolveMessageAttachments } from './utils'
+import { countMessages, resolveMessageAttachments } from './utils'
 
 export const listByThread = query({
   args: {
@@ -40,7 +39,7 @@ export const countByThread = query({
 
     await assertThreadAccess(ctx, { thread, lockerKey: args.lockerKey })
 
-    return await singleShardCounter.count(ctx, `messages-in-thread_${args.threadId}`)
+    return await countMessages(ctx, thread)
   },
 })
 

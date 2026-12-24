@@ -60,7 +60,6 @@ catalog:
   '@aws-sdk/client-s3': ^3.1196.0
   '@aws-sdk/lib-dynamodb': ^3.1196.0
   '@convex-dev/rate-limiter': ^0.5.0
-  '@convex-dev/sharded-counter': ^0.2.4
   '@dotenvx/dotenvx': ^2.38.2
   '@hono/zod-validator': ^0.9.2
   '@i18n-micro/core': ^2.1.0

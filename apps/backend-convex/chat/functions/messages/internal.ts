@@ -5,10 +5,10 @@ import { clearUndefined, objectPick } from '@namesmt/utils'
 import { ConvexError, v } from 'convex/values'
 import { internal } from '../../../convex/_generated/api'
 import { internalMutation, internalQuery } from '../../../convex/_generated/server'
-import { singleShardCounter } from '../../utils/counters'
 import { resolveMessageParts } from '../../utils/message'
 import { partValidator } from '../../utils/validators'
 import { deleteInBatches } from '../shared/batch-delete'
+import { countMessages } from './utils'
 
 /**
  * Stores a new turn: the user's message and the reply being generated for it.
@@ -48,7 +48,7 @@ export const internalAddTurn = internalMutation({
 
     await assertNoPendingEdit(ctx, args.threadId)
 
-    await singleShardCounter.add(ctx, `messages-in-thread_${args.threadId}`, 2)
+    await changeMessageCount(ctx, args.threadId, 2)
 
     const now = Date.now()
     const userMessageId = await ctx.db.insert('messages', { ...args, role: 'user', timestamp: now })
@@ -67,13 +67,18 @@ export const internalAddTurn = internalMutation({
   },
 })
 
+/** Call it before changing the messages: a thread without a count yet has them counted here. */
+async function changeMessageCount(ctx: MutationCtx, threadId: Doc<'threads'>['_id'], change: number) {
+  const thread = await ctx.db.get(threadId)
+  if (thread)
+    await ctx.db.patch(threadId, { messageCount: await countMessages(ctx, thread) + change })
+}
+
 /** Discards what a regenerate or edit replaces. Runs in the same mutation as its first save. */
 async function commitReplacement(ctx: MutationCtx, reply: Doc<'messages'>) {
-  await ctx.db.patch(reply._id, { awaitingOutput: undefined })
-
   const edit = reply.awaitingOutput?.edit
   if (!edit)
-    return
+    return await ctx.db.patch(reply._id, { awaitingOutput: undefined })
 
   const threadMessages = await ctx.db
     .query('messages')
@@ -85,12 +90,12 @@ async function commitReplacement(ctx: MutationCtx, reply: Doc<'messages'>) {
     threadMessages.findIndex(message => message._id === edit.messageId) + 1,
     threadMessages.findIndex(message => message._id === reply._id),
   )
+  await changeMessageCount(ctx, reply.threadId, 1 - later.length)
+
   for (const message of later)
     await ctx.db.delete(message._id)
-
   await ctx.db.patch(edit.messageId, { parts: edit.parts })
-
-  await singleShardCounter.add(ctx, `messages-in-thread_${reply.threadId}`, 1 - later.length)
+  await ctx.db.patch(reply._id, { awaitingOutput: undefined })
 }
 
 /**
@@ -361,7 +366,7 @@ export const editUserMessageAndRestart = internalMutation({
       .withIndex('by_thread_and_timestamp', q => q.eq('threadId', target.threadId))
       .collect())
 
-    // Not counted yet: clients refetch when the counter grows, and nothing they can see changed.
+    // Not counted yet: clients refetch when the count grows, and nothing they can see changed.
     return await ctx.db.insert('messages', {
       threadId: target.threadId,
       role: 'assistant',
