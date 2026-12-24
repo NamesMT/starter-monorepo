@@ -629,9 +629,6 @@ importers:
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.66.1
-      '@vue/test-utils':
-        specifier: 'catalog:'
-        version: 2.6.0(@vue/compiler-dom@3.5.48)(@vue/server-renderer@3.5.42)(vue@3.5.48(typescript@6.0.3))
       '@vueuse/core':
         specifier: 'catalog:'
         version: 15.1.0(vue@3.5.48(typescript@6.0.3))

@@ -1,4 +1,3 @@
-import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 
 /**
@@ -8,11 +7,6 @@ import { defineConfig } from 'vitest/config'
  * does not need a Nuxt instance. Anything that does is covered by Playwright in `e2e/`.
  */
 export default defineConfig({
-  resolve: {
-    alias: {
-      '@local/common': fileURLToPath(new URL('../../locals/common/src/index.ts', import.meta.url)),
-    },
-  },
   test: {
     environment: 'happy-dom',
     include: ['app/**/*.test.ts', 'test/**/*.test.ts'],
