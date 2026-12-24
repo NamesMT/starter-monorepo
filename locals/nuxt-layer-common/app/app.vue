@@ -4,10 +4,13 @@ import { defaultLocaleCode } from '@local/locales/src/index'
 
 const siteConfig = useSiteConfig()
 
-defineOgImage('Frame.takumi', {
-  title: siteConfig.name,
-  description: siteConfig.description,
-})
+// Only crawlers read it, and in dev it throws in the browser on pages with `ssr: false`.
+if (import.meta.server) {
+  defineOgImage('Frame.takumi', {
+    title: siteConfig.name,
+    description: siteConfig.description,
+  })
+}
 
 /**
  * Must be a stable reference, not an inline arrow.
