@@ -27,10 +27,6 @@ export default defineNuxtConfig({
     name: 'nuxt-layer-common',
   },
 
-  future: {
-    compatibilityVersion: 4,
-  },
-
   devtools: { enabled: true },
 
   experimental: {
@@ -82,10 +78,6 @@ export default defineNuxtConfig({
       pathPrefix: false,
     },
   ],
-
-  vue: {
-    propsDestructure: true,
-  },
 
   vite: {
     plugins: [
