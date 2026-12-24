@@ -75,9 +75,10 @@ Failures return a JSON body matching \`#/components/schemas/Error\`:
 | \`400\` | Request validation failed; \`detail\` lists the failing fields. |
 | \`401\` | No session, or the session's token is expired/revoked. Sign in again. |
 | \`403\` | Authenticated but not allowed (reserved; no route enforces roles yet). |
-| \`404\` | Unknown route. **Quirk:** \`/api/*\` misses are plain text \`four-o-four\`, not the JSON body. |
+| \`404\` | Unknown route, or the item is not yours or does not exist. **Quirk:** \`/api/*\` misses are plain text \`four-o-four\`, not the JSON body. |
+| \`409\`, \`413\`, \`415\` | A limit of the operation: too many items, too large, or a type of file that is not allowed. |
 | \`500\` | Unhandled failure. Outside development the body only says \`INTERNAL_ERROR\`; the cause is in the server's log. |
-| \`503\` | Authentication is unavailable: \`AUTH_NOT_CONFIGURED\` when the WorkOS env is missing, \`AUTH_REFRESH_UNAVAILABLE\` when WorkOS cannot be reached to refresh an expired token. The session is kept; retry later. |
+| \`503\` | A service is not set up (\`*_NOT_CONFIGURED\`, naming the settings) or is busy, or authentication is unavailable: \`AUTH_NOT_CONFIGURED\` when the WorkOS env is missing, \`AUTH_REFRESH_UNAVAILABLE\` when WorkOS cannot be reached to refresh an expired token. The session is kept; retry later. |
 
 ## Quirks
 
