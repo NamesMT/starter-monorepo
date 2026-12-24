@@ -1,38 +1,68 @@
+import type { FunctionReturnType } from 'convex/server'
+import type { Id } from '../../../convex/_generated/dataModel'
 import { v } from 'convex/values'
 import { internal } from '../../../convex/_generated/api'
-import { internalMutation } from '../../../convex/_generated/server'
+import { internalAction, internalMutation, internalQuery } from '../../../convex/_generated/server'
 
 /**
  * How long a stored file is left alone before it can be reclaimed.
  *
- * An upload is two steps from the client's side: `generateUploadUrl` then the actual upload,
- * and only then is the `storageId` persisted onto a message. A sweep that ran immediately
- * could delete a blob that was uploaded seconds ago but not yet attached, so anything younger
- * than this is skipped. Generous on purpose — the cost of keeping a blob an extra hour is
- * trivial next to deleting one that was about to be referenced.
+ * A file is uploaded before the message that refers to it is stored, so a recent one may only look
+ * unreferenced. Keeping a file a day longer costs little next to deleting one still needed.
  */
-export const ORPHAN_MIN_AGE_MS = 60 * 60 * 1000
+const ORPHAN_MIN_AGE_MS = 24 * 60 * 60 * 1000
 
-/** How many blobs one pass deletes before rescheduling, to stay inside transaction limits. */
+/** How many files one mutation deletes, and how much one query reads, to stay inside Convex's limits. */
 const BATCH_SIZE = 100
+const PAGE_BYTES = 4 * 1024 * 1024
 
-/**
- * Finds the ids collected by the caller-provided set minus those still referenced.
- *
- * Pure so the "what counts as an orphan" decision is testable without a deployment: the sweep
- * itself is only storage bookkeeping around this.
- */
-export function selectOrphans(
-  stored: readonly { _id: string, _creationTime: number }[],
-  referenced: ReadonlySet<string>,
-  now: number,
-  minAgeMs: number = ORPHAN_MIN_AGE_MS,
-): string[] {
-  return stored
-    .filter(file => !referenced.has(file._id))
-    .filter(file => now - file._creationTime >= minAgeMs)
-    .map(file => file._id)
-}
+/** One page of the files stored before `until`, which must stay the same for all pages. */
+export const listFiles = internalQuery({
+  args: {
+    until: v.number(),
+    cursor: v.union(v.string(), v.null()),
+  },
+  handler: async (ctx, args) => {
+    const { page, isDone, continueCursor } = await ctx.db.system
+      .query('_storage')
+      .withIndex('by_creation_time', q => q.lte('_creationTime', args.until))
+      .paginate({ cursor: args.cursor, numItems: 1000 })
+
+    return {
+      ids: page.map(file => file._id),
+      isDone,
+      continueCursor,
+    }
+  },
+})
+
+/** The files one page of messages refers to. */
+export const listReferencedFiles = internalQuery({
+  args: {
+    cursor: v.union(v.string(), v.null()),
+  },
+  handler: async (ctx, args) => {
+    const { page, isDone, continueCursor } = await ctx.db
+      .query('messages')
+      .paginate({ cursor: args.cursor, numItems: 500, maximumBytesRead: PAGE_BYTES })
+
+    return {
+      ids: page.flatMap(message => (message.attachments ?? []).map(attachment => attachment.storageId)),
+      isDone,
+      continueCursor,
+    }
+  },
+})
+
+export const deleteFiles = internalMutation({
+  args: {
+    ids: v.array(v.id('_storage')),
+  },
+  handler: async (ctx, args) => {
+    for (const id of args.ids)
+      await ctx.storage.delete(id)
+  },
+})
 
 /**
  * Reclaims stored files no message references any more.
@@ -41,43 +71,37 @@ export function selectOrphans(
  * and the daily demo cron wipes every thread and message. Without this sweep every attachment
  * ever uploaded would be orphaned permanently and still billed.
  *
- * Batched and self-rescheduling: a deployment can hold far more files than one mutation may
- * delete, and `_storage` has no index to iterate in place.
+ * An action, because one transaction cannot read a large `messages` table. The files are listed
+ * first, so a message sent meanwhile is still seen by the pass over the messages.
  */
-export const clearOrphanedAttachments = internalMutation({
+export const clearOrphanedAttachments = internalAction({
   args: {
-    limit: v.optional(v.number()),
+    minAgeMs: v.optional(v.number()),
   },
-  handler: async (ctx, args) => {
-    const limit = args.limit ?? BATCH_SIZE
-    const now = Date.now()
-
-    // Streamed, not collected: an over-limit mutation throws and deletes nothing.
-    const referenced = new Set<string>()
-    for await (const message of ctx.db.query('messages')) {
-      for (const attachment of message.attachments ?? [])
-        referenced.add(attachment.storageId)
+  handler: async (ctx, args): Promise<{ deleted: number }> => {
+    const until = Date.now() - (args.minAgeMs ?? ORPHAN_MIN_AGE_MS)
+    const orphans = new Set<Id<'_storage'>>()
+    for (let cursor: string | null = null, isDone = false; !isDone;) {
+      const page: FunctionReturnType<typeof internal.messages.listFiles> = await ctx.runQuery(internal.messages.listFiles, { until, cursor })
+      page.ids.forEach(id => orphans.add(id))
+      cursor = page.continueCursor
+      isDone = page.isDone
     }
 
-    // A user message is written with its attachments in the same turn, but the blob is
-    // uploaded first, so only messages are a source of references.
-    const orphans: string[] = []
-    for await (const file of ctx.db.system.query('_storage')) {
-      if (orphans.length >= limit)
-        break
-      orphans.push(...selectOrphans([file], referenced, now, ORPHAN_MIN_AGE_MS))
+    for (let cursor: string | null = null, isDone = !orphans.size; !isDone;) {
+      const page: FunctionReturnType<typeof internal.messages.listReferencedFiles> = await ctx.runQuery(internal.messages.listReferencedFiles, { cursor })
+      page.ids.forEach(id => orphans.delete(id))
+      cursor = page.continueCursor
+      isDone = page.isDone
     }
 
-    for (const storageId of orphans)
-      await ctx.storage.delete(storageId as any)
+    const ids = [...orphans]
+    for (let start = 0; start < ids.length; start += BATCH_SIZE) {
+      await ctx.runMutation(internal.messages.deleteFiles, {
+        ids: ids.slice(start, start + BATCH_SIZE),
+      })
+    }
 
-    // A full batch means more may remain; the next pass re-reads `referenced` anyway.
-    const remaining = orphans.length >= limit
-      ? 1
-      : 0
-    if (remaining > 0)
-      await ctx.scheduler.runAfter(0, internal.messages.clearOrphanedAttachments, { limit })
-
-    return { deleted: orphans.length, remaining }
+    return { deleted: ids.length }
   },
 })

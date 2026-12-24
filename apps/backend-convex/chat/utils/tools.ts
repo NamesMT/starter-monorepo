@@ -25,10 +25,10 @@ function evaluateArithmetic(expression: string): number {
   }
 
   function parseTerm(): number {
-    let value = parsePower()
+    let value = parseUnary()
     while (peek() === '*' || peek() === '/' || peek() === '%') {
       const operator = tokens[index++]
-      const right = parsePower()
+      const right = parseUnary()
       value = operator === '*'
         ? value * right
         : operator === '/'
@@ -38,15 +38,7 @@ function evaluateArithmetic(expression: string): number {
     return value
   }
 
-  function parsePower(): number {
-    const base = parseUnary()
-    if (peek() === '^') {
-      index++
-      return base ** parsePower()
-    }
-    return base
-  }
-
+  // Below `^`, so `-2^2` is -4.
   function parseUnary(): number {
     if (peek() === '-') {
       index++
@@ -56,7 +48,16 @@ function evaluateArithmetic(expression: string): number {
       index++
       return parseUnary()
     }
-    return parseAtom()
+    return parsePower()
+  }
+
+  function parsePower(): number {
+    const base = parseAtom()
+    if (peek() === '^') {
+      index++
+      return base ** parseUnary()
+    }
+    return base
   }
 
   function parseAtom(): number {

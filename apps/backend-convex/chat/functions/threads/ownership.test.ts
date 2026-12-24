@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { freeze, unfreeze } from './mutate'
 import { canRotateAnonymousLockerKey, ownerMismatch } from './utils'
 
 /**
@@ -47,5 +48,38 @@ describe('canRotateAnonymousLockerKey', () => {
   it('refuses when the thread has no key to prove', () => {
     expect(canRotateAnonymousLockerKey({}, undefined)).toBe(false)
     expect(canRotateAnonymousLockerKey({}, 'locker_any')).toBe(false)
+  })
+})
+
+describe.each([
+  ['freeze', freeze],
+  ['unfreeze', unfreeze],
+])('%s', (_name, mutation) => {
+  /** Whether the thread was changed by this caller. */
+  async function run(thread: object, subject?: string) {
+    let changed = false
+    const ctx = {
+      auth: {
+        getUserIdentity: async () => subject
+          ? { subject }
+          : null,
+      },
+      db: {
+        get: async () => ({ lockerKey: 'k', ...thread }),
+        patch: async () => { changed = true },
+      },
+    }
+    await (mutation as any)._handler(ctx, { threadId: 't', lockerKey: 'k' }).catch(() => {})
+    return changed
+  }
+
+  it('is for the owner, not for everyone with the share link', async () => {
+    expect(await run({ userId: 'owner' }, 'owner')).toBe(true)
+    expect(await run({ userId: 'owner' }, 'other')).toBe(false)
+    expect(await run({ userId: 'owner' })).toBe(false)
+  })
+
+  it('is for whoever holds the key of a guest thread', async () => {
+    expect(await run({})).toBe(true)
   })
 })

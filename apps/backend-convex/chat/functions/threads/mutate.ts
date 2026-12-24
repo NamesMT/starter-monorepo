@@ -5,7 +5,7 @@ import { mutation } from '../../../convex/_generated/server'
 import { singleShardCounter } from '../../utils/counters'
 import { generateLockerKey } from '../../utils/locker-key'
 import { deleteInBatches } from '../shared/batch-delete'
-import { assertThreadAccess, canRotateAnonymousLockerKey } from './utils'
+import { assertThreadAccess, assertThreadOwner, canRotateAnonymousLockerKey } from './utils'
 
 const rateLimiter = new RateLimiter(components.rateLimiter, {
   branchThread: {
@@ -70,10 +70,7 @@ export const del = mutation({
     )
 
     if (remaining) {
-      await ctx.scheduler.runAfter(0, internal.threads.finishDelete, {
-        threadId: args.threadId,
-        lockerKey: args.lockerKey,
-      })
+      await ctx.scheduler.runAfter(0, internal.threads.finishDelete, { threadId: args.threadId })
       return { deleted, remaining }
     }
 
@@ -123,7 +120,12 @@ export const branchThreadFromMessage = mutation({
     await Promise.all(messages.map(async (m) => {
       await ctx.db.insert('messages', {
         ...{ ...m, _id: undefined, _creationTime: undefined },
+        // The copy belongs to no stream, even when the original is still being written.
         isStreaming: false,
+        streamId: undefined,
+        stoppedStreamId: undefined,
+        cancelRequested: undefined,
+        lastActivityAt: undefined,
         awaitingOutput: undefined,
         threadId: newThreadId,
       })
@@ -146,6 +148,7 @@ export const freeze = mutation({
       throw new ConvexError('Thread not found')
 
     await assertThreadAccess(ctx, { thread, lockerKey: args.lockerKey })
+    assertThreadOwner(thread, { userIdentity: await ctx.auth.getUserIdentity(), lockerKey: args.lockerKey })
 
     await ctx.db.patch(args.threadId, {
       frozen: true,
@@ -164,6 +167,7 @@ export const unfreeze = mutation({
       throw new ConvexError('Thread not found')
 
     await assertThreadAccess(ctx, { thread, lockerKey: args.lockerKey })
+    assertThreadOwner(thread, { userIdentity: await ctx.auth.getUserIdentity(), lockerKey: args.lockerKey })
 
     await ctx.db.patch(args.threadId, {
       frozen: undefined,

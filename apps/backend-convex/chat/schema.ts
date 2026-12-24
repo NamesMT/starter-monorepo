@@ -21,7 +21,6 @@ export const chatTables = {
     parentThread: v.optional(v.id('threads')),
     frozen: v.optional(v.boolean()),
   })
-    .index('by_user_id', ['userId'])
     .index('by_user_id_and_timestamp', ['userId', 'timestamp'])
     .index('by_session_id', ['sessionId']),
 
@@ -48,11 +47,7 @@ export const chatTables = {
      * `timestamp`: a slow but healthy generation must not be killed for being old.
      */
     lastActivityAt: v.optional(v.number()),
-    /**
-     * Set by a `stop` request while the reply is still streaming. The running action polls
-     * this and stops itself: Convex actions have no abort signal, so cancellation has to be
-     * cooperative (the pattern Convex documents for stopping a generation across clients).
-     */
+    /** Unused: a stop is seen by the changed `streamId`. Kept while stored rows may still have it. */
     cancelRequested: v.optional(v.boolean()),
     /** The stream a stop closed: the only one whose last save is still accepted. */
     stoppedStreamId: v.optional(v.string()),

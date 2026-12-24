@@ -45,6 +45,9 @@ function statusFor(error: Error): 400 | 401 | 403 | 404 | 500 {
       return 403
     if (/not found/i.test(text))
       return 404
+
+    // `ConvexError` is what our functions throw to tell the caller something.
+    return 400
   }
 
   // A malformed `context`/`attachments` JSON body throws a SyntaxError in a transform, and

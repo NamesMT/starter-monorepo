@@ -15,10 +15,10 @@ import { throttle } from 'kontroll'
 import { z } from 'zod'
 import { api, components, internal } from '../../convex/_generated/api'
 import { getErrorMessage, normalizePossibleSDKError } from '../../utils/error'
-import { ownerMismatch } from '../functions/threads/utils'
+import { assertThreadOwner } from '../functions/threads/utils'
 import { getAgentModel, getModelAttachmentAccept, withProviderErrorAsText } from '../utils/agent'
 import { cachingCallProviderOptions, cachingStrategyFor, withAnthropicCacheBreakpoints } from '../utils/caching'
-import { buildModelMessages, buildSystemPrompt, historyBeforeMessage } from '../utils/message'
+import { buildModelMessages, buildSystemPrompt } from '../utils/message'
 import { chatTools } from '../utils/tools'
 
 const rateLimiter = new RateLimiter(components.rateLimiter, {
@@ -31,8 +31,8 @@ const rateLimiter = new RateLimiter(components.rateLimiter, {
   /**
    * Deployment-wide ceiling.
    *
-   * `aiChat` is keyed per caller, and a guest's key is a `lockerKey` the client picks at
-   * thread creation — free and unauthenticated — so a fresh thread buys a fresh bucket. This
+   * `aiChat` is keyed per caller, and a guest's key comes with each thread, which is
+   * free and unauthenticated to create, so a fresh thread buys a fresh bucket. This
    * one is shared by every caller, bounding what the deployment can spend between human
    * interventions with a limit no new key escapes. Generous enough that a normal group never
    * notices it; lower it where the deployment is publicly reachable.
@@ -51,25 +51,6 @@ const MAX_TOOL_STEPS = 5
 /** Deep copy of plain JSON data; the Convex isolate does not guarantee `structuredClone`. */
 function jsonClone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value))
-}
-
-/**
- * Whether the caller may rewrite the thread's history.
- *
- * `assertThreadAccess` only asks "may you see this thread": a share recipient legitimately
- * can, which is why edit and regenerate need a stricter question. Both destroy content —
- * regenerate overwrites a reply in place, edit drops every later message — so they are
- * owner-only. A thread claimed by a user is owned by that user; an anonymous thread has no
- * owner beyond the `lockerKey` that created it.
- */
-function assertOwnsThread(
-  thread: { userId?: string },
-  { userIdentity, lockerKey }: { userIdentity: { subject: string } | null, lockerKey?: string },
-) {
-  if (!ownerMismatch(thread, userIdentity?.subject, lockerKey))
-    return
-
-  throw new ConvexError('Only the thread owner can change its messages')
 }
 
 /** How often a generating action checks whether the user asked it to stop. */
@@ -153,14 +134,14 @@ async function resolveAttachments(
 /** The prompt for a new turn: the thread up to the just stored user message, with its files. */
 async function buildTurnContext(
   ctx: ActionCtx,
-  { threadId, lockerKey, replyId, attachments }: { threadId: Id<'threads'>, lockerKey?: string, replyId: Id<'messages'>, attachments: ResolvedAttachment[] },
+  { replyId, attachments }: { replyId: Id<'messages'>, attachments: ResolvedAttachment[] },
 ) {
-  const messages = await ctx.runQuery(api.messages.listByThread, { threadId, lockerKey })
+  const history = await ctx.runQuery(internal.messages.historyBefore, { messageId: replyId })
 
   // Capped to a recent window so a long thread cannot grow the prompt (and its cost) without
   // bound. One stored message can expand into several prompt messages (an assistant turn plus its
   // tool results).
-  const messagesContext = await buildModelMessages(windowChatHistory(historyBeforeMessage(messages, replyId)))
+  const messagesContext = await buildModelMessages(windowChatHistory(history))
 
   const lastMessage = messagesContext.at(-1)
   if (attachments.length > 0 && lastMessage?.role === 'user') {
@@ -346,8 +327,8 @@ chatApp
       if (userIdentity === null && !lockerKey)
         throw new ConvexError({ msg: 'Not authenticated' })
 
-      // The per-caller bucket is keyed on identity where we have one; a guest's `lockerKey`
-      // is client-chosen, so it is only ever a fairness hint. The global bucket is what
+      // The per-caller bucket is keyed on identity where we have one; a guest gets
+      // a new `lockerKey` with every thread, so it is only ever a fairness hint. The global bucket is what
       // actually bounds spend.
       await Promise.all([
         rateLimiter.limit(c.env, 'aiChatGlobal', { key: 'deployment', throws: true }),
@@ -369,7 +350,7 @@ chatApp
         if (thread.frozen)
           throw new ConvexError(`Can't regenerate in a frozen thread`)
 
-        assertOwnsThread(thread, { userIdentity, lockerKey })
+        assertThreadOwner(thread, { userIdentity, lockerKey })
 
         const target = await c.env.runQuery(internal.messages.getById, { messageId: regenerateMessageId })
         if (!target || target.role !== 'assistant' || target.threadId !== threadId)
@@ -385,10 +366,8 @@ chatApp
 
         // Only the turns before this reply: it is answering the message that prompted it, so
         // including later messages would make the model reply to the newest one instead.
-        const history = await c.env.runQuery(api.messages.listByThread, { threadId, lockerKey })
-        const messagesContext = await buildModelMessages(
-          windowChatHistory(historyBeforeMessage(history, target._id)),
-        )
+        const history = await c.env.runQuery(internal.messages.historyBefore, { messageId: target._id })
+        const messagesContext = await buildModelMessages(windowChatHistory(history))
 
         streamId = `stream-${Date.now()}_${randomStr(4)}`
         streamingMessageId = target._id
@@ -400,7 +379,6 @@ chatApp
         return startReply({
           ctx: c.env,
           threadId,
-          lockerKey,
           provider: target.provider,
           model: target.model,
           languageModel,
@@ -422,13 +400,13 @@ chatApp
         if (!content)
           throw new ConvexError('Edited message must have content')
 
-        assertOwnsThread(thread, { userIdentity, lockerKey })
+        assertThreadOwner(thread, { userIdentity, lockerKey })
 
         const target = await c.env.runQuery(internal.messages.getById, { messageId: editMessageId })
         if (!target || target.role !== 'user' || target.threadId !== threadId)
           throw new ConvexError('Message to edit not found')
 
-        const current = await c.env.runQuery(api.messages.listByThread, { threadId, lockerKey })
+        const history = await c.env.runQuery(internal.messages.historyBefore, { messageId: target._id })
 
         // Built before the mutation, so an unusable request changes nothing.
         const languageModel = getAgentModel({ provider, model, apiKey })
@@ -437,7 +415,7 @@ chatApp
         ]
         const messagesContext = await buildModelMessages(
           windowChatHistory([
-            ...historyBeforeMessage(current, target._id),
+            ...history,
             { ...target, parts },
           ]),
         )
@@ -454,7 +432,6 @@ chatApp
         return startReply({
           ctx: c.env,
           threadId,
-          lockerKey,
           provider,
           model,
           languageModel,
@@ -504,8 +481,6 @@ chatApp
         let messagesContext: ModelMessage[]
         try {
           messagesContext = await buildTurnContext(c.env, {
-            threadId,
-            lockerKey,
             replyId: turn.replyId,
             attachments: resolvedAttachments,
           })
@@ -518,7 +493,6 @@ chatApp
         return startReply({
           ctx: c.env,
           threadId,
-          lockerKey,
           provider,
           model,
           languageModel,
@@ -531,7 +505,7 @@ chatApp
         })
       }
       else {
-        throw new ConvexError('Unexpected')
+        throw new ConvexError('The message is empty')
       }
     },
   )
@@ -539,7 +513,6 @@ chatApp
 interface RespondWithAiStreamArgs {
   ctx: ActionCtx
   threadId: Id<'threads'>
-  lockerKey?: string
   provider: string
   model: string
   languageModel: LanguageModel
@@ -597,7 +570,6 @@ async function closeFailedStart(ctx: ActionCtx, streamId: string, replaces = fal
 function respondWithAiStream({
   ctx,
   threadId,
-  lockerKey,
   provider,
   model,
   languageModel,
@@ -641,7 +613,6 @@ function respondWithAiStream({
           streamId,
           // Deep-copied so a later mutation of `parts` cannot race the in-flight save.
           parts: jsonClone(parts),
-          lockerKey,
         }) || isStored
       },
       // Per message: streams sharing a key would drop each other's saves.

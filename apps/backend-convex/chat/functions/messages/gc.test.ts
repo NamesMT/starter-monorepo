@@ -1,70 +1,53 @@
-import { describe, expect, it } from 'vitest'
-import { ORPHAN_MIN_AGE_MS, selectOrphans } from './gc'
+import { getFunctionName } from 'convex/server'
+import { expect, it } from 'vitest'
+import * as gc from './gc'
 
 const HOUR = 60 * 60 * 1000
-const NOW = 1_800_000_000_000
 
-/** A stored file as the `_storage` system table reports it. */
-function file(id: string, ageMs: number) {
-  return { _id: id, _creationTime: NOW - ageMs }
-}
+it('deletes only old files that no message refers to', async () => {
+  let files = [
+    { _id: 'orphan', _creationTime: Date.now() - 25 * HOUR },
+    { _id: 'referenced', _creationTime: Date.now() - 25 * HOUR },
+    { _id: 'referenced-on-page-2', _creationTime: Date.now() - 25 * HOUR },
+    { _id: 'recent', _creationTime: Date.now() - 23 * HOUR },
+  ]
+  const messages = ['referenced', 'referenced-on-page-2'].map(storageId => ({
+    attachments: [
+      { storageId },
+    ],
+  }))
 
-describe('selectOrphans', () => {
-  it('selects a file no message references', () => {
-    const orphans = selectOrphans([
-      file('a', 2 * HOUR),
-    ], new Set(), NOW)
-
-    expect(orphans).toEqual(['a'])
+  /** One row per page, so the paging is covered too. */
+  const query = (rows: any[]) => ({
+    withIndex: (_name: string, range: (q: any) => unknown) => {
+      range({
+        lte: (field: string, value: number) => { rows = rows.filter(row => row[field] <= value) },
+      })
+      return query(rows)
+    },
+    paginate: async ({ cursor }: { cursor: string | null }) => {
+      const at = Number(cursor)
+      return {
+        page: rows.slice(at, at + 1),
+        isDone: at + 1 >= rows.length,
+        continueCursor: String(at + 1),
+      }
+    },
   })
+  const ctx: any = {
+    db: {
+      query: () => query(messages),
+      system: {
+        query: () => query([...files]),
+      },
+    },
+    storage: {
+      delete: async (id: string) => { files = files.filter(file => file._id !== id) },
+    },
+  }
+  ctx.runQuery = ctx.runMutation = (reference: any, args: any) =>
+    (gc as any)[getFunctionName(reference).split(':')[1]!]._handler(ctx, args)
 
-  it('keeps a file that a message still references', () => {
-    const orphans = selectOrphans([
-      file('a', 2 * HOUR),
-    ], new Set(['a']), NOW)
-
-    expect(orphans).toEqual([])
-  })
-
-  it('separates referenced from unreferenced files in one pass', () => {
-    const stored = [
-      file('kept', 2 * HOUR),
-      file('dropped', 2 * HOUR),
-      file('alsoKept', 3 * HOUR),
-    ]
-
-    expect(selectOrphans(stored, new Set(['kept', 'alsoKept']), NOW)).toEqual(['dropped'])
-  })
-
-  it('never reclaims a file younger than the grace period', () => {
-    // An upload whose `storageId` has not been attached to a message yet looks exactly like
-    // an orphan, so deleting it early would destroy a file that was about to be referenced.
-    const orphans = selectOrphans([
-      file('fresh', 5 * 1000),
-    ], new Set(), NOW)
-
-    expect(orphans).toEqual([])
-  })
-
-  it('reclaims a file exactly at the age boundary', () => {
-    expect(selectOrphans([
-      file('edge', ORPHAN_MIN_AGE_MS),
-    ], new Set(), NOW)).toEqual(['edge'])
-    expect(selectOrphans([
-      file('justUnder', ORPHAN_MIN_AGE_MS - 1),
-    ], new Set(), NOW)).toEqual([])
-  })
-
-  it('is empty when nothing is stored', () => {
-    expect(selectOrphans([], new Set(), NOW)).toEqual([])
-  })
-
-  it('reclaims everything unreferenced when the age is not constrained', () => {
-    const stored = [
-      file('a', 0),
-      file('b', 0),
-    ]
-
-    expect(selectOrphans(stored, new Set(), NOW, 0)).toEqual(['a', 'b'])
-  })
+  expect(await (gc.clearOrphanedAttachments as any)._handler(ctx, {})).toEqual({ deleted: 1 })
+  expect(files.map(file => file._id)).toEqual(['referenced', 'referenced-on-page-2', 'recent'])
 })

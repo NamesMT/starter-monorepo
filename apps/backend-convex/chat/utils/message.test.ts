@@ -1,6 +1,6 @@
 import type { Doc } from '../../convex/_generated/dataModel'
 import { describe, expect, it } from 'vitest'
-import { buildMetadataHeader, buildModelMessages, historyBeforeMessage, toUiMessage } from './message'
+import { buildMetadataHeader, buildModelMessages, toUiMessage } from './message'
 
 /** Minimal stored-message factory; only the fields the builder reads. */
 function stored(overrides: Partial<Doc<'messages'>>): Doc<'messages'> {
@@ -157,34 +157,5 @@ describe('buildModelMessages', () => {
     ])
 
     expect(withIncomplete.some(message => message.role === 'tool')).toBe(false)
-  })
-})
-
-describe('historyBeforeMessage', () => {
-  const history = [
-    { _id: 'u1', role: 'user' },
-    { _id: 'a1', role: 'assistant' },
-    { _id: 'u2', role: 'user' },
-    { _id: 'a2', role: 'assistant' },
-  ]
-
-  it('drops the target and everything after it', () => {
-    // Regenerating a1 must answer u1, not the later "u2" turn.
-    expect(historyBeforeMessage(history, 'a1').map(m => m._id)).toEqual(['u1'])
-  })
-
-  it('keeps the whole history before the last reply', () => {
-    expect(historyBeforeMessage(history, 'a2').map(m => m._id)).toEqual(['u1', 'a1', 'u2'])
-  })
-
-  it('returns the history unchanged when the target is unknown', () => {
-    expect(historyBeforeMessage(history, 'missing')).toHaveLength(4)
-  })
-
-  it('does not mutate its input', () => {
-    const snapshot = structuredClone(history)
-    historyBeforeMessage(history, 'a1')
-
-    expect(history).toEqual(snapshot)
   })
 })

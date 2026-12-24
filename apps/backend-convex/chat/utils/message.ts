@@ -74,22 +74,6 @@ export function toUiMessage(message: Doc<'messages'>, header?: string): UIMessag
 }
 
 /**
- * The history a regenerated reply should answer.
- *
- * Everything strictly before the target, because regenerating rewrites that reply's answer to
- * the turn that prompted it. Passing the later messages too would let the model answer the
- * newest message instead — regenerating the first reply in a two-turn thread would otherwise
- * produce a reply to the second question.
- */
-export function historyBeforeMessage<T extends { _id: string }>(history: readonly T[], messageId: string): T[] {
-  const index = history.findIndex(message => message._id === messageId)
-
-  return index === -1
-    ? [...history]
-    : history.slice(0, index)
-}
-
-/**
  * Builds the model prompt from stored messages.
  *
  * Uses the SDK's own converter rather than hand-rolling the mapping: it owns the

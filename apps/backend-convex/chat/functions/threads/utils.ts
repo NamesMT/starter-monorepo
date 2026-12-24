@@ -44,6 +44,15 @@ export function ownerMismatch(
   return !lockerKey
 }
 
+/** Throws unless the caller owns the thread, for what a share recipient may not do. */
+export function assertThreadOwner(
+  thread: { userId?: string },
+  { userIdentity, lockerKey }: { userIdentity: { subject: string } | null, lockerKey?: string },
+) {
+  if (ownerMismatch(thread, userIdentity?.subject, lockerKey))
+    throw new ConvexError({ status: 403, msg: 'Only the thread owner can do this' })
+}
+
 /**
  * Whether the caller may replace an anonymous thread's share key.
  *

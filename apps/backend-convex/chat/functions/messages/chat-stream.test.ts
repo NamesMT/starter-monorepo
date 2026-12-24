@@ -69,6 +69,7 @@ const db = {
     const range = {
       eq: compare((a, b) => a === b),
       gte: compare((a, b) => a >= b),
+      lte: compare((a, b) => a <= b),
     }
     const query = {
       withIndex: (_name: string, build: (q: any) => unknown) => {
@@ -84,6 +85,9 @@ const db = {
       take: async (count: number) => structuredClone(found.slice(0, count)),
       collect: async () => structuredClone(found),
       first: async () => structuredClone(found[0]) ?? null,
+      async* [Symbol.asyncIterator]() {
+        yield* structuredClone(found)
+      },
     }
     return query
   },
@@ -950,6 +954,19 @@ describe('a request the caller got wrong', () => {
     expect(writes).toEqual([])
   })
 
+  it('answers 400 with the reason for a refusal without a status of its own', async () => {
+    const { status, text } = await post({
+      provider: 'openai',
+      model: 'gpt-4o',
+      apiKey: 'K',
+      content: 'Q3',
+      resumeStreamId: 's',
+    })
+
+    expect(status).toBe(400)
+    expect(JSON.parse(text)).toEqual({ message: 'SSE stream resume is disabled' })
+  })
+
   // The handlers above only see such an id if the validators let it through.
   it.each([
     ['threads.get', (threadFunctions as any).get, 'threadId'],
@@ -977,5 +994,26 @@ describe('a request the caller got wrong', () => {
     expect(response.headers.get('retry-after')).toBe('6')
     expect(await response.json()).toEqual({ message: 'Too many requests. Try again in 6 seconds.' })
     expect(writes).toEqual([])
+  })
+})
+
+describe('historyBefore', () => {
+  const history = async (messageId: string) =>
+    (await (messageFunctions as any).historyBefore._handler(functionCtx, { messageId })).map((row: any) => row._id)
+
+  it('has only what precedes the message, oldest first', async () => {
+    expect(await history('u1')).toEqual([])
+    expect(await history('a2')).toEqual(['u1', 'a1', 'u2'])
+  })
+
+  it('has the latest messages of a long thread', async () => {
+    rows = Array.from({ length: 60 }, (_, index) => message(`m${index}`, 'user', 'Q'))
+
+    const ids = await history('m50')
+    expect(ids).toHaveLength(40)
+    expect([
+      ids[0],
+      ids.at(-1),
+    ]).toEqual(['m10', 'm49'])
   })
 })

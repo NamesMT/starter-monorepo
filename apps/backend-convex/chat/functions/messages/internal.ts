@@ -1,5 +1,6 @@
 import type { Doc } from '../../../convex/_generated/dataModel'
 import type { MutationCtx } from '../../../convex/_generated/server'
+import { CHAT_HISTORY_LIMITS } from '@local/common/src/chat'
 import { clearUndefined, objectPick } from '@namesmt/utils'
 import { ConvexError, v } from 'convex/values'
 import { internal } from '../../../convex/_generated/api'
@@ -45,11 +46,7 @@ export const internalAddTurn = internalMutation({
     if (claimed)
       throw new ConvexError('streamId is already in use')
 
-    const threadMessages = await ctx.db
-      .query('messages')
-      .withIndex('by_thread_and_timestamp', q => q.eq('threadId', args.threadId))
-      .collect()
-    assertNotStreaming(threadMessages.filter(message => message.awaitingOutput?.edit))
+    await assertNoPendingEdit(ctx, args.threadId)
 
     await singleShardCounter.add(ctx, `messages-in-thread_${args.threadId}`, 2)
 
@@ -120,6 +117,7 @@ export const updateStreamingMessage = internalMutation({
     streamId: v.string(),
     parts: v.array(partValidator),
     isStreaming: v.optional(v.boolean()),
+    /** Unused: still sent by actions that were running when this was deployed. */
     lockerKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
@@ -211,6 +209,50 @@ function assertNotStreaming(messages: readonly Doc<'messages'>[]) {
     throw new ConvexError({ status: 400, msg: 'A previous reply is still streaming or still closing. If nothing is streaming, try again in up to 20 minutes' })
 }
 
+/** Reads two messages, because nothing but the end of the reply before it can follow a pending edit's. */
+async function assertNoPendingEdit(ctx: MutationCtx, threadId: Doc<'threads'>['_id']) {
+  const last = await ctx.db
+    .query('messages')
+    .withIndex('by_thread_and_timestamp', q => q.eq('threadId', threadId))
+    .order('desc')
+    .take(2)
+
+  assertNotStreaming(last.filter(message => message.awaitingOutput?.edit))
+}
+
+/**
+ * The messages a reply to, or a rewrite of, the given one is based on: those before it, as many as
+ * the prompt can use. For callers that already checked access.
+ */
+export const historyBefore = internalQuery({
+  args: {
+    messageId: v.id('messages'),
+  },
+  handler: async (ctx, args) => {
+    const target = await ctx.db.get(args.messageId)
+    if (!target)
+      throw new ConvexError('Message not found')
+
+    const history: Doc<'messages'>[] = []
+    let isBefore = false
+    // Newest first, and stopping early: a long thread is not read in full.
+    for await (const message of ctx.db
+      .query('messages')
+      .withIndex('by_thread_and_timestamp', q => q.eq('threadId', target.threadId).lte('timestamp', target.timestamp))
+      .order('desc')) {
+      if (message._id === target._id)
+        isBefore = true
+      else if (isBefore && !message.awaitingOutput?.edit)
+        history.push(message)
+
+      if (history.length === CHAT_HISTORY_LIMITS.maxMessages)
+        break
+    }
+
+    return history.reverse()
+  },
+})
+
 /**
  * Marks an assistant reply as being generated again in place, keeping its text until the new one
  * starts. Checked here, not by the caller, so of two simultaneous requests only one goes ahead.
@@ -225,12 +267,9 @@ export const restartStreamingMessage = internalMutation({
     if (!message)
       throw new ConvexError('Message not found')
 
-    const threadMessages = await ctx.db
-      .query('messages')
-      .withIndex('by_thread_and_timestamp', q => q.eq('threadId', message.threadId))
-      .collect()
     // Someone else's new turn may stream beside this, but a pending edit may delete this reply.
-    assertNotStreaming(threadMessages.filter(other => other._id === message._id || other.awaitingOutput?.edit))
+    assertNotStreaming([message])
+    await assertNoPendingEdit(ctx, message.threadId)
 
     await ctx.db.patch(args.messageId, {
       isStreaming: true,
