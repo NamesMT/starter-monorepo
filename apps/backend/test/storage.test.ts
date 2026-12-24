@@ -96,6 +96,16 @@ describe('/api/dummy/storage', () => {
     expect(request.headers.get('authorization')).toContain('/eu-west-1/s3/')
   })
 
+  it('lists by place, whatever order the storage answers in', async () => {
+    const entry = (slot: number) => `<Contents><Key>users/user_1/${slot}</Key><Size>1</Size><LastModified>2026-01-01T00:00:00Z</LastModified></Contents>`
+    const storage = vi.fn<typeof fetch>(async () => new Response(entry(10) + entry(2) + entry(1)))
+    const api = await (await startApp(lambda, storage)).signIn('user_1')
+
+    const files = await (await api.storage.$get()).json()
+
+    expect(files.map(file => file.slot)).toEqual(['1', '2', '10'])
+  })
+
   it('never lets a browser open what is stored', async () => {
     const storage = vi.fn<typeof fetch>(async () => new Response('<script>', {
       headers: { 'Content-Type': 'text/html' },

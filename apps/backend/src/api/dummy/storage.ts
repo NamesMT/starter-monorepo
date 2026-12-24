@@ -68,7 +68,8 @@ export const dummyStorageRoute = appFactory.createApp()
           uploadedAt: read('LastModified'),
         }
       })
-      return c.json(files)
+      // Not every server lists by name: R2 may answer 10 before 1.
+      return c.json(files.sort((a, b) => +a.slot - +b.slot))
     },
   )
 
