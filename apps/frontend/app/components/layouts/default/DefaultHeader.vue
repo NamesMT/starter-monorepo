@@ -12,7 +12,7 @@ const navLinks = computed(() => appConfig.navLinks.filter(link => !link.needsCon
     </NuxtLink>
 
     <div class="flex items-center sm:gap-2">
-      <nav class="flex items-center sm:gap-1">
+      <nav :aria-label="$ts('mainNavigation')" class="flex items-center sm:gap-1">
         <!-- Not prefetched on sight: that would load all of chat with every page. -->
         <NuxtLink
           v-for="link of navLinks" :key="link.to"

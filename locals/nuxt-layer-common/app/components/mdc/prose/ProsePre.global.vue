@@ -47,10 +47,10 @@ onUnmounted(() => {
   <div :data-header="props.showHeader" class="group/pre-card prose-pre-card" :data-lenis-prevent="(linesCount > 14) || undefined">
     <div v-if="props.showHeader && props.filename" name="header">
       <span> {{ props.filename }}</span>
-      <CodeCopy :code="props.code" class="opacity-0 group-hover/pre-card:opacity-100" name="copy-btn" />
+      <CodeCopy :code="props.code" class="opacity-0 [@media(hover:none)]:opacity-100 focus-visible:opacity-100 group-hover/pre-card:opacity-100" name="copy-btn" />
     </div>
 
-    <span v-if="!props.filename" name="absolute-copy-btn"><CodeCopy :code="props.code" class="opacity-0 group-hover/pre-card:opacity-100" /></span>
+    <span v-if="!props.filename" name="absolute-copy-btn"><CodeCopy :code="props.code" class="opacity-0 [@media(hover:none)]:opacity-100 focus-visible:opacity-100 group-hover/pre-card:opacity-100" /></span>
 
     <span v-if="!props.filename && linesCount === 1" name="absolute-language">
       {{ props.language }}
@@ -68,13 +68,14 @@ onUnmounted(() => {
 
         <button
           v-if="collapseButtonVisible"
+          type="button"
           :data-collapsed="collapsed"
           name="collapse-button"
           @click="collapsed = !collapsed"
         >
           <ChevronUp v-if="!collapsed" class="size-4" />
           <ChevronDown v-else class="size-4" />
-          {{ collapsed ? 'Expand code' : 'Collapse code' }}
+          {{ $t(collapsed ? 'code.expand' : 'code.collapse') }}
         </button>
       </div>
     </div>

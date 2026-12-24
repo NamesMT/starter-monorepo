@@ -53,6 +53,7 @@ async function testConvexViaBackendTasksCTA() {
       <VanishingInput
         v-model="taskInputRef"
         class="mb-3 max-w-none!"
+        :label="$ts('components.convexIntegrationTest.tasksList.add')"
         :placeholders="getThoughtPlaceholders()"
         @submit="addTask()"
       />

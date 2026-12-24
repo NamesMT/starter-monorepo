@@ -3,6 +3,7 @@ cancel,,Cancel,Cancelar,Annuler,Отмена,Huỷ Bỏ,取消
 close,,Close,Cerrar,Fermer,Закрыть,Đóng,关闭
 components.convexIntegrationTest.authenticated,,Convex Authenticated,Convex autenticado,Authentifié par Convex,Аутентифицировано через Convex,Đã xác thực Convex,Convex 已认证
 components.convexIntegrationTest.configuredUrl,,Convex URL,URL de Convex,URL Convex,URL Convex,URL Convex,Convex URL
+components.convexIntegrationTest.tasksList.add,Label of the text field,Add a task,Añadir una tarea,Ajouter une tâche,Добавить задачу,Thêm công việc,添加任务
 components.convexIntegrationTest.tasksList.empty,,No tasks yet.,Aún no hay tareas.,Aucune tâche pour le moment.,Задач пока нет.,Chưa có công việc nào.,暂无任务。
 components.convexIntegrationTest.tasksList.title,,Tasks,Tareas,Tâches,Задачи,Công việc,任务列表
 components.convexIntegrationTest.testBackendButton.fetchTasks,,Test Convex integration with `backend` (fetch convex tasks via main `backend`),Probar integración de Convex con `backend` (obtener tareas de Convex a través del `backend` principal),Tester l'intégration de Convex avec `backend` (récupérer les tâches Convex via le `backend` principal),Тестировать интеграцию Convex с `backend` (получить задачи Convex через основной `backend`),Kiểm tra tích hợp Convex với `backend` (lấy công việc Convex qua `backend` chính),测试Convex与`backend`的集成（通过主`backend`获取Convex任务）
@@ -22,6 +23,7 @@ guest,,Guest,Invitado,Invité,Гость,Khách,访客
 keyboard-shortcuts,,Keyboard Shortcuts,Atajos de teclado,Raccourcis clavier,Горячие клавиши,Phím tắt,键盘快捷键
 language,,Language,Idioma,Langue,Язык,Ngôn ngữ,语言
 loginToEnjoyMore,,Login to enjoy more!,¡Inicia sesión para disfrutar más!,Connectez-vous pour en profiter davantage !,"Войдите, чтобы получить больше возможностей!",Đăng nhập để trải nghiệm nhiều hơn!,登录以享受更多功能！
+mainNavigation,Names the header's links for screen readers,Main navigation,Navegación principal,Navigation principale,Основная навигация,Điều hướng chính,主导航
 nuxtSiteConfig.description,,"Monorepo with 🤖 AI initialize and localize | 🔥Hono + OpenAPI & RPC, Nuxt, Convex, SST Ion, WorkOS AuthKit, Tanstack Query, Shadcn, UnoCSS, Spreadsheet I18n, Lingo.dev","Monorepo con 🤖 inicialización y localización por IA | 🔥Hono + OpenAPI & RPC, Nuxt, Convex, SST Ion, WorkOS AuthKit, Tanstack Query, Shadcn, UnoCSS, Spreadsheet I18n, Lingo.dev","Monorepo avec 🤖 initialisation et localisation par IA | 🔥Hono + OpenAPI & RPC, Nuxt, Convex, SST Ion, WorkOS AuthKit, Tanstack Query, Shadcn, UnoCSS, Spreadsheet I18n, Lingo.dev","Монорепозиторий с 🤖 ИИ-инициализацией и локализацией | 🔥Hono + OpenAPI & RPC, Nuxt, Convex, SST Ion, WorkOS AuthKit, Tanstack Query, Shadcn, UnoCSS, Spreadsheet I18n, Lingo.dev","Monorepo với 🤖 khởi tạo và bản địa hóa bằng AI | 🔥Hono + OpenAPI & RPC, Nuxt, Convex, SST Ion, WorkOS AuthKit, Tanstack Query, Shadcn, UnoCSS, Spreadsheet I18n, Lingo.dev","使用 🤖 AI 初始化和本地化的 Monorepo | 🔥Hono + OpenAPI & RPC、Nuxt、Convex、SST Ion、WorkOS AuthKit、Tanstack Query、Shadcn、UnoCSS、Spreadsheet I18n、Lingo.dev"
 nuxtSiteConfig.name,,starter-monorepo,starter-monorepo,starter-monorepo,starter-monorepo,starter-monorepo,starter-monorepo
 pages.home.apiResponse.empty,,Empty,Vacío,Vide,Пусто,Trống,空的
@@ -60,5 +62,6 @@ pages.test.title,,Test,Prueba,Test,Тест,Kiểm tra,测试
 pinned,,Pinned,Fijados,Épinglé,Закреплено,Đã ghim,已固定
 recent,,Recent,Recientes,Récent,Недавние,Gần đây,最近
 settings,,Settings,Configuración,Paramètres,Настройки,Cài đặt,设置
+skipToContent,"First link of a page, shown on keyboard focus",Skip to content,Saltar al contenido,Aller au contenu,Перейти к содержимому,Bỏ qua đến nội dung,跳到内容
 tip.holdShift,,"Hold ""Shift"" to skip confirmation","Mantén presionado ""Shift"" para omitir la confirmación","Maintenez ""Maj"" pour ignorer la confirmation","Удерживайте ""Shift"", чтобы пропустить подтверждение","Giữ phím ""Shift"" để bỏ qua xác nhận","按住 ""Shift"" 跳过确认"
 nickname,,Nickname,Apodo,Pseudo,Никнейм,Biệt danh,昵称

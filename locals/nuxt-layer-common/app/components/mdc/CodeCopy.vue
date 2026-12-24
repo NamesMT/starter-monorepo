@@ -34,21 +34,18 @@ onScopeDispose(() => {
 </script>
 
 <template>
-  <div
-    class="code-copy"
-    role="button"
-    tabindex="0"
+  <button
+    type="button"
+    class="code-copy kit-focus"
     :aria-label="$ts('copy')"
     :data-copied="copied"
     @click="handleCopy"
-    @keydown.enter.prevent="handleCopy"
-    @keydown.space.prevent="handleCopy"
   >
     <Transition name="copy-fade" mode="out-in">
       <Copy v-if="!copied" class="size-4" />
       <Check v-else class="size-4" />
     </Transition>
-  </div>
+  </button>
 </template>
 
 <style scoped>

@@ -21,7 +21,9 @@ test.describe('home page', () => {
   test('hydrates without a mismatch, then switches to the saved language', async ({ page, context, baseURL }) => {
     const mismatches: string[] = []
     page.on('console', message => /hydration/i.test(message.text()) && mismatches.push(message.text()))
-    await context.addCookies([{ name: 'user-locale', value: 'fr', url: baseURL! }])
+    await context.addCookies([
+      { name: 'user-locale', value: 'fr', url: baseURL! },
+    ])
     await page.goto('/')
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr-FR', { timeout: 30_000 })

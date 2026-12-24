@@ -1,12 +1,15 @@
 version: 1
 checksums:
   fdf23e1cc2ec83ec2119d6e6b991ce37:
+    code.collapse: 4abe7492535fb72b344a48944decab8b
+    code.expand: 1334ae9f139e43dba36108a59f17b1ed
     hello: f01e599cced8b7d7105329947b5096de
   fa34a32ee742667d36ef7288982efb9c:
     cancel: 2e2a849c2223911717de8caa2c71bade
     close: 2c2e22f8424a1031de89063bd0022e16
     components.convexIntegrationTest.authenticated: 7aeaface3edc0f5dca2c8ebd6c7e1974
     components.convexIntegrationTest.configuredUrl: ca306d17f0a8f6bd7e0b9b2efcf23fe7
+    components.convexIntegrationTest.tasksList.add: b28140b1d60f6e695c313d3b0085e522
     components.convexIntegrationTest.tasksList.empty: 353f149e9225b37a2651116189d0bb78
     components.convexIntegrationTest.tasksList.title: efde951ded884b7dbf0f81e45d93a8f9
     components.convexIntegrationTest.testBackendButton.fetchTasks: 9f58d5b60b733446f4620c944400c102
@@ -26,6 +29,7 @@ checksums:
     keyboard-shortcuts: ef00d7494b69def6841620bd6554d040
     language: 277fd1a41cc237a437cd1d5e4a80463b
     loginToEnjoyMore: 047389679c35d5ff4ab81e5f65e303ec
+    mainNavigation: 1eae14dc9836e545e2d7960f98c93481
     pages.home.apiResponse.empty: 0ae6634426bd0372d82f5bcd0441f67e
     pages.home.apiResponse.label: be9e665e68a577f856af838006a9fe43
     pages.home.auth.signInButton: af443132de3ac7a259e74be030196343
@@ -59,6 +63,7 @@ checksums:
     pinned: 9bc428a489e05402739d2a01cfbfa7d6
     recent: 2cef23d0cf0a6cabe9b8cf749549d6c7
     settings: 8df6777277469c1fd88cc18dde2f1cc3
+    skipToContent: b06c206dbd7f20dd2740bf79d2a41d6d
     tip.holdShift: 895a995e323b21fd1de51496a994103d
     nickname: e15cefebe5e78fba87e455bf246cee89
   bd22b587bf4cf4eae181319b2d5ecf0a:

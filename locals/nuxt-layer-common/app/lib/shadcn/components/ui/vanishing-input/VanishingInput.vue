@@ -20,6 +20,7 @@
       v-model="vanishingText"
       :disabled="animating"
       type="text"
+      :aria-label="props.label"
       class="relative z-50 size-full rounded-md border-none bg-transparent pl-4 pr-20 text-sm text-foreground outline-none sm:text-base"
       :class="{ 'text-transparent!': animating }"
       @enter="handleKeyDown"
@@ -29,6 +30,7 @@
     <button
       :disabled="!vanishingText || props.disabled"
       type="submit"
+      :aria-label="$ts('confirm')"
       class="absolute right-2 top-1/2 z-50 flex size-8 -translate-y-1/2 items-center justify-center rounded-sm bg-primary text-primary-foreground elevate-part kit-focus transition-colors disabled:bg-muted disabled:text-muted-foreground disabled:elevate-plate"
     >
       <svg
@@ -89,6 +91,8 @@ import { ref, onMounted, watch, onBeforeUnmount, useTemplateRef } from 'vue';
 
 // Define interfaces for props and data structures
 interface Props {
+  /** Names the field for screen readers: the changing placeholders do not. */
+  label: string;
   placeholders: string[];
   disabled?: boolean
 }

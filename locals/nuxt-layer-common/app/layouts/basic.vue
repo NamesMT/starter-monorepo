@@ -16,9 +16,9 @@ useHead(() => ({
   <div>
     <div class="flex flex-col w-full min-h-dvh">
       <!-- NuxtPage -->
-      <div id="app-body" class="flex grow">
+      <main id="app-body" class="flex grow">
         <slot />
-      </div>
+      </main>
     </div>
   </div>
 </template>
