@@ -71,8 +71,14 @@ export const authRoutesApp = appFactory.createApp()
         302: {
           description: 'Redirect to the AuthKit authorize URL.',
           headers: {
-            'location': { description: 'WorkOS authorize URL for this client.', schema: { type: 'string' } },
-            'set-cookie': { description: 'Sealed `backend-auth` cookie holding `backToPath`.', schema: { type: 'string' } },
+            'location': {
+              description: 'WorkOS authorize URL for this client.',
+              schema: { type: 'string' },
+            },
+            'set-cookie': {
+              description: 'Sealed `backend-auth` cookie holding `backToPath`.',
+              schema: { type: 'string' },
+            },
           },
         },
         503: notConfiguredResponse,
@@ -112,13 +118,23 @@ export const authRoutesApp = appFactory.createApp()
         302: {
           description: 'Redirect back to the frontend, with the session cookie set.',
           headers: {
-            'location': { description: '`FRONTEND_URL` + the saved `backToPath`.', schema: { type: 'string' } },
-            'set-cookie': { description: 'Sealed `backend-auth` cookie holding the new session.', schema: { type: 'string' } },
+            'location': {
+              description: '`FRONTEND_URL` + the saved `backToPath`.',
+              schema: { type: 'string' },
+            },
+            'set-cookie': {
+              description: 'Sealed `backend-auth` cookie holding the new session.',
+              schema: { type: 'string' },
+            },
           },
         },
         400: {
           description: 'Missing `code`, or a missing or mismatched `state`.',
-          content: { 'text/plain': { schema: resolver(type('string')) } },
+          content: {
+            'text/plain': {
+              schema: resolver(type('string')),
+            },
+          },
         },
         503: notConfiguredResponse,
       },
@@ -174,8 +190,14 @@ export const authRoutesApp = appFactory.createApp()
         302: {
           description: 'Redirect to the WorkOS logout URL, or to `/` when already signed out.',
           headers: {
-            'location': { description: 'WorkOS logout URL, or `/`.', schema: { type: 'string' } },
-            'set-cookie': { description: 'Sealed `backend-auth` cookie with the session cleared.', schema: { type: 'string' } },
+            'location': {
+              description: 'WorkOS logout URL, or `/`.',
+              schema: { type: 'string' },
+            },
+            'set-cookie': {
+              description: 'Sealed `backend-auth` cookie with the session cleared.',
+              schema: { type: 'string' },
+            },
           },
         },
         503: notConfiguredResponse,

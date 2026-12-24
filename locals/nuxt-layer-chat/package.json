@@ -20,6 +20,7 @@
     "@local/common": "workspace:*",
     "@local/locales": "workspace:*",
     "@local/nuxt-layer-common": "workspace:*",
+    "@lucide/vue": "catalog:",
     "@namesmt/utils": "catalog:",
     "@vueuse/core": "catalog:",
     "@vueuse/integrations": "catalog:",
@@ -30,7 +31,6 @@
     "destr": "catalog:",
     "kontroll": "catalog:",
     "lenis": "catalog:",
-    "@lucide/vue": "catalog:",
     "reka-ui": "catalog:",
     "vue": "catalog:",
     "vue-sonner": "catalog:"

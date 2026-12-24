@@ -183,7 +183,9 @@ export const finishStreaming = internalMutation({
       streamId: undefined,
       isStreaming: false,
       cancelRequested: undefined,
-      ...(args.parts ? { parts: args.parts } : {}),
+      ...(args.parts
+        ? { parts: args.parts }
+        : {}),
     })
 
     return true
@@ -195,7 +197,9 @@ export const finishStreaming = internalMutation({
  * on what the client sent; a malformed id finds nothing.
  */
 export const getById = internalQuery({
-  args: { messageId: v.string() },
+  args: {
+    messageId: v.string(),
+  },
   handler: async (ctx, args) => {
     const messageId = ctx.db.normalizeId('messages', args.messageId)
     return messageId && await ctx.db.get(messageId)
@@ -245,7 +249,10 @@ export const restartStreamingMessage = internalMutation({
  * generation took over the row; a deleted row has nobody left to generate for.
  */
 export const isCancelRequested = internalQuery({
-  args: { messageId: v.id('messages'), streamId: v.string() },
+  args: {
+    messageId: v.id('messages'),
+    streamId: v.string(),
+  },
   handler: async (ctx, args) => {
     const message = await ctx.db.get(args.messageId)
 
@@ -280,7 +287,10 @@ export const resolveStuckStreamMessages = internalMutation({
         streamId: undefined,
         cancelRequested: undefined,
         lastActivityAt: undefined,
-        parts: [...resolveMessageParts(message), { type: 'text', text: '\nError: Streaming timed out' }],
+        parts: [
+          ...resolveMessageParts(message),
+          { type: 'text', text: '\nError: Streaming timed out' },
+        ],
       })
     }
   },
@@ -319,7 +329,9 @@ export const editUserMessageAndRestart = internalMutation({
       parts: [],
       isStreaming: true,
       streamId: args.streamId,
-      awaitingOutput: { edit: { messageId: target._id, parts: args.parts } },
+      awaitingOutput: {
+        edit: { messageId: target._id, parts: args.parts },
+      },
       provider: args.provider,
       model: args.model,
       timestamp: Date.now(),
@@ -361,5 +373,7 @@ export function isStuckStream(
  * killing streams for their age. Only an explicit `false` (the stream ended) clears it.
  */
 export function livenessFor(isStreaming: boolean | undefined, now = Date.now()) {
-  return isStreaming === false ? undefined : now
+  return isStreaming === false
+    ? undefined
+    : now
 }

@@ -376,7 +376,9 @@ export function formatFileSize(bytes: number) {
     value /= 1024
     unitIndex++
   }
-  return `${value.toFixed(value >= 10 ? 0 : 1)} ${units[unitIndex]}`
+  return `${value.toFixed(value >= 10
+    ? 0
+    : 1)} ${units[unitIndex]}`
 }
 
 /**
@@ -439,9 +441,13 @@ export function windowChatHistory<T extends { role: string }>(
     return []
 
   const capped = Math.max(1, maxMessages)
-  const window = messages.length <= capped ? [...messages] : messages.slice(-capped)
+  const window = messages.length <= capped
+    ? [...messages]
+    : messages.slice(-capped)
 
   const firstUserAt = window.findIndex(message => message.role === 'user')
 
-  return firstUserAt > 0 ? window.slice(firstUserAt) : window
+  return firstUserAt > 0
+    ? window.slice(firstUserAt)
+    : window
 }

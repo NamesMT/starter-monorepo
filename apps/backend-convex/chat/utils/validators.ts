@@ -32,5 +32,7 @@ export const partValidator = v.union(
     output: v.optional(v.any()),
     errorText: v.optional(v.string()),
   }),
-  v.object({ type: v.literal('step-start') }),
+  v.object({
+    type: v.literal('step-start'),
+  }),
 )

@@ -17,7 +17,9 @@ function evaluateArithmetic(expression: string): number {
     while (peek() === '+' || peek() === '-') {
       const operator = tokens[index++]
       const right = parseTerm()
-      value = operator === '+' ? value + right : value - right
+      value = operator === '+'
+        ? value + right
+        : value - right
     }
     return value
   }
@@ -27,7 +29,11 @@ function evaluateArithmetic(expression: string): number {
     while (peek() === '*' || peek() === '/' || peek() === '%') {
       const operator = tokens[index++]
       const right = parsePower()
-      value = operator === '*' ? value * right : operator === '/' ? value / right : value % right
+      value = operator === '*'
+        ? value * right
+        : operator === '/'
+          ? value / right
+          : value % right
     }
     return value
   }
@@ -73,7 +79,7 @@ function evaluateArithmetic(expression: string): number {
     const literal = tokens.slice(start, index)
     const value = Number(literal)
     if (!Number.isFinite(value))
-      throw new Error(`Invalid number "${literal}"`)
+      throw new TypeError(`Invalid number "${literal}"`)
     return value
   }
 
@@ -81,7 +87,7 @@ function evaluateArithmetic(expression: string): number {
   if (index !== tokens.length)
     throw new Error(`Unexpected character "${tokens[index]}"`)
   if (!Number.isFinite(result))
-    throw new Error('Result is not a finite number')
+    throw new TypeError('Result is not a finite number')
   return result
 }
 
@@ -113,7 +119,11 @@ export const chatTools = {
         formatted = now.toISOString()
       }
 
-      return { iso: now.toISOString(), timeZone: zone, formatted }
+      return {
+        iso: now.toISOString(),
+        timeZone: zone,
+        formatted,
+      }
     },
   }),
 
@@ -124,7 +134,10 @@ export const chatTools = {
     }),
     execute: async ({ expression }) => {
       try {
-        return { expression, result: evaluateArithmetic(expression) }
+        return {
+          expression,
+          result: evaluateArithmetic(expression),
+        }
       }
       catch (error) {
         return { expression, error: (error as Error).message }

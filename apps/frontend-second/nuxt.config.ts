@@ -3,10 +3,14 @@ import { config } from 'dotenv'
 import.meta.env.TARGET ??= import.meta.env.NODE_ENV
 
 if (import.meta.env.TARGET === 'development') {
-  config({ path: ['.env.dev.local', '.env.dev'] })
+  config({
+    path: ['.env.dev.local', '.env.dev'],
+  })
 }
 else {
-  config({ path: ['.env.prod.local', '.env.prod'] })
+  config({
+    path: ['.env.prod.local', '.env.prod'],
+  })
 }
 
 const siteConfig = {

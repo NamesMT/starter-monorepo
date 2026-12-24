@@ -25,12 +25,30 @@ describe('resolveAgent', () => {
   const settings = {
     selectedAgent: 'anthropic/claude',
     providers: {
-      anthropic: { enabled: true, apiKey: 'ANTHROPIC-KEY', models: { claude: { enabled: true } } },
-      openai: { enabled: true, apiKey: 'OPENAI-KEY', models: { 'gpt-4o': { enabled: true, temperature: 0.2 } } },
+      anthropic: {
+        enabled: true,
+        apiKey: 'ANTHROPIC-KEY',
+        models: {
+          claude: { enabled: true },
+        },
+      },
+      openai: {
+        enabled: true,
+        apiKey: 'OPENAI-KEY',
+        models: {
+          'gpt-4o': { enabled: true, temperature: 0.2 },
+        },
+      },
       groq: { enabled: true, apiKey: ' ', models: {} },
     },
   }
-  const hosted = { enabled: true, default: 'auto/free', models: { 'auto/free': { enabled: true } } } as const
+  const hosted = {
+    enabled: true,
+    default: 'auto/free',
+    models: {
+      'auto/free': { enabled: true },
+    },
+  } as const
 
   it('uses the key and settings of the provider being called, not the selected one', () => {
     expect(resolveAgent({ provider: 'openai', model: 'gpt-4o' }, settings, hosted)).toEqual({
@@ -63,30 +81,52 @@ describe('withoutMissing', () => {
     { id: 'local-only' },
     { _id: 'sent-since' },
   ] as any[]
-  const stored = [{ _id: 'u1' }, { _id: 'e1' }] as any[]
+  const stored = [
+    { _id: 'u1' },
+    { _id: 'e1' },
+  ] as any[]
 
   it('drops what was listed when the fetch began and storage no longer has', () => {
-    expect(withoutMissing(local, stored, new Set(['u1', 'gone']))).toEqual([{ _id: 'u1' }, { id: 'local-only' }, { _id: 'sent-since' }])
+    expect(withoutMissing(local, stored, new Set(['u1', 'gone']))).toEqual([
+      { _id: 'u1' },
+      { id: 'local-only' },
+      { _id: 'sent-since' },
+    ])
   })
 })
 
 describe('settledIds', () => {
   it('leaves out live replies, which the server may hide, and what was never stored', () => {
-    expect(settledIds([{ _id: 'u1' }, { _id: 'e1', isStreaming: true }, { id: 'local-only' }] as any[])).toEqual(new Set(['u1']))
+    expect(settledIds([
+      { _id: 'u1' },
+      { _id: 'e1', isStreaming: true },
+      { id: 'local-only' },
+    ] as any[])).toEqual(new Set(['u1']))
   })
 })
 
 describe('adoptStoredTurn', () => {
-  const stored = [{ _id: 'u1', role: 'user' }, { _id: 'u3', role: 'user' }, { _id: 'a3', role: 'assistant', streamId: 's3' }] as any[]
+  const stored = [
+    { _id: 'u1', role: 'user' },
+    { _id: 'u3', role: 'user' },
+    { _id: 'a3', role: 'assistant', streamId: 's3' },
+  ] as any[]
 
   it('binds a turn sent from here to its stored rows before the stream names them', () => {
-    const local = [{ _id: 'u1', role: 'user' }, { id: 'x', role: 'user' }, { id: 'y', role: 'assistant', streamId: 's3' }] as any[]
+    const local = [
+      { _id: 'u1', role: 'user' },
+      { id: 'x', role: 'user' },
+      { id: 'y', role: 'assistant', streamId: 's3' },
+    ] as any[]
     adoptStoredTurn(local, stored)
     expect(local.map(message => message._id)).toEqual(['u1', 'u3', 'a3'])
   })
 
   it('leaves other local messages alone', () => {
-    const local = [{ id: 'x', role: 'user' }, { id: 'y', role: 'assistant', streamId: 'other' }] as any[]
+    const local = [
+      { id: 'x', role: 'user' },
+      { id: 'y', role: 'assistant', streamId: 'other' },
+    ] as any[]
     adoptStoredTurn(local, stored)
     expect(local.map(message => message._id)).toEqual([undefined, undefined])
   })
@@ -99,9 +139,21 @@ describe('chatErrorMessage', () => {
   })
 
   it('names the field of a validation refusal', () => {
-    const issues = [{ code: 'too_big', path: ['content'], message: 'Too big: expected string to have <=32000 characters' }]
+    const issues = [
+      {
+        code: 'too_big',
+        path: ['content'],
+        message: 'Too big: expected string to have <=32000 characters',
+      },
+    ]
 
-    expect(chatErrorMessage(JSON.stringify({ success: false, error: { name: 'ZodError', message: JSON.stringify(issues) } })))
+    expect(chatErrorMessage(JSON.stringify({
+      success: false,
+      error: {
+        name: 'ZodError',
+        message: JSON.stringify(issues),
+      },
+    })))
       .toBe('content: Too big: expected string to have <=32000 characters')
   })
 })
@@ -168,9 +220,17 @@ describe('buildChatStreamForm', () => {
   it('does not leak a spread AgentObject\'s modelSettings into a text field', () => {
     // Callers spread `activeAgent` in, which carries `modelSettings`; stringifying it would
     // post "[object Object]" where the server expects a plain field.
-    const form = buildChatStreamForm({ ...base, modelSettings: { enabled: true } } as PostChatStreamArgs, { nickname: 'Ann' })
+    const form = buildChatStreamForm({
+      ...base,
+      modelSettings: { enabled: true },
+    } as PostChatStreamArgs, { nickname: 'Ann' })
 
-    for (const key of ['threadId', 'provider', 'model', 'content']) {
+    for (const key of [
+      'threadId',
+      'provider',
+      'model',
+      'content',
+    ]) {
       expect(field(form, key)).not.toContain('[object Object]')
     }
   })

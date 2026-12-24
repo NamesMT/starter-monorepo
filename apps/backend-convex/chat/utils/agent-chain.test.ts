@@ -6,7 +6,9 @@ import { getHostedModel } from './agent'
  * Live check against the real hosted chain. Skipped unless RUN_LIVE_CHAIN=1, because it hits
  * third-party endpoints over the network.
  */
-const live = process.env.RUN_LIVE_CHAIN === '1' ? describe : describe.skip
+const live = process.env.RUN_LIVE_CHAIN === '1'
+  ? describe
+  : describe.skip
 
 live('hosted free chain', () => {
   it('answers through auto/free even when the metered member is exhausted', async () => {

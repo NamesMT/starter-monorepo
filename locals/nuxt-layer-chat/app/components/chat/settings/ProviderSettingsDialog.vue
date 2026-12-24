@@ -80,7 +80,9 @@ function setGeneration(modelSettings: ModelSettings, key: GenerationKey, event: 
 
 function setTraits(modelSettings: ModelSettings, value: string | number) {
   const traits = String(value)
-  modelSettings.traits = traits.trim() ? traits : undefined
+  modelSettings.traits = traits.trim()
+    ? traits
+    : undefined
 }
 
 function toggleTools(modelSettings: ModelSettings) {

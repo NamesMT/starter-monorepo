@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { BuiltinLanguage } from 'shiki'
-import { objectEntries } from '@vueuse/core'
 import { ChevronDown, ChevronUp } from '@lucide/vue'
+import { objectEntries } from '@vueuse/core'
 import { computed, onUnmounted, ref, toRef, useIntersectionObserver } from '#imports'
 import { codeBlockConfig, codeIconMap } from '../config'
 
@@ -27,7 +27,9 @@ const icons = computed(() => new Map<string, string>(objectEntries(codeIconMap))
 const preRef = ref<HTMLPreElement>()
 const collapsed = toRef(codeBlockConfig.enableFold)
 const codeBlockMaxHeight = computed(() =>
-  collapsed.value ? `${codeBlockConfig.foldHeight}px` : 'auto',
+  collapsed.value
+    ? `${codeBlockConfig.foldHeight}px`
+    : 'auto',
 )
 const collapseButtonVisible = ref(false)
 

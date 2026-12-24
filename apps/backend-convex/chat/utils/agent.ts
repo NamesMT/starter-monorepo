@@ -45,7 +45,9 @@ function buildHostedModel(entry: HostedFreeModel): LanguageModelV4 | undefined {
 export function getHostedModel(model: string): LanguageModel {
   const entries = model === HOSTED_AUTO_MODEL
     ? HOSTED_FREE_CHAIN
-    : [getHostedFreeModel(model)].filter((entry): entry is HostedFreeModel => !!entry)
+    : [
+        getHostedFreeModel(model),
+      ].filter((entry): entry is HostedFreeModel => !!entry)
 
   const models = entries
     .map(buildHostedModel)
@@ -158,7 +160,9 @@ export function withProviderErrorAsText(model: LanguageModel, onFailure?: () => 
 function createErrorTextStream(error: unknown) {
   const normalized = normalizePossibleSDKError(error)
   const message = getErrorMessage(normalized) ?? 'Unknown error'
-  const text = `Error encountered, stream stopped: ${normalized?.name ? `[${normalized.name}]: ` : ''}${message}`
+  const text = `Error encountered, stream stopped: ${normalized?.name
+    ? `[${normalized.name}]: `
+    : ''}${message}`
   const id = 'provider-error'
 
   return {
@@ -172,7 +176,12 @@ function createErrorTextStream(error: unknown) {
           type: 'finish',
           finishReason: { unified: 'error', raw: undefined },
           usage: {
-            inputTokens: { total: undefined, noCache: undefined, cacheRead: undefined, cacheWrite: undefined },
+            inputTokens: {
+              total: undefined,
+              noCache: undefined,
+              cacheRead: undefined,
+              cacheWrite: undefined,
+            },
             outputTokens: { total: undefined, text: undefined, reasoning: undefined },
           },
         })

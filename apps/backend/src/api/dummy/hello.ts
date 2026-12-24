@@ -14,7 +14,9 @@ export const dummyHelloRoute = appFactory.createApp()
         200: {
           description: 'The greeting line',
           content: {
-            'text/plain': { schema: resolver(type('string')) },
+            'text/plain': {
+              schema: resolver(type('string')),
+            },
           },
         },
       },

@@ -18,7 +18,12 @@ export function stopPatch(message: StoppableMessage): { cancelRequested: true, i
   if (!message.isStreaming)
     return null
 
-  return { cancelRequested: true, isStreaming: false, streamId: undefined, stoppedStreamId: message.streamId }
+  return {
+    cancelRequested: true,
+    isStreaming: false,
+    streamId: undefined,
+    stoppedStreamId: message.streamId,
+  }
 }
 
 /**

@@ -14,12 +14,18 @@ export const dummyConvexTasksRoute = appFactory.createApp()
         200: {
           description: 'The tasks list',
           content: {
-            'application/json': { schema: resolver(type({ text: 'string' }).array()) },
+            'application/json': {
+              schema: resolver(type({ text: 'string' }).array()),
+            },
           },
         },
         500: {
           description: 'Convex is not configured, or the `tasks` query failed.',
-          content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/Error' },
+            },
+          },
         },
       },
     }),

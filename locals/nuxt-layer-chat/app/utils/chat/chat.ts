@@ -44,7 +44,12 @@ export function resolveAgent(
     return { provider, model, modelSettings: hostedProvider.models[model] }
 
   const settings = agentsSettings.providers[provider]
-  return { provider, model, modelSettings: settings?.models[model], apiKey: settings?.apiKey }
+  return {
+    provider,
+    model,
+    modelSettings: settings?.models[model],
+    apiKey: settings?.apiKey,
+  }
 }
 
 /** Whether the agent can be called at all; mirrors the server's bring-your-own-key rule. */
@@ -93,7 +98,10 @@ export function chatErrorMessage(body: string): string {
 
     // The request validator answers with its issues serialized into `error.message`.
     const [issue] = JSON.parse(error.message)
-    return [issue.path.join('.'), issue.message].filter(Boolean).join(': ')
+    return [
+      issue.path.join('.'),
+      issue.message,
+    ].filter(Boolean).join(': ')
   }
   catch {
     return body
@@ -107,14 +115,23 @@ export function restoreDraft(refused: string, current: string) {
 
 export function useThreadIdRef() {
   // For [...all] routing the value is an array
-  return useRouteParams<string>('all', undefined, { transform: { get: s => Array.isArray(s) ? s[0] : s } })
+  return useRouteParams<string>('all', undefined, {
+    transform: {
+      get: s => Array.isArray(s)
+        ? s[0]
+        : s,
+    },
+  })
 }
 
 /**
  * The `sendMessage` query is watched by `ChatInterface` to submit the message.
  */
 export function newThreadAndSubmit(content: string) {
-  navigateTo({ path: '/chat', query: { sendMessage: content } })
+  navigateTo({
+    path: '/chat',
+    query: { sendMessage: content },
+  })
 }
 
 export interface PostChatStreamArgs {
@@ -154,7 +171,17 @@ export function buildChatStreamForm(
 ) {
   const formData = new FormData()
 
-  const textFields = ['threadId', 'provider', 'model', 'apiKey', 'content', 'streamId', 'resumeStreamId', 'regenerateMessageId', 'editMessageId'] as const satisfies ReadonlyArray<keyof PostChatStreamArgs>
+  const textFields = [
+    'threadId',
+    'provider',
+    'model',
+    'apiKey',
+    'content',
+    'streamId',
+    'resumeStreamId',
+    'regenerateMessageId',
+    'editMessageId',
+  ] as const satisfies ReadonlyArray<keyof PostChatStreamArgs>
   for (const key of textFields) {
     const value = args[key]
     if (value !== undefined)
@@ -169,7 +196,13 @@ export function buildChatStreamForm(
 
   if (args.modelSettings) {
     const { temperature, topP, maxOutputTokens, traits, tools } = args.modelSettings
-    formData.append('modelOptions', JSON.stringify({ temperature, topP, maxOutputTokens, traits, tools }))
+    formData.append('modelOptions', JSON.stringify({
+      temperature,
+      topP,
+      maxOutputTokens,
+      traits,
+      tools,
+    }))
   }
 
   if (args.personalContext)

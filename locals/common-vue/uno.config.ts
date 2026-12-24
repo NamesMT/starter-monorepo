@@ -13,9 +13,12 @@ export default defineConfig({
   ],
   rules: [
     // Declaring css variable with Uno: $mainColor-primary-500
-    [/^\$(\w+)-(.+)$/, ([, name, value], { theme }) => ({
-      [`--${name}`]: parseColor(value!, theme)?.color || value,
-    })],
+    [
+      /^\$(\w+)-(.+)$/,
+      ([, name, value], { theme }) => ({
+        [`--${name}`]: parseColor(value!, theme)?.color || value,
+      }),
+    ],
   ],
   variants: [
     {
@@ -39,6 +42,8 @@ export default defineConfig({
   ],
   transformers: [
     transformerDirectives(),
-    transformerVariantGroup({ separators: [':'] }),
+    transformerVariantGroup({
+      separators: [':'],
+    }),
   ],
 })

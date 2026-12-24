@@ -112,7 +112,7 @@ function handleSubmit({ confirmMultiStream = false } = {}) {
 
     <div>
       <form
-        class="text-secondary-950 mx-auto p-3 pb-2 border-x-6px border-rose/80 bg-rose/20 flex flex-col gap-2 max-w-2xl backdrop-blur-sm dark:text-secondary-50"
+        class="text-secondary-950 mx-auto p-3 pb-2 border-rose/80 border-x-6px bg-rose/20 flex flex-col gap-2 max-w-2xl backdrop-blur-sm dark:text-secondary-50"
         :class="isDragging ? 'outline-2 outline-dashed outline-accent' : ''"
         @submit.prevent
         @dragover.prevent="canAttach && (isDragging = true)"

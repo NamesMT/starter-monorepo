@@ -2,7 +2,9 @@
 const route = useRoute()
 const { ts } = useI18n()
 
-const title = computed(() => route.meta.title ? ts(route.meta.title as string) : undefined)
+const title = computed(() => route.meta.title
+  ? ts(route.meta.title as string)
+  : undefined)
 
 useHead(() => ({
   htmlAttrs: { class: 'font-sans' },

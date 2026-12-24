@@ -8,7 +8,12 @@ import { deleteInBatches } from '../shared/batch-delete'
 import { assertThreadAccess, canRotateAnonymousLockerKey } from './utils'
 
 const rateLimiter = new RateLimiter(components.rateLimiter, {
-  branchThread: { kind: 'token bucket', rate: 10, period: MINUTE, capacity: 3 },
+  branchThread: {
+    kind: 'token bucket',
+    rate: 10,
+    period: MINUTE,
+    capacity: 3,
+  },
 })
 
 export const create = mutation({
@@ -23,7 +28,9 @@ export const create = mutation({
     // A guest's key is generated here, not accepted from the caller: it is this thread's only
     // credential, so its strength must not depend on the client. A signed-in thread needs none
     // until it is shared.
-    const lockerKey = userId ? args.lockerKey : generateLockerKey()
+    const lockerKey = userId
+      ? args.lockerKey
+      : generateLockerKey()
 
     const threadId = await ctx.db.insert('threads', {
       sessionId: args.sessionId,
@@ -100,7 +107,9 @@ export const branchThreadFromMessage = mutation({
       .withIndex('by_thread_and_timestamp', q => q.eq('threadId', thread._id).lte('timestamp', message.timestamp))
       .collect()).filter(m => !m.awaitingOutput?.edit)
 
-    const lockerKey = userIdentity?.subject ? args.lockerKey : generateLockerKey()
+    const lockerKey = userIdentity?.subject
+      ? args.lockerKey
+      : generateLockerKey()
 
     const newThreadId = await ctx.db.insert('threads', {
       sessionId: args.sessionId,

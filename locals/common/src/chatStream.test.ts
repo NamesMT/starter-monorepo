@@ -16,14 +16,22 @@ describe('readStreamMetadata', () => {
   it('extracts the reconciliation ids from a start chunk', () => {
     const patch = readStreamMetadata({
       type: 'start',
-      messageMetadata: { messageId: 'm1', userMessageId: 'u1', streamId: 's1', resuming: false },
+      messageMetadata: {
+        messageId: 'm1',
+        userMessageId: 'u1',
+        streamId: 's1',
+        resuming: false,
+      },
     })
 
     expect(patch).toEqual({ messageId: 'm1', userMessageId: 'u1', streamId: 's1' })
   })
 
   it('reads message-metadata chunks too, since ids can arrive on either', () => {
-    expect(readStreamMetadata({ type: 'message-metadata', messageMetadata: { messageId: 'm2' } }))
+    expect(readStreamMetadata({
+      type: 'message-metadata',
+      messageMetadata: { messageId: 'm2' },
+    }))
       .toEqual({ messageId: 'm2' })
   })
 
@@ -34,7 +42,10 @@ describe('readStreamMetadata', () => {
   })
 
   it('omits ids that are absent rather than inventing empty strings', () => {
-    const patch = readStreamMetadata({ type: 'start', messageMetadata: { streamId: 's1' } })
+    const patch = readStreamMetadata({
+      type: 'start',
+      messageMetadata: { streamId: 's1' },
+    })
 
     expect(patch).toEqual({ streamId: 's1' })
     expect('messageId' in patch).toBe(false)
@@ -48,7 +59,9 @@ describe('applyStreamChunk', () => {
       { type: 'text-delta', delta: 'lo' },
     )
 
-    expect(parts).toEqual([{ type: 'text', text: 'Hello' }])
+    expect(parts).toEqual([
+      { type: 'text', text: 'Hello' },
+    ])
   })
 
   it('keeps reasoning separate from text', () => {
@@ -64,30 +77,48 @@ describe('applyStreamChunk', () => {
     const parts = accumulate(
       { type: 'start-step' },
       { type: 'text-delta', delta: 'before' },
-      { type: 'tool-input-available', toolCallId: 'c1', toolName: 'calc', input: { a: 1 } },
+      {
+        type: 'tool-input-available',
+        toolCallId: 'c1',
+        toolName: 'calc',
+        input: { a: 1 },
+      },
       { type: 'tool-output-available', toolCallId: 'c1', output: 2 },
       { type: 'start-step' },
       { type: 'text-delta', delta: 'after' },
     )
 
-    expect(parts.map(p => p.type)).toEqual(['step-start', 'text', 'dynamic-tool', 'step-start', 'text'])
+    expect(parts.map(p => p.type)).toEqual([
+      'step-start',
+      'text',
+      'dynamic-tool',
+      'step-start',
+      'text',
+    ])
     expect(getMessageText(parts)).toBe('beforeafter')
   })
 
   it('merges a tool result into the part created by its input chunk', () => {
     const parts = accumulate(
-      { type: 'tool-input-available', toolCallId: 'c1', toolName: 'calc', input: { a: 1 } },
+      {
+        type: 'tool-input-available',
+        toolCallId: 'c1',
+        toolName: 'calc',
+        input: { a: 1 },
+      },
       { type: 'tool-output-available', toolCallId: 'c1', output: 2 },
     )
 
-    expect(parts).toEqual([{
-      type: 'dynamic-tool',
-      toolCallId: 'c1',
-      toolName: 'calc',
-      state: 'output-available',
-      input: { a: 1 },
-      output: 2,
-    }])
+    expect(parts).toEqual([
+      {
+        type: 'dynamic-tool',
+        toolCallId: 'c1',
+        toolName: 'calc',
+        state: 'output-available',
+        input: { a: 1 },
+        output: 2,
+      },
+    ])
   })
 
   it('keeps a tool result that arrives without its input chunk', () => {
@@ -99,11 +130,20 @@ describe('applyStreamChunk', () => {
 
   it('records a tool failure with its error text', () => {
     const parts = accumulate(
-      { type: 'tool-input-available', toolCallId: 'c1', toolName: 'calc', input: { a: 1 } },
+      {
+        type: 'tool-input-available',
+        toolCallId: 'c1',
+        toolName: 'calc',
+        input: { a: 1 },
+      },
       { type: 'tool-output-error', toolCallId: 'c1', errorText: 'boom' },
     )
 
-    expect(parts[0]).toMatchObject({ state: 'output-error', errorText: 'boom', input: { a: 1 } })
+    expect(parts[0]).toMatchObject({
+      state: 'output-error',
+      errorText: 'boom',
+      input: { a: 1 },
+    })
   })
 
   it('surfaces a rejected tool input instead of dropping the call', () => {
@@ -132,7 +172,10 @@ describe('applyStreamChunk', () => {
 
   it('ignores chunk types it does not handle, including ones from a newer SDK', () => {
     const parts = accumulate(
-      { type: 'start', messageMetadata: { messageId: 'm1' } },
+      {
+        type: 'start',
+        messageMetadata: { messageId: 'm1' },
+      },
       { type: 'text-start' },
       { type: 'finish' },
       { type: 'source-url' },
@@ -151,13 +194,22 @@ describe('applyStreamChunk', () => {
 
 describe('readStreamVerdict', () => {
   it('takes only the server\'s word for whether a replacement was stored', () => {
-    expect(readStreamVerdict({ type: 'message-metadata', messageMetadata: { discarded: true } })).toBe('discarded')
-    expect(readStreamVerdict({ type: 'message-metadata', messageMetadata: { discarded: false } })).toBe('stored')
+    expect(readStreamVerdict({
+      type: 'message-metadata',
+      messageMetadata: { discarded: true },
+    })).toBe('discarded')
+    expect(readStreamVerdict({
+      type: 'message-metadata',
+      messageMetadata: { discarded: false },
+    })).toBe('stored')
   })
 
   it('reads nothing into output or other metadata, which can precede a refusal to store it', () => {
     expect(readStreamVerdict({ type: 'text-delta', delta: 'x' })).toBeUndefined()
-    expect(readStreamVerdict({ type: 'start', messageMetadata: { messageId: 'm' } })).toBeUndefined()
+    expect(readStreamVerdict({
+      type: 'start',
+      messageMetadata: { messageId: 'm' },
+    })).toBeUndefined()
     expect(readStreamVerdict({ type: 'abort' })).toBeUndefined()
   })
 })

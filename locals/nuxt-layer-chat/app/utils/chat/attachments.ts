@@ -125,7 +125,10 @@ export function useChatAttachments() {
    * exceed the limit when files were added since: none is dropped, sending waits for a removal.
    */
   function restore(taken: ChatAttachmentItem[]) {
-    items.value = [...taken, ...items.value]
+    items.value = [
+      ...taken,
+      ...items.value,
+    ]
   }
 
   /**

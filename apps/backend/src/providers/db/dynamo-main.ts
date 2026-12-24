@@ -30,7 +30,9 @@ export async function initDynamo() {
     secretAccessKey: env.DYNAMO_MAIN_SECRET_ACCESS_KEY!,
   }
 
-  const missingEnvs = Object.entries(requiredEnvs).flatMap(([key, value]) => value ? [] : key)
+  const missingEnvs = Object.entries(requiredEnvs).flatMap(([key, value]) => value
+    ? []
+    : key)
   if (missingEnvs.length)
     throw new Error(`Missing required env: ${missingEnvs.join(', ')}`)
 

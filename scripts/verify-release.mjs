@@ -16,7 +16,12 @@ try {
   fs.writeFileSync(path.join(root, 'apps/example/package.json'), JSON.stringify({ name: '@fixture/example', version: '0.0.0' }))
 
   const env = { ...process.env }
-  for (const name of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR'])
+  for (const name of [
+    'GIT_DIR',
+    'GIT_WORK_TREE',
+    'GIT_INDEX_FILE',
+    'GIT_COMMON_DIR',
+  ])
     delete env[name]
   const git = (...args) => execFileSync('git', args, { cwd: root, env })
   git('init', '-q')
@@ -34,7 +39,14 @@ try {
     assert.equal(result.status, 1, version)
     assert.match(result.stderr, /is not greater than/)
   }
-  for (const version of ['2.0.0-rc..1', '2.0.0-rc.01', '02.0.0', 'v2.0.0', '2.0.0+build', ' 2.0.0']) {
+  for (const version of [
+    '2.0.0-rc..1',
+    '2.0.0-rc.01',
+    '02.0.0',
+    'v2.0.0',
+    '2.0.0+build',
+    ' 2.0.0',
+  ]) {
     const result = run(version)
     assert.equal(result.status, 1, version)
     assert.match(result.stderr, /is not a version/)
@@ -48,7 +60,12 @@ try {
   assert.equal(publishable.status, 0, publishable.stderr)
   assert.equal(publishable.stdout.trim(), 'path=apps/example\npublish=true')
 
-  const retry = (name, version) => spawnSync(process.execPath, [script, name, version, '--publish-only'], { cwd: root, env, encoding: 'utf8' })
+  const retry = (name, version) => spawnSync(process.execPath, [
+    script,
+    name,
+    version,
+    '--publish-only',
+  ], { cwd: root, env, encoding: 'utf8' })
   assert.match(retry('fixture', '1.0.0-rc.2').stderr, /public package/)
   assert.match(retry('@fixture/example', '0.1.0').stderr, /current version/)
   assert.match(retry('@fixture/example', '0.0.0').stderr, /missing release tag/)

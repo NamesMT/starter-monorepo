@@ -41,8 +41,11 @@ export default defineNuxtPlugin({
         auth.token = null
       }
 
-      if (import.meta.client)
-        setTimeout(refreshAuth, authState ? authRefreshDelay(auth.token) : 60_000)
+      if (import.meta.client) {
+        setTimeout(refreshAuth, authState
+          ? authRefreshDelay(auth.token)
+          : 60_000)
+      }
     }
 
     await refreshAuth()

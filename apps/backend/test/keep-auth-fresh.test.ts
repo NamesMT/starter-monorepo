@@ -11,17 +11,32 @@ process.env.WORKOS_REDIRECT_URI = 'https://127.0.0.1:3300/api/auth/callback'
 
 const MINUTE = 60
 const { privateKey, publicKey } = await crypto.subtle.generateKey(
-  { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+  {
+    name: 'RSASSA-PKCS1-v1_5',
+    modulusLength: 2048,
+    publicExponent: new Uint8Array([1, 0, 1]),
+    hash: 'SHA-256',
+  },
   true,
   ['sign', 'verify'],
 )
-const jwk = { ...await crypto.subtle.exportKey('jwk', publicKey), kid: 'k1', alg: 'RS256', use: 'sig' }
+const jwk = {
+  ...await crypto.subtle.exportKey('jwk', publicKey),
+  kid: 'k1',
+  alg: 'RS256',
+  use: 'sig',
+}
 
 /** A signed token issued `age` seconds ago that lives for `lifetime` seconds. */
 async function token({ age, lifetime }: { age: number, lifetime: number }) {
   const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url')
   const iat = Math.floor(Date.now() / 1000) - age
-  const body = `${encode({ alg: 'RS256', typ: 'JWT', kid: 'k1' })}.${encode({ sub: 'user_1', sid: 'session_1', iat, exp: iat + lifetime })}`
+  const body = `${encode({ alg: 'RS256', typ: 'JWT', kid: 'k1' })}.${encode({
+    sub: 'user_1',
+    sid: 'session_1',
+    iat,
+    exp: iat + lifetime,
+  })}`
   const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', privateKey, Buffer.from(body))
   return `${body}.${Buffer.from(signature).toString('base64url')}`
 }
@@ -45,9 +60,14 @@ beforeEach(() => {
     return realSetTimeout(fn, 0)
   })
   vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
-    const url = String(input instanceof Request ? input.url : input)
-    if (url.includes('/jwks/'))
-      return Response.json({ keys: [jwk] })
+    const url = String(input instanceof Request
+      ? input.url
+      : input)
+    if (url.includes('/jwks/')) {
+      return Response.json({
+        keys: [jwk],
+      })
+    }
     refreshCalls++
     return await refresh(init?.signal)
   }))
@@ -69,7 +89,9 @@ async function setup(accessToken: string) {
     email: 'a@example.com',
     private: { accessToken, refreshToken: 'refresh_1', sessionId: 'session_1' },
   }
-  const session = { data: { userAuth } as { userAuth?: UserAuthState } }
+  const session = {
+    data: { userAuth } as { userAuth?: UserAuthState },
+  }
   const app = new Hono<HonoEnv>()
     .onError(errorHandler)
     .use(async (c, next) => {
@@ -99,7 +121,9 @@ describe('session refresh', () => {
 
     expect(refreshCalls).toBeGreaterThan(0)
     expect(res.status).toBe(200)
-    await expect(res.json()).resolves.toMatchObject({ userAuth: { id: 'user_1' } })
+    await expect(res.json()).resolves.toMatchObject({
+      userAuth: { id: 'user_1' },
+    })
     expect(session.data.userAuth).toBeDefined()
   })
 
@@ -135,8 +159,15 @@ describe('session refresh', () => {
   it('retries once when two requests refresh the same token at once (429)', async () => {
     const fresh = await token({ age: 0, lifetime: 5 * MINUTE })
     refresh = () => refreshCalls === 1
-      ? Response.json({ message: 'contention' }, { status: 429, headers: { 'Retry-After': '15' } })
-      : Response.json({ user: { object: 'user', id: 'user_1' }, access_token: fresh, refresh_token: 'refresh_2' })
+      ? Response.json({ message: 'contention' }, {
+          status: 429,
+          headers: { 'Retry-After': '15' },
+        })
+      : Response.json({
+          user: { object: 'user', id: 'user_1' },
+          access_token: fresh,
+          refresh_token: 'refresh_2',
+        })
     const { app } = await setup(await token({ age: 6 * MINUTE, lifetime: 5 * MINUTE }))
 
     expect((await app.request('/authState')).status).toBe(200)
@@ -183,7 +214,11 @@ describe('session refresh', () => {
 
     vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 6_000)
     const fresh = await token({ age: 0, lifetime: 5 * MINUTE })
-    refresh = () => Response.json({ user: { object: 'user', id: 'user_1' }, access_token: fresh, refresh_token: 'refresh_2' })
+    refresh = () => Response.json({
+      user: { object: 'user', id: 'user_1' },
+      access_token: fresh,
+      refresh_token: 'refresh_2',
+    })
     expect((await app.request('/authState')).status).toBe(200)
     expect(session.data.userAuth?.private).toEqual({ accessToken: fresh, refreshToken: 'refresh_2', sessionId: 'session_1' })
   })
@@ -192,10 +227,19 @@ describe('session refresh', () => {
   it.each<[string, () => Response]>([
     ['invalid_grant', invalidGrant],
     ...['sso_required', 'organization_authentication_methods_required'].map(error =>
-      [error, () => Response.json({ error, error_description: 'x' }, { status: 403 })] as [string, () => Response]),
+      [
+        error,
+        () => Response.json({ error, error_description: 'x' }, { status: 403 }),
+      ] as [string, () => Response]),
     ...['mfa_enrollment', 'organization_selection_required'].map(code =>
-      [code, () => Response.json({ code, message: 'x' }, { status: 403 })] as [string, () => Response]),
-    ['an unknown refusal', () => Response.json({ message: 'x' }, { status: 400 })],
+      [
+        code,
+        () => Response.json({ code, message: 'x' }, { status: 403 }),
+      ] as [string, () => Response]),
+    [
+      'an unknown refusal',
+      () => Response.json({ message: 'x' }, { status: 400 }),
+    ],
   ])('ends the session on %s', async (_name, answer) => {
     refresh = answer
     const { app, session } = await setup(await token({ age: 6 * MINUTE, lifetime: 5 * MINUTE }))
@@ -226,7 +270,11 @@ describe('session refresh', () => {
 
   it('still refreshes an hour-long token 20 minutes before it expires', async () => {
     const fresh = await token({ age: 0, lifetime: 60 * MINUTE })
-    refresh = () => Response.json({ user: { object: 'user', id: 'user_1' }, access_token: fresh, refresh_token: 'refresh_2' })
+    refresh = () => Response.json({
+      user: { object: 'user', id: 'user_1' },
+      access_token: fresh,
+      refresh_token: 'refresh_2',
+    })
     const { app, session } = await setup(await token({ age: 41 * MINUTE, lifetime: 60 * MINUTE }))
 
     await app.request('/guarded')

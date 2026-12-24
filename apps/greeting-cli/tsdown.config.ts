@@ -4,5 +4,7 @@ export default defineConfig({
   entry: ['src/cli.ts'],
   dts: false,
   fixedExtension: true,
-  deps: { alwaysBundle: ['@namesmt/starter-greeting'] },
+  deps: {
+    alwaysBundle: ['@namesmt/starter-greeting'],
+  },
 })

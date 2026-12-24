@@ -22,7 +22,12 @@ import { buildModelMessages, buildSystemPrompt, historyBeforeMessage } from '../
 import { chatTools } from '../utils/tools'
 
 const rateLimiter = new RateLimiter(components.rateLimiter, {
-  aiChat: { kind: 'token bucket', rate: 10, period: MINUTE, capacity: 3 },
+  aiChat: {
+    kind: 'token bucket',
+    rate: 10,
+    period: MINUTE,
+    capacity: 3,
+  },
   /**
    * Deployment-wide ceiling.
    *
@@ -32,7 +37,12 @@ const rateLimiter = new RateLimiter(components.rateLimiter, {
    * interventions with a limit no new key escapes. Generous enough that a normal group never
    * notices it; lower it where the deployment is publicly reachable.
    */
-  aiChatGlobal: { kind: 'fixed window', rate: 120, period: MINUTE, capacity: 120 },
+  aiChatGlobal: {
+    kind: 'fixed window',
+    rate: 120,
+    period: MINUTE,
+    capacity: 120,
+  },
 })
 
 /** Maximum tool-calling steps per response (issue #42). */
@@ -158,7 +168,9 @@ async function buildTurnContext(
       ? lastMessage.content
       : (lastMessage.content.find(part => part.type === 'text') as { text?: string } | undefined)?.text ?? ''
 
-    const userContent: UserContent = [{ type: 'text', text }]
+    const userContent: UserContent = [
+      { type: 'text', text },
+    ]
     for (const attachment of attachments) {
       userContent.push({
         type: 'file',
@@ -279,7 +291,9 @@ chatApp
        */
       context: z.optional(z.string().transform((val) => {
         const parsed = JSON.parse(val)
-        return { from: z.string().max(CHAT_INPUT_LIMITS.maxContextLength).optional().parse(parsed?.from) }
+        return {
+          from: z.string().max(CHAT_INPUT_LIMITS.maxContextLength).optional().parse(parsed?.from),
+        }
       })),
       resumeStreamId: z.optional(z.string()),
       /** Assistant message to regenerate in place, dropping the reply it currently holds. */
@@ -298,7 +312,13 @@ chatApp
         || data.editMessageId !== undefined,
       {
         message: `Either 'content', 'resumeStreamId', 'regenerateMessageId', 'editMessageId' or 'attachments' must be provided.`,
-        path: ['content', 'resumeStreamId', 'regenerateMessageId', 'editMessageId', 'attachments'],
+        path: [
+          'content',
+          'resumeStreamId',
+          'regenerateMessageId',
+          'editMessageId',
+          'attachments',
+        ],
       },
     )),
     async (c) => {
@@ -412,9 +432,14 @@ chatApp
 
         // Built before the mutation, so an unusable request changes nothing.
         const languageModel = getAgentModel({ provider, model, apiKey })
-        const parts = [{ type: 'text' as const, text: content }]
+        const parts = [
+          { type: 'text' as const, text: content },
+        ]
         const messagesContext = await buildModelMessages(
-          windowChatHistory([...historyBeforeMessage(current, target._id), { ...target, parts }]),
+          windowChatHistory([
+            ...historyBeforeMessage(current, target._id),
+            { ...target, parts },
+          ]),
         )
 
         streamId = `stream-${Date.now()}_${randomStr(4)}`
@@ -458,13 +483,17 @@ chatApp
         // user-configured accept list is honored; the hosted model stays server-defined.
         const accept = provider === 'hosted'
           ? getModelAttachmentAccept({ provider, model })
-          : (attachmentAccept.length ? attachmentAccept : getModelAttachmentAccept({ provider, model }))
+          : (attachmentAccept.length
+              ? attachmentAccept
+              : getModelAttachmentAccept({ provider, model }))
         const languageModel = getAgentModel({ provider, model, apiKey })
         const resolvedAttachments = await resolveAttachments(c.env, attachmentReferences, accept)
 
         const turn = await c.env.runMutation(internal.messages.internalAddTurn, {
           threadId,
-          parts: [{ type: 'text', text: content ?? '' }],
+          parts: [
+            { type: 'text', text: content ?? '' },
+          ],
           context: { ...context, uid: userIdentity?.subject ?? 'N/A' },
           provider,
           model,
@@ -474,7 +503,12 @@ chatApp
 
         let messagesContext: ModelMessage[]
         try {
-          messagesContext = await buildTurnContext(c.env, { threadId, lockerKey, replyId: turn.replyId, attachments: resolvedAttachments })
+          messagesContext = await buildTurnContext(c.env, {
+            threadId,
+            lockerKey,
+            replyId: turn.replyId,
+            attachments: resolvedAttachments,
+          })
         }
         catch (error) {
           await closeFailedStart(c.env, streamId)
@@ -544,7 +578,11 @@ async function startReply(args: RespondWithAiStreamArgs) {
 async function closeFailedStart(ctx: ActionCtx, streamId: string, replaces = false) {
   await ctx.runMutation(internal.messages.finishStreaming, {
     streamId,
-    parts: replaces ? undefined : [{ type: 'text', text: 'Error encountered, the reply could not be started' }],
+    parts: replaces
+      ? undefined
+      : [
+          { type: 'text', text: 'Error encountered, the reply could not be started' },
+        ],
   })
 }
 
@@ -674,14 +712,18 @@ function respondWithAiStream({
     model: withProviderErrorAsText(languageModel, () => { providerFailed = true }),
     instructions: cacheable.instructions,
     messages: cacheable.messages,
-    ...(cacheProviderOptions ? { providerOptions: cacheProviderOptions } : {}),
+    ...(cacheProviderOptions
+      ? { providerOptions: cacheProviderOptions }
+      : {}),
     temperature: modelOptions.temperature,
     topP: modelOptions.topP,
     maxOutputTokens: modelOptions.maxOutputTokens,
     abortSignal: cancelController.signal,
     // Built-in tools are opt-in per model; multi-step tool loops are capped (issue #42).
     tools: modelOptions.tools ? chatTools : undefined,
-    stopWhen: modelOptions.tools ? stepCountIs(MAX_TOOL_STEPS) : undefined,
+    stopWhen: modelOptions.tools
+      ? stepCountIs(MAX_TOOL_STEPS)
+      : undefined,
     onChunk: ({ chunk }) => {
       if (chunk.type === 'text-delta' && chunk.text) {
         appendTextPart(parts, chunk.text)
@@ -771,7 +813,9 @@ function respondWithAiStream({
 
       const normalized = normalizePossibleSDKError(error)
       const errorMessage = getErrorMessage(normalized) ?? 'Unknown error'
-      appendTextPart(parts, `\n\nError encountered, stream stopped: ${normalized?.name ? `[${normalized.name}]: ` : ''}${errorMessage}`)
+      appendTextPart(parts, `\n\nError encountered, stream stopped: ${normalized?.name
+        ? `[${normalized.name}]: `
+        : ''}${errorMessage}`)
       doSave()
       return errorMessage
     },
@@ -782,14 +826,19 @@ function respondWithAiStream({
       // in flight, and closing clears `streamId`, which makes a late one a no-op. A replacement
       // without output sends none, so it is abandoned.
       settled = true
-      const finalParts = replaces && !hasOutput ? undefined : jsonClone(parts)
+      const finalParts = replaces && !hasOutput
+        ? undefined
+        : jsonClone(parts)
       const finished = await ctx.runMutation(internal.messages.finishStreaming, { streamId, parts: finalParts })
       isStored ||= finished
 
       // Stopped, and ended by itself before the poll noticed.
       if (!finished)
         await saveStopped()
-      await ctx.runMutation(internal.threads.updateThreadInfo, { threadId, timestamp: Date.now() })
+      await ctx.runMutation(internal.threads.updateThreadInfo, {
+        threadId,
+        timestamp: Date.now(),
+      })
     },
   })
 
@@ -798,7 +847,10 @@ function respondWithAiStream({
   const reportedStream = replaces
     ? uiStream.pipeThrough(new TransformStream<UIMessageChunk, UIMessageChunk>({
         flush: (controller) => {
-          controller.enqueue({ type: 'message-metadata', messageMetadata: { discarded: !isStored } satisfies Partial<ChatStreamMetadata> })
+          controller.enqueue({
+            type: 'message-metadata',
+            messageMetadata: { discarded: !isStored } satisfies Partial<ChatStreamMetadata>,
+          })
         },
       }))
     : uiStream

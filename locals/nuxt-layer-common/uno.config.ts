@@ -31,7 +31,9 @@ function colorIndexer(num: number) {
   let res = 0
   while (num > 0) {
     --num
-    res += (res < 100 || res >= 900) ? 50 : 100
+    res += (res < 100 || res >= 900)
+      ? 50
+      : 100
   }
 
   return res
@@ -143,17 +145,26 @@ export default defineConfig({
   rules: [
     // Declaring css variable with theme color support: $mainColor=primary-500
     // Tip: you can use [--someVariable:var(--primary)] as native supported syntax for other variables
-    [/^\$([\w-]+)=(.+)$/, ([, name, value], { theme }) => ({
-      [`--${name}`]: parseColor(value!, theme)?.color || value,
-    })],
+    [
+      /^\$([\w-]+)=(.+)$/,
+      ([, name, value], { theme }) => ({
+        [`--${name}`]: parseColor(value!, theme)?.color || value,
+      }),
+    ],
     // bg dimming
-    [/^bg-dim-(\d+)$/, ([, v]) => ({
-      'background-image': `linear-gradient(rgba(0, 0, 0, ${+v! / 100}), rgba(0, 0, 0, ${+v! / 100}))`,
-    })],
+    [
+      /^bg-dim-(\d+)$/,
+      ([, v]) => ({
+        'background-image': `linear-gradient(rgba(0, 0, 0, ${+v! / 100}), rgba(0, 0, 0, ${+v! / 100}))`,
+      }),
+    ],
     // bg lighten
-    [/^bg-lighten-(\d+)$/, ([, v]) => ({
-      'background-image': `linear-gradient(rgba(255, 255, 255, ${+v! / 100}), rgba(255, 255, 255, ${+v! / 100}))`,
-    })],
+    [
+      /^bg-lighten-(\d+)$/,
+      ([, v]) => ({
+        'background-image': `linear-gradient(rgba(255, 255, 255, ${+v! / 100}), rgba(255, 255, 255, ${+v! / 100}))`,
+      }),
+    ],
   ],
   variants: [
     {
@@ -208,7 +219,9 @@ export default defineConfig({
   ],
   transformers: [
     transformerDirectives(),
-    transformerVariantGroup({ separators: [':'] }),
+    transformerVariantGroup({
+      separators: [':'],
+    }),
   ],
   content: {
     pipeline: {

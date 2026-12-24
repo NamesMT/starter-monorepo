@@ -7,16 +7,22 @@ const usage = 'Usage: greet [--help] [name]'
 
 try {
   const { values, positionals } = parseArgs({
-    options: { help: { type: 'boolean', short: 'h' } },
+    options: {
+      help: { type: 'boolean', short: 'h' },
+    },
     allowPositionals: true,
   })
   if (positionals.length > 1)
     throw new Error('Expected at most one name')
 
-  console.log(values.help ? usage : greet(positionals[0]))
+  console.log(values.help
+    ? usage
+    : greet(positionals[0]))
 }
 catch (error) {
-  console.error(error instanceof Error ? error.message : error)
+  console.error(error instanceof Error
+    ? error.message
+    : error)
   console.error(usage)
   process.exitCode = 1
 }

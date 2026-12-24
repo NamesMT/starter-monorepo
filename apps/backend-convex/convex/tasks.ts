@@ -4,7 +4,12 @@ import { components } from './_generated/api'
 import { internalMutation, mutation, query } from './_generated/server'
 
 const rateLimiter = new RateLimiter(components.rateLimiter, {
-  addTask: { kind: 'token bucket', rate: 10, period: MINUTE, capacity: 3 },
+  addTask: {
+    kind: 'token bucket',
+    rate: 10,
+    period: MINUTE,
+    capacity: 3,
+  },
 })
 
 export const get = query({

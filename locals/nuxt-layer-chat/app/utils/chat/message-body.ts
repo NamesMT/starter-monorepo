@@ -5,10 +5,53 @@ export const EMBED_TAG = 'chat-embed'
 /** Elements that load another page; shown as `ChatMessageEmbed`. */
 const pageTags = new Set(['iframe', 'frame', 'embed', 'object'])
 
-const mathTags = ['math', 'annotation', 'merror', 'mfrac', 'mi', 'mmultiscripts', 'mn', 'mo', 'mover', 'mpadded', 'mphantom', 'mroot', 'mrow', 'ms', 'mspace', 'msqrt', 'mstyle', 'msub', 'msubsup', 'msup', 'mtable', 'mtd', 'mtext', 'mtr', 'munder', 'munderover', 'semantics']
+const mathTags = [
+  'math',
+  'annotation',
+  'merror',
+  'mfrac',
+  'mi',
+  'mmultiscripts',
+  'mn',
+  'mo',
+  'mover',
+  'mpadded',
+  'mphantom',
+  'mroot',
+  'mrow',
+  'ms',
+  'mspace',
+  'msqrt',
+  'mstyle',
+  'msub',
+  'msubsup',
+  'msup',
+  'mtable',
+  'mtd',
+  'mtext',
+  'mtr',
+  'munder',
+  'munderover',
+  'semantics',
+]
 
 /** The rest are sizes and offsets, which can blow a formula up over the conversation. */
-const mathAttributes = new Set(['accent', 'accentunder', 'columnspan', 'dir', 'display', 'displaystyle', 'encoding', 'fence', 'form', 'mathvariant', 'rowspan', 'separator', 'stretchy', 'xmlns'])
+const mathAttributes = new Set([
+  'accent',
+  'accentunder',
+  'columnspan',
+  'dir',
+  'display',
+  'displaystyle',
+  'encoding',
+  'fence',
+  'form',
+  'mathvariant',
+  'rowspan',
+  'separator',
+  'stretchy',
+  'xmlns',
+])
 
 /**
  * Without forms, dialogs and styles, which could fake a login page. `foreignObject`, animations and
@@ -16,9 +59,118 @@ const mathAttributes = new Set(['accent', 'accentunder', 'columnspan', 'dir', 'd
  */
 const allowedTags = new Set([
   // HTML
-  ...['a', 'abbr', 'address', 'area', 'article', 'aside', 'audio', 'b', 'bdi', 'bdo', 'blockquote', 'br', 'caption', 'cite', 'code', 'col', 'colgroup', 'data', 'dd', 'del', 'details', 'dfn', 'div', 'dl', 'dt', 'em', 'figcaption', 'figure', 'footer', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hgroup', 'hr', 'i', 'img', 'ins', 'kbd', 'li', 'main', 'map', 'mark', 'menu', 'meter', 'nav', 'ol', 'p', 'picture', 'pre', 'progress', 'q', 'rp', 'rt', 'ruby', 's', 'samp', 'section', 'small', 'source', 'span', 'strong', 'sub', 'summary', 'sup', 'table', 'tbody', 'td', 'template', 'tfoot', 'th', 'thead', 'time', 'tr', 'track', 'u', 'ul', 'var', 'video', 'wbr'],
+  ...[
+    'a',
+    'abbr',
+    'address',
+    'area',
+    'article',
+    'aside',
+    'audio',
+    'b',
+    'bdi',
+    'bdo',
+    'blockquote',
+    'br',
+    'caption',
+    'cite',
+    'code',
+    'col',
+    'colgroup',
+    'data',
+    'dd',
+    'del',
+    'details',
+    'dfn',
+    'div',
+    'dl',
+    'dt',
+    'em',
+    'figcaption',
+    'figure',
+    'footer',
+    'h1',
+    'h2',
+    'h3',
+    'h4',
+    'h5',
+    'h6',
+    'header',
+    'hgroup',
+    'hr',
+    'i',
+    'img',
+    'ins',
+    'kbd',
+    'li',
+    'main',
+    'map',
+    'mark',
+    'menu',
+    'meter',
+    'nav',
+    'ol',
+    'p',
+    'picture',
+    'pre',
+    'progress',
+    'q',
+    'rp',
+    'rt',
+    'ruby',
+    's',
+    'samp',
+    'section',
+    'small',
+    'source',
+    'span',
+    'strong',
+    'sub',
+    'summary',
+    'sup',
+    'table',
+    'tbody',
+    'td',
+    'template',
+    'tfoot',
+    'th',
+    'thead',
+    'time',
+    'tr',
+    'track',
+    'u',
+    'ul',
+    'var',
+    'video',
+    'wbr',
+  ],
   // SVG, as the parser spells it
-  ...['svg', 'circle', 'clip-path', 'defs', 'desc', 'ellipse', 'g', 'image', 'line', 'linear-gradient', 'marker', 'mask', 'path', 'pattern', 'polygon', 'polyline', 'radial-gradient', 'rect', 'stop', 'symbol', 'text', 'title', 'tspan', 'use'],
+  ...[
+    'svg',
+    'circle',
+    'clip-path',
+    'defs',
+    'desc',
+    'ellipse',
+    'g',
+    'image',
+    'line',
+    'linear-gradient',
+    'marker',
+    'mask',
+    'path',
+    'pattern',
+    'polygon',
+    'polyline',
+    'radial-gradient',
+    'rect',
+    'stop',
+    'symbol',
+    'text',
+    'title',
+    'tspan',
+    'use',
+  ],
   ...mathTags,
   // MDC's `{{ value }}`
   'binding',
@@ -33,27 +185,51 @@ const allowedTags = new Set([
  * The card also confines painting to the message, in case one still gets to place itself.
  */
 export function safeMessageBody(body: MDCRoot): MDCRoot {
-  return { ...body, children: body.children.map(safeNode) } as MDCRoot
+  return {
+    ...body,
+    children: body.children.map(safeNode),
+  } as MDCRoot
 }
 
 function safeNode(node: MDCNode): MDCNode {
   if (node.type === 'text' || node.type === 'comment')
     return node
 
-  if (pageTags.has(node.tag))
-    return { ...node, tag: EMBED_TAG, props: { ...node.props, src: node.props?.src ?? node.props?.data }, children: [] }
+  if (pageTags.has(node.tag)) {
+    return {
+      ...node,
+      tag: EMBED_TAG,
+      props: { ...node.props, src: node.props?.src ?? node.props?.data },
+      children: [],
+    }
+  }
 
   // A task list's checkbox
-  if (node.tag === 'input' && node.props?.type === 'checkbox')
-    return { type: 'element', tag: 'input', props: { type: 'checkbox', checked: !!node.props.checked, disabled: true }, children: [] }
+  if (node.tag === 'input' && node.props?.type === 'checkbox') {
+    return {
+      type: 'element',
+      tag: 'input',
+      props: { type: 'checkbox', checked: !!node.props.checked, disabled: true },
+      children: [],
+    }
+  }
 
   if (node.tag === 'style' && isHighlightCss(node))
     return { ...node, props: {} }
 
   const children = (node.children ?? []).map(safeNode)
   return allowedTags.has(node.tag)
-    ? { ...node, props: safeProps(node), children }
-    : { type: 'element', tag: 'span', props: {}, children }
+    ? {
+        ...node,
+        props: safeProps(node),
+        children,
+      }
+    : {
+        type: 'element',
+        tag: 'span',
+        props: {},
+        children,
+      }
 }
 
 /** Classes the markdown parser and the code highlighter set themselves. */
@@ -81,7 +257,9 @@ function safeProps({ tag, props = {} }: MDCElement) {
 
 /** Whether this is the stylesheet the code highlighter adds: colours of `.shiki` tokens only. */
 function isHighlightCss({ children }: MDCElement) {
-  const css = children.map(child => child.type === 'text' ? child.value : '<').join('')
+  const css = children.map(child => child.type === 'text'
+    ? child.value
+    : '<').join('')
   return css.split('}').every(rule => !rule.trim()
     || /^[\w\s.,-]*\.shiki span\s*\{(?:\s*(?:color|background|font-style|font-weight|text-decoration):\s*var\(--shiki-[\w-]+\);)*\s*$/.test(rule))
 }
@@ -95,11 +273,20 @@ export function resolveEmbed(src: unknown, pageUrl: string) {
   if (url.protocol !== 'https:' && url.protocol !== 'http:')
     return undefined
 
-  const sandbox = ['allow-scripts', 'allow-popups', 'allow-popups-to-escape-sandbox', 'allow-presentation']
+  const sandbox = [
+    'allow-scripts',
+    'allow-popups',
+    'allow-popups-to-escape-sandbox',
+    'allow-presentation',
+  ]
   // Players need their own storage. Our own pages must not get it: with scripts, they could reach
   // the chat around them.
   if (url.origin !== new URL(pageUrl).origin)
     sandbox.push('allow-same-origin')
 
-  return { href: url.href, host: url.host, sandbox: sandbox.join(' ') }
+  return {
+    href: url.href,
+    host: url.host,
+    sandbox: sandbox.join(' '),
+  }
 }

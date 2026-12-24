@@ -16,7 +16,9 @@ export default defineNuxtPlugin({
       ? urlBackend.hostname === requestUrl.hostname
       : enableProxy
     const apiUrl = import.meta.dev && callProxy
-      ? requestUrl.origin + ((runtimeConfig.app.baseURL && runtimeConfig.app.baseURL !== '/') ? runtimeConfig.app.baseURL : '')
+      ? requestUrl.origin + ((runtimeConfig.app.baseURL && runtimeConfig.app.baseURL !== '/')
+        ? runtimeConfig.app.baseURL
+        : '')
       : backendUrl
 
     // `x-amz-content-sha256` is required by Lambda + CloudFront OAC on POST/PUT.

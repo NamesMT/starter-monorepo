@@ -49,7 +49,12 @@ describe('withProviderErrorAsText', () => {
               type: 'finish',
               finishReason: { unified: 'stop', raw: 'stop' },
               usage: {
-                inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
+                inputTokens: {
+                  total: 1,
+                  noCache: 1,
+                  cacheRead: 0,
+                  cacheWrite: 0,
+                },
                 outputTokens: { total: 2, text: 2, reasoning: 0 },
               },
             })
