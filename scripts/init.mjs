@@ -133,6 +133,7 @@ const replacements = [
   ['© 2025 NamesMT.', `© ${new Date().getFullYear()} ${name}.`],
   ['<h1>Starter Monorepo</h1>', `<h1>${name}</h1>`],
   ['    "init": "node scripts/init.mjs",\n', ''],
+  [/^.*`pnpm run init`.*\n/gm, ''],
   ['`init.mjs` turns the template into a project, ', ''],
   ['starter-monorepo', name],
 ]
@@ -149,7 +150,10 @@ for (const file of files) {
 }
 
 console.log('[init] files are ready, installing dependencies')
-execFileSync('pnpm', ['install', '--no-frozen-lockfile'], { cwd: root, stdio: 'inherit', shell: process.platform === 'win32' })
+const pnpm = (...args) => execFileSync('pnpm', args, { cwd: root, stdio: 'inherit', shell: process.platform === 'win32' })
+pnpm('install', '--no-frozen-lockfile')
+// The name is also a translation, and pnpm skips this when no dependency changed.
+pnpm('--filter=@local/locales', 'run', 'postinstall')
 
 console.log(`
 [init] ${name} is ready${chat ? '' : ', without AI chat'}. Review it with \`git diff\` and commit.
