@@ -1,10 +1,10 @@
 # Chat
 
-The AI chat lives in `apps/backend-convex` (model calls, persistence) and `apps/frontend/app/components/chat`.
+The AI chat lives in `apps/backend-convex/chat` (model calls, persistence) and the Nuxt layer `locals/nuxt-layer-chat` (page, components, utils). Nothing else depends on it, so it can be [removed](#removing-chat).
 
 ## Shape
 
-- `POST /api/chat/stream` (a Convex HTTP action, `convex/http/chat.ts`, mounted at `/api/chat` in `convex/http.ts`) validates the turn, persists the user message, then streams the model reply back as an AI SDK UI-message stream. The bare `POST /api/chat` is a 404.
+- `POST /api/chat/stream` (a Convex HTTP action, `chat/http/chat.ts`, mounted at `/api/chat` by `convex/http.ts`) validates the turn, persists the user message, then streams the model reply back as an AI SDK UI-message stream. The bare `POST /api/chat` is a 404.
 - New turns stream over HTTP. Other realtime updates (another user's message, a resumed stream) arrive by polling a Convex counter subscription, not SSE.
 - Persistence is `threads` + `messages`; attachments are Convex file storage blobs referenced from the message.
 
@@ -19,14 +19,14 @@ Two consequences, both currently unguarded and tracked as findings rather than f
 
 - Anyone who knows or guesses a `lockerKey` **is** that guest. It is a bearer secret, so it must be
   long and random; it is never derived from anything guessable.
-- The chat rate limit keys on `userIdentity?.subject ?? lockerKey` (`convex/http/chat.ts`), and
+- The chat rate limit keys on `userIdentity?.subject ?? lockerKey` (`chat/http/chat.ts`), and
   thread creation is free, so a new `lockerKey` buys a fresh bucket.
 
 ## Deliberate choices
 
 These are tradeoffs, not oversights — change them knowingly.
 
-- **Polling, not SSE.** Keeps the deployment to Convex alone: no pub-sub or Redis, which matters for the self-host/family use this template targets. The HTTP endpoint rejects `resumeStreamId` on purpose (`convex/http/chat.ts`); SSE resume needs a pub-sub wired into `ChatInterface`.
+- **Polling, not SSE.** Keeps the deployment to Convex alone: no pub-sub or Redis, which matters for the self-host/family use this template targets. The HTTP endpoint rejects `resumeStreamId` on purpose (`chat/http/chat.ts`); SSE resume needs a pub-sub wired into `ChatInterface`.
 - **Cooperative stop.** Convex actions have no abort signal, so stop sets `cancelRequested` on the message and the generating action polls it (`CANCEL_POLL_MS`) into a local abort. The `requestStop` mutation also finalizes the message itself, because aborting ends the HTTP response and the action's post-abort `onEnd` work is not guaranteed to survive that teardown — relying on it left `isStreaming` set and the client polling a reply that never ended.
 - **Messages store ordered `parts`.** An assistant reply interleaves text, reasoning and tool calls, so it is stored as the AI SDK's part list (`text`, `reasoning`, `dynamic-tool`, `step-start`) rather than a flat string plus a sibling tool array. That is the shape the SDK's `convertToModelMessages` expects, which is now what builds the prompt.
 - **No per-part `state`.** Whether a reply is still streaming is `message.isStreaming`. Keeping a second copy inside each part needed a final write to beat Convex tearing the action down as the response ended, and it lost that race.
@@ -38,7 +38,7 @@ These are tradeoffs, not oversights — change them knowingly.
 ## Prompt caching
 
 Without markers every turn of a thread re-sends the whole history window at full input price,
-even though each turn's prompt is a superset of the previous one. `utils/caching.ts` wires the
+even though each turn's prompt is a superset of the previous one. `chat/utils/caching.ts` wires the
 per-provider mechanism.
 
 The strategies are keyed on the **user-selected provider**, not on the model object: the hosted
@@ -165,3 +165,18 @@ If this is ever revisited, the low-risk shape is `AbstractChat` (already install
 bump) plus a custom transport and our own throttled `ChatState` — adopt the chunk→parts state
 machine, not the render loop.
 
+## Removing chat
+
+Convex stays, with the task list demo.
+
+1. Delete:
+   - `locals/nuxt-layer-chat`, `locals/locales/src/sheets/chat`, `locals/common/src/chat*.ts`
+   - `apps/backend-convex/chat` and `messages.ts`, `threads.ts`, `files.ts` in `apps/backend-convex/convex`
+   - `apps/frontend/e2e/chat.spec.ts` and this file
+2. Remove the lines that name them:
+   - `@local/nuxt-layer-chat` in `apps/frontend/nuxt.config.ts` and `apps/frontend/package.json`
+   - `chatTables`, `registerChatCrons`, `registerChatRoutes` and `shardedCounter` in `schema.ts`, `crons.ts`, `http.ts` and `convex.config.ts` in `apps/backend-convex/convex`
+   - the `chat` sheet in `locals/locales/entry.ts` and `i18n.json`
+3. Run `pnpm install`, `pnpm -F=backend-convex dev:prepare` to regenerate `convex/_generated`, then `pnpm run check`.
+
+On a deployment that already holds chats, Convex keeps the old `threads` and `messages` data until you delete those tables in its dashboard.

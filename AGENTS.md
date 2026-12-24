@@ -44,7 +44,7 @@ Ports (all `127.0.0.1`, all HTTPS): `frontend` 3300 · `frontend-second` 3301 ·
 ## Structure
 
 - `apps/*` — `frontend`, `frontend-second` (Nuxt 4, SSG via `nuxt generate`), `backend` (Hono), `backend-convex` (Convex) are private. `greeting` (library) and `greeting-cli` (standalone command) are independently publishable npm examples.
-- `locals/*` — shared, never-published code consumed as `"@local/<pkg>": "workspace:*"`: `common` (framework-agnostic fns/types/constants + `dev/` certs/env helpers), `common-vue`, `locales` (i18n source of truth: sheets → generated JSON), `tsconfig` (shared `tsconfig.json`s), `nuxt-layer-common` (the base layer every frontend extends). Code used by more than one app goes here, not duplicated in an app.
+- `locals/*` — shared, never-published code consumed as `"@local/<pkg>": "workspace:*"`: `common` (framework-agnostic fns/types/constants + `dev/` certs/env helpers), `common-vue`, `locales` (i18n source of truth: sheets → generated JSON), `tsconfig` (shared `tsconfig.json`s), `nuxt-layer-common` (the base layer every frontend extends), `nuxt-layer-chat` (AI chat, removable; nothing outside it and `apps/backend-convex/chat` may import from it). Code used by more than one app goes here, not duplicated in an app.
 - `scripts/*` — repo-level Node scripts; `release-target.mjs` backs the release workflow.
 - `.github/workflows/*` — `quickcheck` (manual + `workflow_call`-reusable; its `push` block is commented out), `frontend-to-gh-pages` (manual; `push` block commented out), `release` (manual dispatch only, no `push` trigger). Uncomment a `push` block where one exists; never add one to `release`.
 
@@ -106,7 +106,7 @@ Ports (all `127.0.0.1`, all HTTPS): `frontend` 3300 · `frontend-second` 3301 ·
 
 ## Frontend (Nuxt)
 
-- Both frontends `extends: ['@local/nuxt-layer-common']`: app-specific code stays in the app, shared setup in the layer. Read the layer README before touching the layer or shadcn kit.
+- Both frontends extend `@local/nuxt-layer-common`, and `frontend` also `@local/nuxt-layer-chat`: app-specific code stays in the app, shared setup in the layer. Read the layer README before touching the layer or shadcn kit.
 - Add shadcn components with `pnpm -F=@local/nuxt-layer-common shad-add <name>`, never from an app.
 - Per-app styling (`apps/<app>/app/assets/css/*`, `apps/<app>/app/components/OgImage/Frame.takumi.vue`) overrides layer defaults.
 
