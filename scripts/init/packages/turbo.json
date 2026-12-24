@@ -1,0 +1,23 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": ["eslint.config.js"],
+  "tasks": {
+    // Re-runs a task when a dependency's source changes, without running anything there first.
+    "transit": {
+      "dependsOn": ["^transit"]
+    },
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"]
+    },
+    "lint": {},
+    // The files outside the packages
+    "//#lint:root": {},
+    "test": {
+      "dependsOn": ["transit"]
+    },
+    "test:types": {
+      "dependsOn": ["transit"]
+    }
+  }
+}

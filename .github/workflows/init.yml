@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # A project made from the template must pass its own checks, with and without chat.
+  # A project made from the template must pass its own checks, whatever was chosen.
   project:
     name: init ${{ matrix.flags }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -26,11 +26,15 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
-        flags: [--chat, --no-chat]
+        flags: [--chat, --no-chat, --preset packages]
         include:
           # Files have CRLF line endings there. Only creates the project.
           - os: windows-latest
             flags: --no-chat
+          - os: windows-latest
+            flags: --preset packages
+    env:
+      WEB: ${{ matrix.flags != '--preset packages' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -40,25 +44,27 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm run init --name my-app --url https://my-app.example.org ${{ matrix.flags }}
+      - run: pnpm run init --name my-app --scope my-org ${{ matrix.flags }}
       - name: Look for leftovers of the template
         run: |
-          ! git grep -nIiE 'starter-monorepo|isthe\.top|octopus|panther|client_01|© [0-9]+ NamesMT|init\.mjs|pnpm run init' \
-            -- ':!CHANGELOG.md' ':!INIT_PROMPT*.md'
+          ! git grep -nIiE 'starter-monorepo|@namesmt/starter|isthe\.top|octopus|panther|client_01|\}\} NamesMT|init\.mjs|pnpm run init|in one repository|initialize and localize'
       - name: Look for leftovers of chat
         if: matrix.flags == '--no-chat'
         run: |
           ! git grep -nIiE 'nuxt-layer-chat|chat\.md|ai chat|/chat\b|chat/|remove-chat|shardedCounter|threads and messages|@ai-sdk|openrouter' \
-            -- ':!CHANGELOG.md' ':!INIT_PROMPT*.md' ':!pnpm-workspace.yaml' ':!pnpm-lock.yaml'
+            -- ':!pnpm-workspace.yaml' ':!pnpm-lock.yaml'
+      - name: Look for leftovers of the web app
+        if: env.WEB == 'false'
+        run: |
+          ! git grep -nIiE 'nuxt|vue|hono|convex|unocss|wrangler|\bsst\b|dotenvx|frontend|backend|i18n|\bapps/|docs/' -- ':!pnpm-lock.yaml'
+          ! grep -nE '^  .?(nuxt|vue|hono|convex|unocss|ai|sst)@' pnpm-lock.yaml
       - run: pnpm run check
         if: runner.os == 'Linux'
       - run: pnpm run build --filter=frontend --filter=backend
-        if: runner.os == 'Linux'
-        env:
-          NUXT_PUBLIC_CONVEX_URL: https://example-animal-123.convex.cloud
+        if: runner.os == 'Linux' && env.WEB == 'true'
       - name: Look for the template in the built site
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && env.WEB == 'true'
         run: |
           grep -q '<title>[^<]*my-app' apps/frontend/.output/public/index.html
           # Bundles may contain the checkout's path, which has the repository's name.
-          ! grep -rah '' apps/frontend/.output/public | sed "s#$GITHUB_WORKSPACE##g" | grep -oE '.{0,40}(starter-monorepo|isthe\.top).{0,40}'
+          ! grep -rah '' apps/frontend/.output/public | sed "s#$GITHUB_WORKSPACE##g" | grep -oE '.{0,40}(starter-monorepo|isthe\.top|in one repository).{0,40}'

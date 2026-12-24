@@ -3,7 +3,10 @@
  * Turns a fresh copy of the template into your project: `pnpm run init`.
  *
  * Asks for what it needs, or takes it from flags without asking when `--name` is given:
- *   pnpm run init --name my-app [--url https://my-app.com] [--no-chat]
+ *   pnpm run init --name my-app [--scope my-org] [--url https://my-app.com] [--no-chat]
+ *   pnpm run init --preset packages --name my-libs [--scope my-org]
+ *
+ * `scripts/init/<preset>/` holds the files that replace the template's own.
  */
 import { execFileSync, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -28,8 +31,25 @@ function fail(message) {
 function parseName(input) {
   if (!/^[a-z0-9](?:[a-z0-9-]{0,52}[a-z0-9])?$/.test(input))
     throw new Error('use lowercase letters, digits and dashes for the name, at most 54')
-  if (fs.existsSync(path.join(root, 'apps', input)))
-    throw new Error(`apps/${input} already has this name`)
+  for (const folder of ['apps', 'packages']) {
+    if (fs.existsSync(path.join(root, folder, input)))
+      throw new Error(`${folder}/${input} already has this name`)
+  }
+  return input
+}
+
+function parseScope(input) {
+  const scope = input.replace(/^@/, '')
+  if (!/^[a-z0-9][a-z0-9._-]*$/.test(scope))
+    throw new Error('use lowercase letters, digits, dashes, dots and underscores for the scope, like @my-org')
+  if (scope === 'local')
+    throw new Error('@local is the scope of the packages that are never published')
+  return `@${scope}`
+}
+
+function parsePreset(input) {
+  if (!['web', 'packages'].includes(input))
+    throw new Error('choose web or packages')
   return input
 }
 
@@ -54,14 +74,23 @@ async function askAll() {
       }
     }
   }
+  const preset = await ask(
+    'What are you building?\n  1. A web app, with an API and shared packages (default)\n  2. Only npm packages\n> ',
+    input => parsePreset({ '': 'web', '1': 'web', '2': 'packages' }[input] ?? input),
+  )
+  const name = await ask('Project name: ', parseName)
   const answers = {
-    name: await ask('Project name: ', parseName),
-    url: await ask('Production address (empty to set it later): ', input => input && parseUrl(input)),
-    chat: await ask('Keep AI chat? [Y/n] ', (input) => {
-      if (!/^(?:y|yes|n|no)?$/i.test(input))
-        throw new Error('answer y or n')
-      return !/^n/i.test(input)
-    }),
+    preset,
+    name,
+    scope: await ask(`npm scope of the packages you publish [@${name}]: `, input => parseScope(input || name)),
+    ...preset === 'web' && {
+      url: await ask('Production address (empty to set it later): ', input => input && parseUrl(input)),
+      chat: await ask('Keep AI chat? [Y/n] ', (input) => {
+        if (!/^(?:y|yes|n|no)?$/i.test(input))
+          throw new Error('answer y or n')
+        return !/^n/i.test(input)
+      }),
+    },
   }
   prompt.close()
   return answers
@@ -71,8 +100,10 @@ function readFlags() {
   const { values } = parseArgs({
     allowNegative: true,
     options: {
-      chat: { type: 'boolean', default: true },
+      chat: { type: 'boolean' },
       name: { type: 'string' },
+      preset: { type: 'string', default: 'web' },
+      scope: { type: 'string' },
       url: { type: 'string' },
     },
   })
@@ -81,10 +112,16 @@ function readFlags() {
       throw new Error('--name is required')
     return undefined
   }
+  const preset = parsePreset(values.preset)
+  if (preset !== 'web' && (values.chat ?? values.url) !== undefined)
+    throw new Error('--chat and --url are only for the web preset')
+  const name = parseName(values.name)
   return {
-    chat: values.chat,
-    name: parseName(values.name),
+    preset,
+    name,
+    scope: parseScope(values.scope ?? name),
     url: values.url && parseUrl(values.url),
+    chat: values.chat ?? true,
   }
 }
 
@@ -122,9 +159,162 @@ catch (error) {
     : error.message)
 }
 
-const { name, chat } = answers
+const { preset, name, scope, chat } = answers
 const url = answers.url || `https://${name}.example.com`
 const repo = findRepo() ?? `https://github.com/your-org/${name}`
+const problems = []
+
+/** Checked out by Git for Windows, files usually have CRLF line endings. */
+function edit(file, change) {
+  const target = path.join(root, file)
+  const raw = fs.readFileSync(target, 'utf8')
+  const text = change(raw.replaceAll('\r\n', '\n'))
+  fs.writeFileSync(target, raw.includes('\r\n')
+    ? text.replaceAll('\n', '\r\n')
+    : text)
+}
+
+function editJson(file, change) {
+  edit(file, (text) => {
+    const data = JSON.parse(text)
+    change(data)
+    return `${JSON.stringify(data, null, 2)}\n`
+  })
+}
+
+function remove(...entries) {
+  for (const entry of entries)
+    fs.rmSync(path.join(root, entry), { recursive: true, force: true })
+}
+
+/** Removes what the template has in the folder, except these. Files that git ignores there are yours. */
+function keepOnly(folder, ...entries) {
+  const tracked = run('git', 'ls-files', '-z', '--', folder).split('\0').filter(Boolean)
+  for (const entry of new Set(tracked.map(file => path.posix.relative(folder, file).split('/')[0]))) {
+    if (!entries.includes(entry))
+      remove(path.join(folder, entry))
+  }
+}
+
+const pickKeys = (object, keep) => Object.fromEntries(Object.entries(object).filter(([key]) => keep(key)))
+
+/** Neutral texts for the site, in place of the ones that describe the template. */
+function resetSiteTexts() {
+  const description = 'Describe your project here.'
+  const replace = (file, ...changes) => edit(file, text => changes.reduce((current, [find, replacement]) => {
+    if (!find.test(current))
+      problems.push(`write your own text in ${file}, where it had ${find}`)
+    return current.replace(find, () => replacement)
+  }, text))
+
+  edit('locals/locales/src/sheets/frontend/i18n.csv', (text) => {
+    const languages = text.split('\n', 1)[0].split(',').length - 2
+    const rows = {
+      'nuxtSiteConfig.description': description,
+      'pages.home.hero.description': description,
+      'pages.home.hero.title': name,
+    }
+    return text.split('\n').flatMap((line) => {
+      const key = line.split(',', 1)[0]
+      // The title of the template's own home page
+      if (key === 'pages.home.metaTitle')
+        return []
+      return key in rows
+        ? `${key},,${Array.from({ length: languages }).fill(rows[key]).join(',')}`
+        : line
+    }).join('\n')
+  })
+  edit('apps/frontend/app/pages/index.vue', text => text.replaceAll('pages.home.metaTitle', 'pages.home.title'))
+  replace('apps/frontend/nuxt.config.ts', [/^ {2}description: '.*',$/m, `  description: '${description}',`])
+  replace('apps/frontend/app/components/layouts/default/DefaultFooter.vue', [/(?<=getFullYear\(\) \}\} )NamesMT/, name])
+}
+
+/** Keeps `packages/`, the release workflow and what checks them. */
+function keepOnlyPackages() {
+  keepOnly('.', '.devcontainer', '.github', '.gitignore', '.vscode', 'AGENTS.md', 'LICENSE', 'README.md', 'eslint.config.js', 'locals', 'package.json', 'packages', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'renovate.json', 'scripts', 'turbo.json')
+  keepOnly('.github', 'workflows')
+  keepOnly('.github/workflows', 'quickcheck.yml', 'release.yml')
+  keepOnly('.vscode', 'extensions.json', 'settings.json')
+  keepOnly('locals', 'tsconfig')
+  keepOnly('locals/tsconfig', 'base.tsconfig.json', 'package.json')
+  keepOnly('scripts', 'release-target.mjs', 'verify-release.mjs')
+
+  editJson('locals/tsconfig/package.json', manifest => delete manifest.devDependencies)
+  editJson('package.json', (manifest) => {
+    const scripts = [
+      'build',
+      'check',
+      'lint',
+      'lint:fix',
+      'lint:root',
+      'prepare',
+      'quickcheck',
+      'release:check',
+      'repo-release',
+      'test',
+      'test:types',
+    ]
+    const tools = [
+      '@antfu/eslint-config',
+      '@types/node',
+      'eslint',
+      'lint-staged',
+      'publint',
+      'semver',
+      'simple-git-hooks',
+      'turbo',
+      'typescript',
+    ]
+    delete manifest.dependencies
+    manifest.scripts = pickKeys(manifest.scripts, key => scripts.includes(key))
+    // Quick to build here, and publint then checks every package.
+    manifest.scripts.check += ' build'
+    manifest.scripts.build = 'turbo run build'
+    manifest.scripts['lint:root'] = manifest.scripts['lint:root'].replace(' --ignore-pattern "apps/*/"', '')
+    manifest.devDependencies = pickKeys(manifest.devDependencies, key => tools.includes(key))
+  })
+
+  const used = new Set(run('git', 'ls-files', '-z', '--', 'package.json', '*/package.json').split('\0').filter(file => file && fs.existsSync(path.join(root, file))).flatMap((file) => {
+    const { dependencies, devDependencies } = JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'))
+    return Object.keys({
+      ...dependencies,
+      ...devDependencies,
+    })
+  }))
+  const builds = ['esbuild', 'simple-git-hooks', 'unrs-resolver']
+  edit('pnpm-workspace.yaml', text => text
+    .replace(/^ {2}- apps\/\*\n/m, '')
+    // Without it, a package that forgets to declare a dependency fails here and not at its users.
+    .replace(/^shamefullyHoist: .*\n/m, '')
+    .replace(/^(?:minimumReleaseAgeExclude|trustPolicyExclude|overrides):\n(?: .*\n)+\n?/gm, '')
+    .replace(/(?<=^(?:allowBuilds|catalog):\n)(?: .*\n)+/gm, entries => entries
+      .split(/(?<=\n)/)
+      .filter((line) => {
+        const [, entry] = line.match(/^ {2}'?([^'#:]+)'?:/) ?? []
+        return used.has(entry) || builds.includes(entry)
+      })
+      .join('')))
+}
+
+// It lists what it could not remove; the rest of the setup is still worth doing.
+if (preset === 'web' && !chat && spawnSync(process.execPath, ['scripts/remove-chat.mjs'], {
+  cwd: root,
+  stdio: ['ignore', 'ignore', 'inherit'],
+}).status !== 0) {
+  problems.push('remove by hand what [remove-chat] listed above')
+}
+
+// Before the removals, which include these files.
+fs.cpSync(path.join(root, 'scripts/init', preset), root, { recursive: true })
+remove('.github/workflows/init.yml', 'CHANGELOG.md', 'branding.svg', 'scripts/init', 'scripts/init.mjs')
+if (preset === 'packages')
+  keepOnlyPackages()
+else
+  resetSiteTexts()
+editJson('package.json', (manifest) => {
+  manifest.version = '0.0.0'
+  delete manifest.scripts.init
+})
 
 const replacements = new Map([
   [TEMPLATE_REPO, repo],
@@ -132,26 +322,18 @@ const replacements = new Map([
   ['"CONVEX_URL": "https://amiable-octopus-367.convex.cloud"', '"CONVEX_URL": ""'],
   ['dazzling-panther-382', 'YOUR-DEV-DEPLOYMENT'],
   ['client_01JW6JMTP3CCKVBR5V7K8BT6R4', 'YOUR_WORKOS_CLIENT_ID'],
-  ['© 2025 NamesMT.', `© ${new Date().getFullYear()} ${name}.`],
-  ['<h1>Starter Monorepo</h1>', `<h1>${name}</h1>`],
   ['`init.mjs` turns the template into a project, ', ''],
+  ['; the root `CHANGELOG.md` is pre-per-package history', ''],
+  ['@namesmt/starter-', `${scope}/`],
   ['starter-monorepo', name],
 ])
 // One pass, so that inserted text is not replaced again.
 const templateText = new RegExp([
   ...replacements.keys(),
 ].map(RegExp.escape).join('|'), 'g')
-const initLines = /^.*(?:`pnpm run init`|"init": "node scripts).*\r?\n/gm
+const initLines = /^.*`pnpm run init`.*\r?\n/gm
 
-// It lists what it could not remove; the rest of the setup is still worth doing.
-const clean = chat || spawnSync(process.execPath, ['scripts/remove-chat.mjs'], {
-  cwd: root,
-  stdio: ['ignore', 'ignore', 'inherit'],
-}).status === 0
-
-// The changelog and the agent prompt are about the template itself.
-const files = run('git', 'ls-files', '-z', '--', ':!CHANGELOG.md', ':!INIT_PROMPT*.md').split('\0')
-for (const file of files) {
+for (const file of run('git', 'ls-files', '-z').split('\0')) {
   const target = path.join(root, file)
   if (!file || !fs.existsSync(target))
     continue
@@ -161,43 +343,51 @@ for (const file of files) {
     fs.writeFileSync(target, next)
 }
 
-for (const entry of ['.github/workflows/init.yml', 'scripts/init.mjs'])
-  fs.rmSync(path.join(root, entry), { force: true })
-
 console.log('[init] files are ready, installing dependencies')
 const pnpm = (...args) => execFileSync('pnpm', args, { cwd: root, stdio: 'inherit', shell: process.platform === 'win32' })
-let installed = true
 try {
   pnpm('install', '--no-frozen-lockfile')
   // The name is also a translation, and pnpm skips this when no dependency changed.
-  pnpm('--filter=@local/locales', 'run', 'postinstall')
+  if (preset === 'web')
+    pnpm('--filter=@local/locales', 'run', 'postinstall')
+  // The new scope can change the order that dependencies and imports are sorted in.
+  pnpm('exec', 'eslint', '--fix', 'packages')
 }
 catch {
-  installed = false
+  problems.push('installing dependencies failed: see above, then run `pnpm install --no-frozen-lockfile`')
 }
 
-const problems = [
-  ...clean
-    ? []
-    : ['remove by hand what [remove-chat] listed above'],
-  ...installed
-    ? []
-    : ['installing dependencies failed: see above, then run `pnpm install --no-frozen-lockfile`'],
-]
 if (problems.length)
   process.exitCode = 1
 
+const steps = [
+  ...preset === 'web'
+    ? [
+        ...answers.url
+          ? []
+          : [`your address, in place of ${url} (wrangler.jsonc, apps/frontend/.env.prod)`],
+        'your Convex address, if you use it (CONVEX_URL in wrangler.jsonc, NUXT_PUBLIC_CONVEX_URL in apps/frontend/.env.prod)',
+        'the two cookie secrets (apps/backend/README.md)',
+        'your own texts for the home page and search engines (`nuxtSiteConfig.*` and `pages.home.*` in locals/locales/src/sheets/frontend/i18n.csv)',
+      ]
+    : [],
+  ...repo.includes('/your-org/')
+    ? [`your repository, in place of ${repo}`]
+    : [],
+  'your copyright line in packages/*/LICENSE',
+]
 console.log(`
 ${problems.length
   ? `[init] ${name} is not ready yet:\n${problems.map(problem => `  - ${problem}`).join('\n')}\nThen review`
-  : `[init] ${name} is ready${chat ? '' : ', without AI chat'}. Review`} it with \`git diff\` and commit.
+  : `[init] ${name} is ready${preset === 'web' && !chat
+    ? ', without AI chat'
+    : ''}. Review`} it with \`git diff\` and commit.
 
-Set before deploying:
-${answers.url
-  ? ''
-  : `  - your address, in place of ${url} (wrangler.jsonc, apps/frontend/.env.prod)\n`}  - your Convex address, if you use it (CONVEX_URL in wrangler.jsonc, NUXT_PUBLIC_CONVEX_URL in apps/frontend/.env.prod)
-  - the two cookie secrets (apps/backend/README.md)
-${repo.includes('/your-org/')
-  ? `  - your repository, in place of ${repo}\n`
-  : ''}
-\`INIT_PROMPT.md\` helps an AI agent with the rest, such as removing demo apps or SST. Delete it when you are done.`)
+Set before you ${preset === 'web'
+  ? 'deploy or publish'
+  : 'publish'}:
+${steps.map(step => `  - ${step}`).join('\n')}
+
+${preset === 'web'
+  ? 'Start it with `pnpm run dev:noConvex`. To remove more, such as a demo app or SST, see "Removing parts" in docs/WORKFLOWS.md.'
+  : 'Add and release packages: see packages/README.md.'}`)

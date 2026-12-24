@@ -1,0 +1,11 @@
+// Reference: https://containers.dev/implementors/json_reference/
+{
+  "name": "starter-monorepo",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:24-bookworm",
+  "postCreateCommand": "pnpm install",
+  "customizations": {
+    "vscode": {
+      "extensions": ["dbaeumer.vscode-eslint", "usernamehw.errorlens"]
+    }
+  }
+}

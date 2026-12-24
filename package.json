@@ -10,7 +10,7 @@
   "scripts": {
     "init": "node scripts/init.mjs",
     "lint": "turbo run lint lint:root",
-    "lint:root": "eslint . --ignore-pattern apps --ignore-pattern locals --ignore-pattern packages",
+    "lint:root": "eslint . --ignore-pattern \"apps/*/\" --ignore-pattern \"locals/*/\" --ignore-pattern \"packages/*/\"",
     "lint:fix": "turbo run lint lint:root --force --continue -- --fix",
     "test": "turbo run test",
     "test:types": "turbo run test:types",

@@ -2,5 +2,12 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "github>unjs/renovate-config"
+  ],
+  "packageRules": [
+    {
+      "description": "Released together, and `trustPolicy` can reject them: keep them from holding up the other updates",
+      "groupName": "AI SDK",
+      "matchPackageNames": ["ai", "ai-fallback", "@ai-sdk/**", "@openrouter/ai-sdk-provider"]
+    }
   ]
 }
