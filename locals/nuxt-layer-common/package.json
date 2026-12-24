@@ -25,6 +25,7 @@
     "@lucide/vue": "catalog:",
     "@namesmt/utils": "catalog:",
     "@nuxt/eslint": "catalog:",
+    "@nuxt/fonts": "catalog:",
     "@nuxt/image": "catalog:",
     "@nuxtjs/color-mode": "catalog:",
     "@nuxtjs/mdc": "catalog:",

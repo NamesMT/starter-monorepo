@@ -65,7 +65,6 @@ export default defineNuxtConfig({
     viewTransition: false,
     head: {
       link: [
-        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
         { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
         { rel: 'mask-icon', href: '/favicon.svg', color: '#333' },
       ],
@@ -122,6 +121,7 @@ export default defineNuxtConfig({
     '@unocss/nuxt',
     '@nuxtjs/color-mode',
     '@nuxt/image',
+    '@nuxt/fonts',
     'nuxt-svgo',
     // 'nuxt-booster',
     'shadcn-nuxt',
@@ -153,6 +153,42 @@ export default defineNuxtConfig({
     meta: true,
     // Shared `@local/locales` bucket by default; apps override it.
     translationDir: '../../locals/locales/dist/frontend',
+  },
+
+  // Served from our own domain. `global` also makes them available to the social preview images.
+  // The first two cover every language of `@local/locales` except Chinese, the last also lacks Cyrillic:
+  // those fall back to the system's font.
+  fonts: {
+    defaults: {
+      subsets: [
+        'latin',
+        'latin-ext',
+        'vietnamese',
+        'cyrillic',
+      ],
+      styles: ['normal'],
+    },
+    families: [
+      {
+        name: 'Finlandica Text',
+        provider: 'google',
+        weights: ['400 700'],
+        global: true,
+      },
+      {
+        name: 'SN Pro',
+        provider: 'google',
+        weights: ['200 900'],
+        global: true,
+      },
+      {
+        name: 'Chivo Mono',
+        provider: 'google',
+        weights: ['100 900'],
+        styles: ['normal', 'italic'],
+        global: true,
+      },
+    ],
   },
 
   image: {

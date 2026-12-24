@@ -3,7 +3,6 @@ import {
   defineConfig,
   presetIcons,
   presetTypography,
-  presetWebFonts,
   presetWind4,
   transformerDirectives,
   transformerVariantGroup,
@@ -58,6 +57,12 @@ const nthChildMatcher = /^nth-\[(.+?)\]:/
 export default defineConfig({
   outputToCssLayers: true,
   theme: {
+    // Downloaded by `@nuxt/fonts`, see `fonts` in `nuxt.config.ts`.
+    font: {
+      sans: '"Finlandica Text", ui-sans-serif, system-ui, sans-serif',
+      display: '"SN Pro", ui-sans-serif, system-ui, sans-serif',
+      mono: '"Chivo Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+    },
     ringWidth: {
       DEFAULT: '3px',
     },
@@ -182,29 +187,6 @@ export default defineConfig({
       },
     }),
     presetTypography(),
-    presetWebFonts({
-      fonts: {
-        // `sans` and `display` cover every language of `@local/locales` except Chinese, `mono` also lacks
-        // Cyrillic. Those fall back to the system's font.
-        sans: {
-          name: 'Finlandica Text',
-          weights: ['400..700'],
-        },
-        display: {
-          name: 'SN Pro',
-          weights: ['200..900'],
-        },
-        mono: {
-          name: 'Chivo Mono',
-          weights: ['100..900'],
-          italic: true,
-        },
-      },
-      timeouts: {
-        warning: 3000,
-        failure: 10000,
-      },
-    }),
     presetAnimations(),
     presetShadcn({ color: false, radius: false }, { globals: false }),
   ],

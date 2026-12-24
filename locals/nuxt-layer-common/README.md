@@ -20,7 +20,7 @@ See [`apps/frontend`](../../apps/frontend) (full app) and
 
 | Area | Contents |
 | --- | --- |
-| `nuxt.config.ts` | Modules, `experimental`, dev-server TLS, Vite, MDC, SEO (with AI Ready and Skew Protection), i18n base, image, svgo, eslint, telemetry |
+| `nuxt.config.ts` | Modules, `experimental`, dev-server TLS, Vite, MDC, SEO (with AI Ready and Skew Protection), i18n base, fonts, image, svgo, eslint, telemetry |
 | `app/components` | Shell (`GlobalProvider`, `GlobalRegister` with the new version notice, `LoadingScreen`, `IsSST`), MDC/prose, `LiquidGlassDiv`, default `OgImage/Frame.takumi.vue` |
 | `app/lib/shadcn` | The shared shadcn-vue UI kit; toasts are `vue-sonner`, mounted as `<Sonner />` in `GlobalRegister` — call `toast()` / `toast.error()` |
 | `app/composables` | `useLocalState`, `useHHMMSSFormat` |

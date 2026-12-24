@@ -16,6 +16,7 @@ defineProps({
   <div
     class="p-20 flex flex-col h-full w-full justify-between relative"
     :style="{ backgroundColor: bg, color: '#FFFFFF' }"
+    style="font-family: 'SN Pro', sans-serif;"
   >
     <div
       v-if="image"
@@ -33,7 +34,7 @@ defineProps({
     </div>
 
     <div class="flex flex-col gap-6">
-      <h1 class="text-8xl font-bold flex gap-4" style="display: block; line-clamp: 2; text-overflow: ellipsis; letter-spacing: -0.04em;">
+      <h1 class="text-8xl font-black flex gap-4" style="display: block; line-clamp: 2; text-overflow: ellipsis; letter-spacing: -0.02em;">
         <Icon v-if="icon" :name="icon" />
         {{ title }}
       </h1>

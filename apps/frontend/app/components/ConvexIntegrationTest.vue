@@ -3,6 +3,7 @@ import { api } from 'backend-convex/convex/_generated/api'
 import { toast } from 'vue-sonner'
 
 const { $apiClient } = useNuxtApp()
+const { ts } = useI18n()
 const convexClient = useConvexClient()
 
 const { data: tasks } = useConvexQuery(api.tasks.get)
@@ -23,7 +24,9 @@ async function testConvexViaBackendTasksCTA() {
   isFetchingTasks.value = true
 
   await hcParse($apiClient.api.dummy.convexTasks.$get())
-    .then(r => toast(r.map(t => t.text).join('\n')))
+    .then(r => r.length
+      ? toast(r.map(t => t.text).join('\n'), { class: 'whitespace-pre-line' })
+      : toast(ts('components.convexIntegrationTest.tasksList.empty'), { class: 'italic' }))
     .catch(e => toast.error(e.message))
 
   isFetchingTasks.value = false
