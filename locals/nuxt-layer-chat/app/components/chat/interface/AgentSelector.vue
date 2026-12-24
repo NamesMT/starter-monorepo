@@ -1,7 +1,7 @@
 <script setup lang="ts">
 const chatContext = useChatContext()
 const enabledProviders = computed(() =>
-  Object.entries(chatContext.agentsSettings.value.providers).filter(([_, v]) => v.enabled),
+  Object.entries(chatContext.agentsSettings.value.providers).filter(([_, v]) => v.enabled && isProviderUsable(v)),
 )
 
 const activeAgentDisplay = computed(() => displayActiveAgent(chatContext.activeAgent.value))
@@ -38,7 +38,9 @@ const activeAgentDisplay = computed(() => displayActiveAgent(chatContext.activeA
       />
       <template v-for="[provider, providerSettings] of enabledProviders" :key="provider">
         <DropdownMenuSeparator />
-        <DropdownMenuLabel>{{ $t(`chat.provider.${provider}`) }}</DropdownMenuLabel>
+        <DropdownMenuLabel class="max-w-72 truncate">
+          {{ providerSettings.custom ? customProviderName(providerSettings.custom) : $t(`chat.provider.${provider}`) }}
+        </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <AgentSelectorModelItem
           v-for="[model, modelSettings] of Object.entries(providerSettings.models).filter((([_m, v]) => v.enabled))"

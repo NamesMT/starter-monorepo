@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { createCustomProviderId, isCustomProviderId } from '@local/common/src/chat'
 import { useChatGlobalsContext } from '#layers/nuxt-layer-chat/app/components/chat/ChatGlobalsProvider.vue'
 import Input from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/input/Input.vue'
 import {
@@ -41,6 +42,25 @@ for (const provider of supportedProvidersCommon) {
       models: {
       },
     }
+  }
+}
+
+const providers = computed(() => [
+  ...supportedProvidersCommon,
+  ...Object.keys(agentsSettings.value.providers).filter(isCustomProviderId),
+].map(id => ({ id, setting: agentsSettings.value.providers[id]! })))
+
+/** Its dialog opens by itself. */
+const addedProviderId = ref<string>()
+
+function addCustomProvider() {
+  const id = createCustomProviderId()
+  addedProviderId.value = id
+  agentsSettings.value.providers[id] = {
+    enabled: true,
+    apiKey: '',
+    models: {},
+    custom: { name: '', type: 'openai', baseURL: '' },
   }
 }
 
@@ -131,27 +151,35 @@ const [DefineShortcutLi, ReuseShortcutLi] = createReusableTemplate<{ title: stri
           </SheetHeader>
 
           <div
-            v-for="[provider, setting] of supportedProvidersCommon.map((p) => [p, agentsSettings.providers[p]!] as const)"
-            :key="provider"
+            v-for="{ id, setting } of providers"
+            :key="id"
             class="flex gap-2 items-center justify-between"
           >
-            <div class="shrink-0">
-              {{ $t(`chat.provider.${provider}`) }}
+            <div class="min-w-0 truncate">
+              {{ setting.custom ? customProviderName(setting.custom) : $t(`chat.provider.${id}`) }}
             </div>
 
-            <div class="flex gap-2 items-center">
-              <Switch v-model="setting.enabled" :disabled="!Object.keys(setting.models).length">
+            <div class="flex shrink-0 gap-2 items-center">
+              <Switch v-model="setting.enabled" :disabled="!setting.enabled && !isProviderUsable(setting)">
                 <template #thumb>
                   <div class="i-hugeicons:zap" />
                 </template>
               </Switch>
-              <ProviderSettingsDialog :name="provider" :settings="setting">
+              <ProviderSettingsDialog
+                :name="id" :settings="setting" :default-open="id === addedProviderId"
+                @remove="delete agentsSettings.providers[id]"
+              >
                 <Button variant="ghost" size="icon" :aria-label="$ts('settings')">
                   <div class="i-hugeicons:configuration-01 size-5" />
                 </Button>
               </ProviderSettingsDialog>
             </div>
           </div>
+
+          <Button variant="outline" size="sm" class="mt-3 w-full" @click="addCustomProvider">
+            <div class="i-hugeicons:plus-sign size-4" />
+            {{ $t('chat.settings.providers.addCustom') }}
+          </Button>
         </div>
       </div>
 
