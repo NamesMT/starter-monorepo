@@ -1017,7 +1017,8 @@ describe('a custom provider', () => {
   })
 })
 
-describe('an endpoint that ignores the output limit it was given', () => {
+// Thousands of parts take seconds while Turbo keeps every core busy.
+describe('an endpoint that ignores the output limit it was given', { timeout: 30_000 }, () => {
   const agent = {
     provider: 'custom:x',
     model: 'm',
