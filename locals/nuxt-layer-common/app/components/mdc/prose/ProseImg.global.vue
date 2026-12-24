@@ -74,7 +74,7 @@ const refinedSrc = computed(() => {
   border-radius: 0;
 }
 
-.prose-a .prose-img-wrapper [name='title'] {
+.prose-a .prose-img-wrapper .prose-img + [name='title'] {
   display: none;
 }
 </style>
