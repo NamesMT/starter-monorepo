@@ -2,7 +2,7 @@
 import GridMaker from '@local/common-vue/src/components/GridMaker.vue'
 
 definePageMeta({
-  title: 'pages.home.title',
+  title: 'pages.home.metaTitle',
 })
 
 const { locale } = useI18nLocale()

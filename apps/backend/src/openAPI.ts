@@ -22,7 +22,7 @@ const SCALAR_BUNDLE_URL = 'https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.
 const tags = [
   { name: 'Status', description: 'Liveness of the API itself.' },
   { name: 'Auth', description: 'WorkOS AuthKit sign-in, sign-out and session state.' },
-  { name: 'Examples', description: 'Sample routes kept by this starter template; safe to delete.' },
+  { name: 'Examples', description: 'Sample routes, safe to delete.' },
 ]
 
 // The build precompiles ArkType's Types, which leaves out the `.in`/`.out` that hono-openapi reads
@@ -37,7 +37,7 @@ loadVendor('arktype', {
 const description = `
 # starter-monorepo backend
 
-Hono API for this starter template. The static frontends call it same-origin under \`/api\` in
+The static frontends call it same-origin under \`/api\` in
 production (Cloudflare Workers, or CloudFront in front of a Lambda Function URL) and through a dev
 proxy locally, so every path below is relative to that prefix.
 

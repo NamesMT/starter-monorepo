@@ -1,0 +1,33 @@
+# starter-monorepo
+
+> An open-source (MIT) TypeScript monorepo template for fullstack web apps and npm packages: Nuxt 4 sites, a typed Hono API with OpenAPI, optional Convex, sign-in, translations and a removable AI chat, on pnpm and Turborepo.
+
+- Good fit: a Vue web app with its own API, several apps that share code, or a repository of npm packages.
+- Not included: React, payments, e-mail, an admin panel. Pages are static files, not rendered per request.
+- Setups for hosting: Cloudflare Workers, your own server, containers, static hosts, and AWS (not yet tried on a real account).
+
+Needs Git, Node.js 24 or newer and pnpm. This makes a project without asking anything:
+
+```sh
+npx giget@latest gh:NamesMT/starter-monorepo my-app
+cd my-app
+git init -b main && git add -A && git commit -m "chore: start from template"
+node scripts/init.mjs --name my-app
+```
+
+Options of the last command: `--no-chat` leaves out the AI chat, `--url https://my-app.com` sets the address, `--scope my-org` sets the npm scope, and `--preset packages` makes a project with only npm packages. After it, `pnpm run dev:noConvex` starts the web app without any account, and `pnpm run check` runs lint, types and tests.
+
+## Docs
+
+- [README](https://raw.githubusercontent.com/NamesMT/starter-monorepo/main/README.md): what is included, options, commands, and how to deploy
+- [AGENTS.md](https://raw.githubusercontent.com/NamesMT/starter-monorepo/main/AGENTS.md): structure, conventions, and recipes for common changes
+- [Architecture](https://raw.githubusercontent.com/NamesMT/starter-monorepo/main/docs/ARCHITECTURE.md): how the sites, the API and the shared code fit together
+- [Workflows](https://raw.githubusercontent.com/NamesMT/starter-monorepo/main/docs/WORKFLOWS.md): local setups, tests, CI, and removing parts
+- [Packages](https://raw.githubusercontent.com/NamesMT/starter-monorepo/main/packages/README.md): adding and releasing npm packages
+
+## Optional
+
+- [AI chat](https://raw.githubusercontent.com/NamesMT/starter-monorepo/main/docs/CHAT.md): how it works, its limits, and how to remove it
+- [Backend](https://raw.githubusercontent.com/NamesMT/starter-monorepo/main/apps/backend/README.md): settings, structure, and samples for Postgres, DynamoDB and S3-compatible storage
+- [OpenAPI spec of the live demo](https://starter-monorepo.isthe.top/api/openapi/spec.json)
+- [Source code](https://github.com/NamesMT/starter-monorepo)

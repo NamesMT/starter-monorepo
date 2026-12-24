@@ -31,7 +31,7 @@ const siteConfig = {
   // Fallback metadata: the i18n setup also defines translatable `nuxtSiteConfig.name` /
   // `nuxtSiteConfig.description` keys (`@local/locales`), which take precedence.
   name: 'starter-monorepo',
-  description: 'Monorepo with 🤖 AI initialize and localize | 🔥Hono + OpenAPI & RPC, Nuxt, Convex, SST Ion, WorkOS AuthKit, Tanstack Query, Shadcn, UnoCSS, Spreadsheet I18n, Lingo.dev',
+  description: 'Open-source TypeScript monorepo template: Nuxt apps, a typed Hono API, Convex, sign-in, translations and npm packages. Runs on Cloudflare or your own server.',
 }
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
