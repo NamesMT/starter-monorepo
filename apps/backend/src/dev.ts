@@ -9,7 +9,7 @@ env.COOKIE_STATE_SECRET ??= crypto.randomUUID()
 env.AUTH_COOKIE_SECRET ??= crypto.randomUUID()
 
 // Try load CONVEX_URL from local dev env
-env.CONVEX_URL ||= (await getConvexEnvs()).CONVEX_URL
+env.CONVEX_URL ||= (await getConvexEnvs()).CONVEX_URL ?? ''
 
 // Serve local server
 serve({
