@@ -53,7 +53,7 @@ const providers = computed(() => [
 /** Its dialog opens by itself. */
 const addedProviderId = ref<string>()
 
-function addCustomProvider() {
+async function addCustomProvider() {
   const id = createCustomProviderId()
   addedProviderId.value = id
   agentsSettings.value.providers[id] = {
@@ -62,6 +62,10 @@ function addCustomProvider() {
     models: {},
     custom: { name: '', type: 'openai', baseURL: '' },
   }
+
+  // Only this once, not every time the settings are opened.
+  await nextTick()
+  addedProviderId.value = undefined
 }
 
 const nicknameRef = useChatNickname()
