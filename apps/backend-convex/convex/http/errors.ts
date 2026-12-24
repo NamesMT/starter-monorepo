@@ -1,4 +1,5 @@
 import type { Context } from 'hono'
+import { isRateLimitError } from '@convex-dev/rate-limiter'
 import { ConvexError } from 'convex/values'
 import { HTTPException } from 'hono/http-exception'
 
@@ -54,6 +55,12 @@ function statusFor(error: Error): 400 | 401 | 403 | 404 | 500 {
 
 /** Maps a thrown error to a status and a safe body, logging only what the client never sees. */
 export function chatErrorHandler(error: Error, c: Context) {
+  if (isRateLimitError(error)) {
+    const seconds = Math.ceil(error.data.retryAfter / 1000)
+    c.header('Retry-After', String(seconds))
+    return c.json<ChatErrorBody>({ message: `Too many requests. Try again in ${seconds} seconds.` }, 429)
+  }
+
   const status = statusFor(error)
 
   if (status >= 500) {

@@ -1,10 +1,12 @@
 import type { Doc } from '../../convex/_generated/dataModel'
 import { getFunctionName } from 'convex/server'
+import { ConvexError } from 'convex/values'
 import { Hono } from 'hono'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { chatApp } from '../../convex/http/chat'
 import { chatErrorHandler } from '../../convex/http/errors'
 import * as messageFunctions from '../../convex/messages'
+import * as threadFunctions from '../../convex/threads'
 
 /**
  * Drives the real HTTP handler against an in-memory `messages` table, so what is asserted is the
@@ -25,6 +27,8 @@ let writes: string[]
 
 /** The slice of `ctx.db` the message functions use, over `rows`. */
 const db = {
+  /** Convex answers null for a string that is no id of the table. */
+  normalizeId: (_table: string, id: string) => id.startsWith('bogus') ? null : id,
   get: async (id: string) => structuredClone(rows.find(row => row._id === id)) ?? null,
   insert: async (_table: string, row: any) => {
     const _id = `new${rows.length}`
@@ -70,6 +74,8 @@ const db = {
 }
 
 let functionCtx: any
+/** What the rate limiter does when a request asks it. */
+let limit: () => unknown
 let lastMutation: Promise<unknown> = Promise.resolve()
 
 async function run(reference: any, args: any): Promise<any> {
@@ -80,10 +86,10 @@ async function run(reference: any, args: any): Promise<any> {
   catch {
     // Components: the rate limiter and the sharded counter.
     counted += args.count ?? 0
-    return { ok: true }
+    return args.count === undefined ? limit() : { ok: true }
   }
   if (name === 'threads:get')
-    return { _id: 't1', lockerKey: 'k' }
+    return await (threadFunctions as any).get._handler(functionCtx, args)
   if (!name.startsWith('messages:'))
     return undefined
   return await (messageFunctions as any)[name.slice('messages:'.length)]._handler(functionCtx, args)
@@ -153,6 +159,7 @@ beforeEach(() => {
   ]
   writes = []
   counted = 0
+  limit = () => ({ ok: true })
   respond = () => Response.json({ error: { message: 'captured' } }, { status: 400 })
   outbound = []
   vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -634,5 +641,41 @@ describe('a start that fails after the row was opened', () => {
     expect(setInterval).not.toHaveBeenCalled()
     if (name === 'regenerate')
       expect(rows[1]!.parts).toEqual([{ type: 'text', text: 'A1 precious' }])
+  })
+})
+
+describe('a request the caller got wrong', () => {
+  it.each([
+    ['thread', { threadId: 'bogus', content: 'Q3' }, 'Thread not found'],
+    ['message to regenerate', { regenerateMessageId: 'bogus' }, 'Message to regenerate not found'],
+    ['message to edit', { editMessageId: 'bogus', content: 'Q' }, 'Message to edit not found'],
+  ])('answers 404 for an id that is none: %s', async (_name, fields, message) => {
+    const { status, text } = await post({ provider: 'openai', model: 'gpt-4o', apiKey: 'K', ...fields })
+
+    expect({ status, body: JSON.parse(text) }).toEqual({ status: 404, body: { message } })
+    expect(writes).toEqual([])
+  })
+
+  // The handlers above only see such an id if the validators let it through.
+  it.each([
+    ['threads.get', (threadFunctions as any).get, 'threadId'],
+    ['messages.getById', (messageFunctions as any).getById, 'messageId'],
+  ])('accepts any string as the id: %s', (_name, fn, arg) => {
+    expect(JSON.parse(fn.exportArgs()).value[arg].fieldType.type).toBe('string')
+  })
+
+  it('answers 429 with the wait when the rate limit is hit', async () => {
+    limit = () => {
+      throw new ConvexError({ kind: 'RateLimited', name: 'aiChat', retryAfter: 5400 })
+    }
+    const body = new FormData()
+    for (const [key, value] of Object.entries({ threadId: 't1', lockerKey: 'k', provider: 'openai', model: 'gpt-4o', content: 'Q3' }))
+      body.append(key, value)
+    const response = await app.request('/stream', { method: 'POST', body }, ctx)
+
+    expect(response.status).toBe(429)
+    expect(response.headers.get('retry-after')).toBe('6')
+    expect(await response.json()).toEqual({ message: 'Too many requests. Try again in 6 seconds.' })
+    expect(writes).toEqual([])
   })
 })

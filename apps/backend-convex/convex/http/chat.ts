@@ -334,9 +334,9 @@ chatApp
         rateLimiter.limit(c.env, 'aiChat', { key: userIdentity?.subject ?? lockerKey, throws: true }),
       ])
 
-      // Cast type and runQuery to check for permission
-      const threadId = _threadId as Id<'threads'>
-      const thread = await c.env.runQuery(api.threads.get, { threadId, lockerKey })
+      // Checks the id and the permission
+      const thread = await c.env.runQuery(api.threads.get, { threadId: _threadId, lockerKey })
+      const threadId = thread._id
 
       let streamingMessageId: Id<'messages'>
 
@@ -351,7 +351,7 @@ chatApp
 
         assertOwnsThread(thread, { userIdentity, lockerKey })
 
-        const target = await c.env.runQuery(internal.messages.getById, { messageId: regenerateMessageId as Id<'messages'> })
+        const target = await c.env.runQuery(internal.messages.getById, { messageId: regenerateMessageId })
         if (!target || target.role !== 'assistant' || target.threadId !== threadId)
           throw new ConvexError('Message to regenerate not found')
 
@@ -404,7 +404,7 @@ chatApp
 
         assertOwnsThread(thread, { userIdentity, lockerKey })
 
-        const target = await c.env.runQuery(internal.messages.getById, { messageId: editMessageId as Id<'messages'> })
+        const target = await c.env.runQuery(internal.messages.getById, { messageId: editMessageId })
         if (!target || target.role !== 'user' || target.threadId !== threadId)
           throw new ConvexError('Message to edit not found')
 

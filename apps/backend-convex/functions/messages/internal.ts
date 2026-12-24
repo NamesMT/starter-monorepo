@@ -191,9 +191,13 @@ export const finishStreaming = internalMutation({
 })
 
 /** Reads a message by id, for callers that already hold the id and checked access. */
+/** Takes any string, as callers pass on what the client sent; a malformed id finds nothing. */
 export const getById = internalQuery({
-  args: { messageId: v.id('messages') },
-  handler: async (ctx, args) => await ctx.db.get(args.messageId),
+  args: { messageId: v.string() },
+  handler: async (ctx, args) => {
+    const messageId = ctx.db.normalizeId('messages', args.messageId)
+    return messageId && await ctx.db.get(messageId)
+  },
 })
 
 function assertNotStreaming(messages: readonly Doc<'messages'>[]) {
