@@ -4,7 +4,7 @@ import type { HonoWithConvex } from 'convex-helpers/server/hono'
 import type { Id } from '../../convex/_generated/dataModel'
 import type { ActionCtx } from '../../convex/_generated/server'
 import { zValidator } from '@hono/zod-validator'
-import { appendReasoningPart, appendTextPart, CHAT_ATTACHMENT_LIMITS, CHAT_INPUT_LIMITS, matchesAttachmentAccept, upsertToolPart, windowChatHistory } from '@local/common/src/chat'
+import { appendReasoningPart, appendTextPart, attachmentTotalSizeError, CHAT_ATTACHMENT_LIMITS, CHAT_INPUT_LIMITS, matchesAttachmentAccept, upsertToolPart, windowChatHistory } from '@local/common/src/chat'
 import { randomStr } from '@namesmt/utils'
 import { createUIMessageStreamResponse, stepCountIs, streamText, toUIMessageStream } from 'ai'
 import { ConvexError } from 'convex/values'
@@ -70,6 +70,7 @@ async function resolveAttachments(
 
   const seenStorageIds = new Set<string>()
   const resolved: ResolvedAttachment[] = []
+  let totalSize = 0
 
   for (const attachment of attachments) {
     if (seenStorageIds.has(attachment.storageId))
@@ -88,6 +89,11 @@ async function resolveAttachments(
 
     if (blob.size > CHAT_ATTACHMENT_LIMITS.maxFileSize)
       throw new ConvexError(`Attachment "${attachment.name}" exceeds the ${Math.round(CHAT_ATTACHMENT_LIMITS.maxFileSize / 1024 / 1024)} MiB limit`)
+
+    totalSize += blob.size
+    const totalSizeError = attachmentTotalSizeError(totalSize)
+    if (totalSizeError)
+      throw new ConvexError(totalSizeError)
 
     const type = blob.type || attachment.type || 'application/octet-stream'
     if (!matchesAttachmentAccept(type, attachment.name, accept))

@@ -146,11 +146,14 @@ const app = new Hono()
 app.onError(chatErrorHandler)
 app.route('/', chatApp as unknown as Hono)
 
-async function post(fields: Record<string, string>) {
+async function post(fields: Record<string, string>, env = {}) {
   const body = new FormData()
   for (const [key, value] of Object.entries({ threadId: 't1', lockerKey: 'k', ...fields }))
     body.append(key, value)
-  const response = await app.request('/stream', { method: 'POST', body }, ctx)
+  const response = await app.request('/stream', { method: 'POST', body }, {
+    ...ctx,
+    ...env,
+  })
   return { status: response.status, text: await response.text() }
 }
 
@@ -970,6 +973,34 @@ describe('a request the caller got wrong', () => {
     ['messages.getById', (messageFunctions as any).getById, 'messageId'],
   ])('accepts any string as the id: %s', (_name, fn, arg) => {
     expect(JSON.parse(fn.exportArgs()).value[arg].fieldType.type).toBe('string')
+  })
+
+  it('refuses files that are too large together, before reading the one that is too much', async () => {
+    const blobs = Array.from({ length: 3 }, () => ({
+      type: 'image/png',
+      size: 4 * 1024 * 1024,
+      arrayBuffer: vi.fn(async () => new ArrayBuffer(1)),
+    }))
+    const { status, text } = await post({
+      provider: 'openai',
+      model: 'gpt-4o',
+      apiKey: 'K',
+      attachments: JSON.stringify(blobs.map((_, index) => ({
+        storageId: String(index),
+        name: 'a.png',
+        type: 'image/png',
+        size: 1,
+      }))),
+    }, {
+      storage: {
+        get: async (id: string) => blobs[Number(id)],
+      },
+    })
+
+    expect(status).toBe(400)
+    expect(text).toContain('10 MB')
+    expect(blobs.map(blob => blob.arrayBuffer.mock.calls.length)).toEqual([1, 1, 0])
+    expect(writes).toEqual([])
   })
 
   it('reaches the limit shared by everybody only after its own checks', async () => {

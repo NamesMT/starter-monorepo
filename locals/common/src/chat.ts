@@ -220,12 +220,21 @@ export const CHAT_ATTACHMENT_LIMITS = {
   maxCount: 5,
   /** 10 MiB */
   maxFileSize: 10 * 1024 * 1024,
+  /** All files of a message. The server holds them in memory, of which a Convex HTTP action has 64 MiB. */
+  maxTotalSize: 10 * 1024 * 1024,
 } as const
 
 /** Why this many files cannot be sent, or `undefined` when they can. */
 export function attachmentCountError(count: number) {
   return count > CHAT_ATTACHMENT_LIMITS.maxCount
     ? `You can attach at most ${CHAT_ATTACHMENT_LIMITS.maxCount} files`
+    : undefined
+}
+
+/** Why files of this size together cannot be sent, or `undefined` when they can. */
+export function attachmentTotalSizeError(bytes: number) {
+  return bytes > CHAT_ATTACHMENT_LIMITS.maxTotalSize
+    ? `The attachments of a message can have at most ${formatFileSize(CHAT_ATTACHMENT_LIMITS.maxTotalSize)} together`
     : undefined
 }
 

@@ -1,6 +1,6 @@
 import type { ChatPart } from './chat'
 import { describe, expect, it } from 'vitest'
-import { appendReasoningPart, appendTextPart, attachmentCountError, getHostedFreeModel, getHostedProvider, getMessageReasoning, getMessageText, HOSTED_AUTO_MODEL, HOSTED_DEFAULT_MODEL, HOSTED_FREE_CHAIN, HOSTED_MODELS, matchesAttachmentAccept, upsertToolPart, windowChatHistory } from './chat'
+import { appendReasoningPart, appendTextPart, attachmentCountError, attachmentTotalSizeError, CHAT_ATTACHMENT_LIMITS, getHostedFreeModel, getHostedProvider, getMessageReasoning, getMessageText, HOSTED_AUTO_MODEL, HOSTED_DEFAULT_MODEL, HOSTED_FREE_CHAIN, HOSTED_MODELS, matchesAttachmentAccept, upsertToolPart, windowChatHistory } from './chat'
 
 describe('matchesAttachmentAccept', () => {
   it('accepts nothing when the list is empty, which means the model takes no files', () => {
@@ -251,5 +251,12 @@ describe('attachmentCountError', () => {
   it('allows up to the limit and explains going over it', () => {
     expect(attachmentCountError(5)).toBeUndefined()
     expect(attachmentCountError(6)).toMatch(/at most 5/)
+  })
+})
+
+describe('attachmentTotalSizeError', () => {
+  it('allows up to the limit and names it when going over', () => {
+    expect(attachmentTotalSizeError(CHAT_ATTACHMENT_LIMITS.maxTotalSize)).toBeUndefined()
+    expect(attachmentTotalSizeError(CHAT_ATTACHMENT_LIMITS.maxTotalSize + 1)).toContain('10 MB')
   })
 })
