@@ -3,8 +3,8 @@ import { joinURL } from 'ufo'
 /**
  * Reloads when a file of this build is gone, and on the way to another page once a newer build is live.
  *
- * Nuxt's own plugin does the same, but also between addresses of one page. The first message of a chat
- * moves it from `/chat` to `/chat/<id>`, where a reload would end the reply.
+ * Nuxt's own plugin does the same, but also when a page only changes its address, such as from `/new` to
+ * `/<id>` on saving. A reload then would end the requests that are still running.
  */
 export default defineNuxtPlugin((nuxtApp) => {
   const router = useRouter()
