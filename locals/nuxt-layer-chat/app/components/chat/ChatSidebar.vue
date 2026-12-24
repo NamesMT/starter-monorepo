@@ -8,12 +8,6 @@ import { toast } from 'vue-sonner'
 import { useChatGlobalsContext } from '#layers/nuxt-layer-chat/app/components/chat/ChatGlobalsProvider.vue'
 import { Button } from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/button'
 import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuTrigger,
-} from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/context-menu'
-import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
@@ -80,27 +74,14 @@ function _mergeToLocalThreads(tFC: Doc<'threads'>[]) {
   }).sort((a, b) => b.timestamp - a.timestamp)))
 }
 
-// Fuck TS in these situations
-// [other, pinned]
-const threadsPartitioned = useArrayReduce(threads, (a, c) => {
-  if (pinnedThreadIds.value.includes(c._id)) {
-    return [
-      a[0],
-      a[1].concat(c),
-    ] as [Doc<'threads'>[], Doc<'threads'>[]]
-  }
-  return [
-    a[0].concat(c),
-    a[1],
-  ] as [Doc<'threads'>[], Doc<'threads'>[]]
-}, [[], []] as [Doc<'threads'>[], Doc<'threads'>[]])
+const pinnedThreads = computed(() => threads.value.filter(thread => pinnedThreadIds.value.includes(thread._id)))
 
 const searchInput = ref('')
+/** The threads that are not pinned and match the search. */
 const filteredThreads = computed(() => {
-  if (!searchInput.value)
-    return threadsPartitioned.value[0]
-  return threadsPartitioned.value[0].filter(thread =>
-    thread.title.toLowerCase().includes(searchInput.value.toLowerCase()),
+  const search = searchInput.value.toLowerCase()
+  return threads.value.filter(thread =>
+    !pinnedThreadIds.value.includes(thread._id) && thread.title.toLowerCase().includes(search),
   )
 })
 
@@ -114,36 +95,24 @@ function unpinThread(thread: Doc<'threads'>) {
   nextTick(() => { document.getElementById(`li_thread_${thread._id}`)?.scrollIntoView({ behavior: 'smooth' }) })
 }
 
-async function _freezeThread(thread: Doc<'threads'>) {
-  const prevVal = thread.frozen
-  thread.frozen = true
+async function toggleFreeze(thread: Doc<'threads'>) {
+  const wasFrozen = thread.frozen
+  thread.frozen = wasFrozen
+    ? undefined
+    : true
 
-  await freezeThread(convex, {
+  const send = wasFrozen
+    ? unfreezeThread
+    : freezeThread
+  await send(convex, {
     threadId: thread._id,
     lockerKey: getLockerKey(thread._id),
   })
     .catch((e) => {
-      thread.frozen = prevVal
+      thread.frozen = wasFrozen
       toast.error(getConvexErrorMessage(e))
     })
 }
-
-async function _unfreezeThread(thread: Doc<'threads'>) {
-  const prevVal = thread.frozen
-  thread.frozen = undefined
-
-  await unfreezeThread(convex, {
-    threadId: thread._id,
-    lockerKey: getLockerKey(thread._id),
-  })
-    .catch((e) => {
-      thread.frozen = prevVal
-      toast.error(getConvexErrorMessage(e))
-    })
-}
-
-const [DefineDeleteBtn, ReuseDeleteBtn] = createReusableTemplate<{ thread: Doc<'threads'> }>()
-const [DefineThreadLiItem, ReuseThreadLiItem] = createReusableTemplate<{ thread: Doc<'threads'>, pinned?: boolean }>()
 </script>
 
 <template>
@@ -168,10 +137,7 @@ const [DefineThreadLiItem, ReuseThreadLiItem] = createReusableTemplate<{ thread:
         <NuxtLink
           :to="{ name: 'chat-all' }"
           class="kit-focus rounded-md block"
-          @pointerdown="
-            ++chatContext.interfaceSRK.value;
-            (sidebarContext.isMobile.value && (sidebarContext.setOpenMobile(false), navigateTo(`/chat`)))
-          "
+          @click.exact="++chatContext.interfaceSRK.value; sidebarContext.setOpenMobile(false)"
         >
           <Button as="span" class="w-full">
             <div class="i-hugeicons:pencil-edit-02 size-4" />
@@ -191,100 +157,17 @@ const [DefineThreadLiItem, ReuseThreadLiItem] = createReusableTemplate<{ thread:
         </div>
       </SidebarGroup>
       <template v-else>
-        <!-- Define some locally reusable items -->
-        <div class="hidden">
-          <DefineDeleteBtn v-slot="{ thread }">
-            <DeleteThreadAlertDialog :thread>
-              <Button tabindex="-1" variant="ghost" size="icon" class="size-7 transition-none">
-                <div class="i-hugeicons:cancel-01" />
-              </Button>
-            </DeleteThreadAlertDialog>
-          </DefineDeleteBtn>
-
-          <DefineThreadLiItem v-slot="{ thread, pinned }">
-            <li :id="`li_thread_${thread._id}`">
-              <ContextMenu>
-                <ContextMenuTrigger>
-                  <!-- Using [&.active] instead of :active-class because of reactivity bug -->
-                  <NuxtLink
-                    :to="`/chat/${thread._id}`"
-                    class="group/thread text-sm px-3 py-2 kit-focus rounded-md flex gap-2 transition-colors items-center relative overflow-hidden [&.router-link-exact-active]:(text-sidebar-accent-foreground font-semibold bg-sidebar-accent) hover:bg-sidebar-accent"
-                    @mousedown.left="navigateTo(`/chat/${thread._id}`);"
-                    @click="navigateTo(`/chat/${thread._id}`); sidebarContext.setOpenMobile(false)"
-                  >
-                    <div class="flex gap-1 h-4 items-center">
-                      <BranchIconButton v-if="thread.parentThread" :thread />
-                      <FrozenIconButton v-if="thread.frozen" :thread />
-                    </div>
-
-                    <Tooltip>
-                      <TooltipTrigger as-child>
-                        <div class="truncate">
-                          {{ thread.title }}
-                        </div>
-                      </TooltipTrigger>
-                      <TooltipContent side="bottom" :side-offset="6">
-                        <p>{{ thread.title }}</p>
-                      </TooltipContent>
-                    </Tooltip>
-
-                    <div
-                      class="px-2 pr-1 will-change-transform bg-sidebar-accent flex gap-1 h-full translate-x-[calc(100%+1rem)] transition-transform items-center right-0 top-0 group-hover/thread:translate-x-0 absolute!"
-                      @click.stop.prevent
-                    >
-                      <div class="opacity-0 h-12 w-8 pointer-events-none transition-opacity bottom-0 right-[100%] top-0 absolute from-sidebar-accent to-transparent bg-gradient-to-l group-hover/thread:opacity-100" />
-                      <Tooltip>
-                        <TooltipTrigger as-child>
-                          <Button
-                            tabindex="-1" variant="ghost" size="icon" class="size-7 transition-none hover:bg-foreground/10!"
-                            @pointerdown.stop.prevent @click.stop.prevent="pinned ? unpinThread(thread) : pinThread(thread)"
-                          >
-                            <div :class="[pinned ? 'i-hugeicons:pin-off' : 'i-hugeicons:pin']" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent side="bottom" :side-offset="6">
-                          <p>{{ pinned ? $t('chat.thread.unpin') : $t('chat.thread.pin') }}</p>
-                        </TooltipContent>
-                      </Tooltip>
-                      <ReuseDeleteBtn :thread />
-                    </div>
-                  </NuxtLink>
-                </ContextMenuTrigger>
-                <ContextMenuContent>
-                  <ContextMenuItem
-                    @click="pinned ? unpinThread(thread) : pinThread(thread)"
-                  >
-                    {{ pinned ? $t('chat.thread.unpin') : $t('chat.thread.pin') }}
-                  </ContextMenuItem>
-                  <ContextMenuItem @select.prevent>
-                    <DeleteThreadAlertDialog :thread>
-                      <p>{{ $t('chat.thread.delete') }}</p>
-                    </DeleteThreadAlertDialog>
-                  </ContextMenuItem>
-                  <ContextMenuItem
-                    @click="thread.frozen
-                      ? _unfreezeThread(thread)
-                      : _freezeThread(thread)"
-                  >
-                    {{ thread.frozen ? $t('chat.thread.unfreeze') : $t('chat.thread.freeze') }}
-                  </ContextMenuItem>
-                  <ContextMenuItem @select.prevent>
-                    <ShareThreadAlertDialog :thread :tip-only="true">
-                      <p>{{ $t('chat.thread.share') }}</p>
-                    </ShareThreadAlertDialog>
-                  </ContextMenuItem>
-                </ContextMenuContent>
-              </ContextMenu>
-            </li>
-          </DefineThreadLiItem>
-        </div>
-
-        <SidebarGroup v-show="threadsPartitioned[1].length" class="flex flex-col gap-2">
+        <SidebarGroup v-show="pinnedThreads.length" class="flex flex-col gap-2">
           <h4 class="text-xs text-muted-foreground font-medium mx-3 flex gap-1 items-center">
             <div class="i-hugeicons:pin" /><div>{{ $t('pinned') }}</div>
           </h4>
           <ul class="space-y-1">
-            <ReuseThreadLiItem v-for="thread in threadsPartitioned[1]" :key="thread._id" :thread="thread" :pinned="true" />
+            <ThreadListItem
+              v-for="thread in pinnedThreads" :key="thread._id"
+              :thread pinned
+              @toggle-pin="unpinThread(thread)"
+              @toggle-freeze="toggleFreeze(thread)"
+            />
           </ul>
         </SidebarGroup>
 
@@ -293,7 +176,12 @@ const [DefineThreadLiItem, ReuseThreadLiItem] = createReusableTemplate<{ thread:
             <div>{{ $t('recent') }}</div>
           </h4>
           <ul class="space-y-1">
-            <ReuseThreadLiItem v-for="thread in filteredThreads" :key="thread._id" :thread="thread" />
+            <ThreadListItem
+              v-for="thread in filteredThreads" :key="thread._id"
+              :thread
+              @toggle-pin="pinThread(thread)"
+              @toggle-freeze="toggleFreeze(thread)"
+            />
           </ul>
         </SidebarGroup>
       </template>
