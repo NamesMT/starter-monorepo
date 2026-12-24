@@ -92,6 +92,11 @@ export default defineNuxtConfig({
     plugins: [
       optimizeExclude() as any,
     ],
+    resolve: {
+      // Its toasts live in module state, and pnpm installs one copy per set of peers: without this
+      // the apps call `toast()` on another copy than the one the layer's `<Sonner>` renders.
+      dedupe: ['vue-sonner'],
+    },
     optimizeDeps: {
       exclude: [
         'clsx',
