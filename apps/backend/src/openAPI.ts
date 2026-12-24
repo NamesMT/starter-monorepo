@@ -86,8 +86,7 @@ Failures return a JSON body matching \`#/components/schemas/Error\`:
 
 ## Quirks
 
-- Unknown paths **outside** \`/api\` fall through to the frontend's SPA fallback (a \`200\` HTML page), so
-  only \`/api/*\` reliably signals a missing route.
+- Unknown paths **outside** \`/api\` get the frontend's HTML \`404\` page, not a plain text answer.
 - CORS allows exactly one origin (\`FRONTEND_URL\`), always with credentials; any other origin
   gets no CORS headers.
 - Behind CloudFront + Lambda Function URL, \`POST\`/\`PUT\` bodies must be signed with an
