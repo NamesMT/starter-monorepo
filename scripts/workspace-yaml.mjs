@@ -15,10 +15,12 @@ export function readDependencies(root) {
   return new Set(files.split('\0')
     .filter(file => file && fs.existsSync(path.join(root, file)))
     .flatMap((file) => {
-      const { dependencies, devDependencies } = JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'))
+      const manifest = JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'))
       return Object.keys({
-        ...dependencies,
-        ...devDependencies,
+        ...manifest.dependencies,
+        ...manifest.devDependencies,
+        ...manifest.optionalDependencies,
+        ...manifest.peerDependencies,
       })
     }))
 }
