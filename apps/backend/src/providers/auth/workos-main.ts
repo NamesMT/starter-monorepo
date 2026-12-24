@@ -1,18 +1,17 @@
 import type { WorkOSOptions } from '@workos-inc/node'
 import type { HonoJsonWebKey } from 'hono/utils/jwt/jws'
-import { DetailedError } from '@namesmt/utils'
 import { WorkOS } from '@workos-inc/node'
 import { env } from 'std-env'
+import { requireEnv } from '#src/helpers/env.js'
 import { lazy } from '#src/helpers/lazy.js'
 
-function missingWorkOSEnvs() {
-  return [
-    'WORKOS_CLIENT_ID',
-    'WORKOS_API_KEY',
-    'WORKOS_REDIRECT_URI',
-    'FRONTEND_URL',
-  ].filter(key => !env[key])
-}
+const workOSEnvs = [
+  'WORKOS_CLIENT_ID',
+  'WORKOS_API_KEY',
+  'WORKOS_REDIRECT_URI',
+  'FRONTEND_URL',
+]
+const missingWorkOSEnvs = () => workOSEnvs.filter(name => !env[name])
 
 /**
  * Reports a half-finished setup at startup, since requests only fail once someone signs in.
@@ -39,13 +38,7 @@ export const getWorkOS = lazy(() => createWorkOS())
 export const getRefreshWorkOS = lazy(() => createWorkOS({ timeout: 3000, maxRetries: 0 }))
 
 function createWorkOS(options: WorkOSOptions = {}) {
-  const missingEnvs = missingWorkOSEnvs()
-  if (missingEnvs.length) {
-    throw new DetailedError(`Authentication is not configured, missing env: ${missingEnvs.join(', ')}`, {
-      statusCode: 503,
-      code: 'AUTH_NOT_CONFIGURED',
-    })
-  }
+  requireEnv('Authentication', 'AUTH_NOT_CONFIGURED', workOSEnvs)
 
   return new WorkOS(env.WORKOS_API_KEY!, {
     clientId: env.WORKOS_CLIENT_ID!,

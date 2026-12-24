@@ -28,6 +28,6 @@ describe('telegram routes without their secrets', () => {
   })
 
   it('accepts no update', async () => {
-    expect((await send('POST', { update_id: 1 })).status).toBe(500)
+    expect((await send('POST', { update_id: 1 })).status).toBe(503)
   })
 })

@@ -1,15 +1,14 @@
 import type { BotFullInfo } from 'grammy/types'
 import { Bot, webhookCallback } from 'grammy'
 import { env } from 'std-env'
+import { requireEnv } from '#src/helpers/env.js'
 
 /**
  * A new bot per call. Set `GRAMMY_MAIN_BOT_INFO` in production: without it, every update first asks
  * Telegram who the bot is.
  */
 export function createGrammy() {
-  const missingEnvs = ['GRAMMY_MAIN_TOKEN', 'GRAMMY_MAIN_WEBHOOK_SECRET_TOKEN'].filter(key => !env[key])
-  if (missingEnvs.length)
-    throw new Error(`Missing required env: ${missingEnvs.join(', ')}`)
+  requireEnv('Telegram', 'TELEGRAM_NOT_CONFIGURED', ['GRAMMY_MAIN_TOKEN', 'GRAMMY_MAIN_WEBHOOK_SECRET_TOKEN'])
 
   const bot = new Bot(env.GRAMMY_MAIN_TOKEN!, {
     botInfo: env.GRAMMY_MAIN_BOT_INFO

@@ -87,9 +87,22 @@ describe('backend runtime', () => {
     expect(res.headers.get('access-control-allow-credentials')).toBe('true')
   })
 
-  it('does not tell the caller what went wrong inside', async () => {
+  it('names the setting that a route misses', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const res = await app.request('/api/dummy/convexTasks')
+
+    expect(res.status).toBe(503)
+    await expect(res.json()).resolves.toMatchObject({
+      code: 'CONVEX_NOT_CONFIGURED',
+      message: expect.stringContaining('CONVEX_URL'),
+    })
+  })
+
+  it('does not tell the caller what went wrong inside', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.stubEnv('CONVEX_URL', 'secret-address')
+    const res = await app.request('/api/dummy/convexTasks')
+    vi.unstubAllEnvs()
 
     expect(res.status).toBe(500)
     await expect(res.json()).resolves.toEqual({ message: 'Internal server error', code: 'INTERNAL_ERROR' })
