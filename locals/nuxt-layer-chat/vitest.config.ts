@@ -16,6 +16,7 @@ export default defineConfig({
     alias: {
       '#imports': fileURLToPath(new URL('test/nuxt-imports.ts', import.meta.url)),
       '#layers/nuxt-layer-chat': fileURLToPath(new URL('.', import.meta.url)),
+      '#layers/nuxt-layer-common': fileURLToPath(new URL('../nuxt-layer-common', import.meta.url)),
     },
   },
   test: {

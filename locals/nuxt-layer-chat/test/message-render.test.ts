@@ -16,7 +16,9 @@ beforeAll(async () => {
   // Nuxt imports these by itself.
   for (const name of [
     'computed',
+    'inject',
     'nextTick',
+    'provide',
     'reactive',
     'ref',
     'useId',
@@ -248,6 +250,97 @@ describe('media of another site', () => {
     ;(details.element as HTMLDetailsElement).open = true
     await details.trigger('toggle')
     expect(wrapper.get('iframe').attributes('src')).toBe('https://media.evil.test/x')
+  })
+})
+
+describe('an opened page', () => {
+  /** The card's `MDC`, without Nuxt. */
+  const MDC = vue.defineComponent({
+    props: {
+      value: { type: String, required: true },
+    },
+    async setup({ value }, { slots }) {
+      const parsed = await parseMarkdown(value, { toc: false, contentHeading: false })
+      return () => slots.default?.(parsed)
+    },
+  })
+
+  async function mountCard() {
+    vi.stubGlobal('useChatContext', () => ({
+      insaneUI: vue.ref(false),
+    }))
+    vi.stubGlobal('useI18n', () => ({
+      ts: (key: string) => key,
+    }))
+    const { default: ChatMessageCard } = await import('../app/components/chat/interface/ChatMessageCard.vue')
+
+    const message = vue.reactive({
+      role: 'assistant',
+      isStreaming: true,
+      parts: [
+        { type: 'text', text: '<iframe src="https://evil.test/opened"></iframe>\n\n<iframe src="https://evil.test/other"></iframe>' },
+      ],
+    })
+    const wrapper = mount({
+      render: () => vue.h(vue.Suspense, null, {
+        default: () => vue.h(ChatMessageCard as any, { message }),
+      }),
+    }, {
+      global: {
+        components: { MDC, MDCRenderer },
+        stubs: Object.fromEntries([
+          'CardBranchOffButton',
+          'CardCopyButton',
+          'CardRegenerateButton',
+          'ChatMessageAttachments',
+        ].map(name => [name, true])),
+        mocks: {
+          $t: (key: string) => key,
+        },
+      },
+    })
+    await vi.waitFor(() => expect(wrapper.findAll('details')).toHaveLength(2))
+    return { wrapper, message }
+  }
+
+  async function toggle(details: any, open: boolean) {
+    details.element.open = open
+    await details.trigger('toggle')
+  }
+
+  it('stays open when the reply ends, and opens nothing else', async () => {
+    const { wrapper, message } = await mountCard()
+    const before = wrapper.get('details')
+    await toggle(before, true)
+
+    message.isStreaming = false
+    await vi.waitFor(() => expect(wrapper.get('details').element).not.toBe(before.element))
+
+    expect(wrapper.findAll('details').map(details => (details.element as HTMLDetailsElement).open)).toEqual([true, false])
+    expect(wrapper.findAll('iframe').map(iframe => iframe.attributes('src'))).toEqual(['https://evil.test/opened'])
+  })
+
+  it('stays closed once the user closed it', async () => {
+    const { wrapper, message } = await mountCard()
+    const before = wrapper.get('details')
+    await toggle(before, true)
+    await toggle(before, false)
+
+    message.isStreaming = false
+    await vi.waitFor(() => expect(wrapper.get('details').element).not.toBe(before.element))
+
+    expect(wrapper.find('iframe').exists()).toBe(false)
+  })
+
+  it('does not load another address that takes its place', async () => {
+    const { wrapper, message } = await mountCard()
+    await toggle(wrapper.get('details'), true)
+
+    message.isStreaming = false
+    message.parts[0]!.text = '<iframe src="https://evil.test/new"></iframe>'
+    await vi.waitFor(() => expect(wrapper.findAll('details')).toHaveLength(1))
+
+    expect(wrapper.find('iframe').exists()).toBe(false)
   })
 })
 

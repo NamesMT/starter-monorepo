@@ -10,14 +10,25 @@ const { src } = defineProps<{
 
 const embed = computed(() => resolveEmbed(src, location.href))
 
-const open = ref(false)
+/** From the message's card, as this component is made anew when the reply ends. */
+const openEmbeds = inject('openEmbeds', () => reactive(new Set<string>()), true)
+
+const isOpen = computed(() => !!embed.value && openEmbeds.has(embed.value.href))
+
+function onToggle(event: Event) {
+  if ((event.target as HTMLDetailsElement).open)
+    openEmbeds.add(embed.value!.href)
+  else
+    openEmbeds.delete(embed.value!.href)
+}
 </script>
 
 <template>
   <details
     v-if="embed"
     class="text-sm text-card-foreground my-2 border rounded-md bg-card overflow-hidden"
-    @toggle="open = ($event.target as HTMLDetailsElement).open"
+    :open="isOpen"
+    @toggle="onToggle"
   >
     <summary class="px-3 py-2 rounded-md flex gap-2 cursor-pointer transition-colors items-center hover:text-accent-foreground hover:bg-accent">
       <div class="i-hugeicons:browser shrink-0 h-4 w-4" />
@@ -28,7 +39,7 @@ const open = ref(false)
 
     <!-- Loaded only while open, so nothing is requested before the click. -->
     <iframe
-      v-if="open"
+      v-if="isOpen"
       :key="embed.href"
       :src="embed.href"
       :title="embed.host"

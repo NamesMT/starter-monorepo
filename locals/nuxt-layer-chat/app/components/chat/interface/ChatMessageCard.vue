@@ -33,6 +33,9 @@ const messageComponents = {
 
 const pageUrl = location.href
 
+/** Addresses of the embedded pages that the user opened in this message. */
+provide('openEmbeds', reactive(new Set<string>()))
+
 /** The inline editor for this card, started by the edit button. */
 const isEditing = ref(false)
 
