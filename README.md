@@ -221,7 +221,7 @@ hh start app
 
 * **HTTPS:** open the panel at `http://127.0.0.1:3999` (from another computer, first run `ssh -L 3999:127.0.0.1:3999 <server>`). Under **Others → Reverse Proxy**, install the engine and, on Linux, run the `setcap` command shown there. Then enter your e-mail, add a route from your domain to `app`, switch the proxy on and press **Save**. The internet must reach ports 80 and 443 of the server.
 * **Start at boot:** `hh down`, then `hh service install`. On Linux, also run `loginctl enable-linger`.
-* **Update:** `hh deploy app`. The running server keeps its own copy of the site until the new version is built, and stays if a step fails. The switch is a restart, during which requests fail for a moment: about 0.2 seconds on our test machine.
+* **Update:** `hh deploy app`. The running server keeps its own copy of the site until the new version is built, and stays if a step fails. The switch is a restart, during which new requests fail: about 0.2 seconds on our test machine, and up to 5 more while a slow request finishes.
 * **Go back:** `.server/current.mjs` starts the newest version. It says how to return to the one before.
 * **More settings:** `hh edit app --set env.NAME=value`, and `hh secret set app WORKOS_API_KEY` for that secret. Then `hh restart app`, or `hh deploy app` after changing a `NUXT_PUBLIC_*` value.
 

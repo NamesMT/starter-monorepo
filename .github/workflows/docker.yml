@@ -46,6 +46,7 @@ jobs:
           check '200 application/json' /api/auth/authState
           check '404 text/plain' /api/unknown
           curl -sS http://localhost:3000/ | grep -q https://app.example.org
+          curl -sSI http://localhost:3000/ | grep -i '^content-security-policy:'
       - name: Check that it stops cleanly
         run: |
           docker stop app

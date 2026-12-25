@@ -15,7 +15,7 @@ export default $config({
     }
   },
   async run() {
-    const { existsSync } = await import('node:fs')
+    const { existsSync, readFileSync } = await import('node:fs')
     const { env, loadEnvFile } = await import('node:process')
 
     // The first file that sets a variable wins, and the shell wins over all of them.
@@ -56,6 +56,18 @@ export default $config({
         : []
     }))
 
+    // The headers for `/*`, the first rule of the file. An empty line ends it.
+    const lines = readFileSync(`${$cli.paths.root}/apps/frontend/public/_headers`, 'utf8').split(/\r?\n/)
+    const siteHeaders: Record<string, { value: string }> = {}
+    for (const line of lines.slice(lines.indexOf('/*') + 1, lines.indexOf(''))) {
+      const [name = '', ...value] = line.trim().split(': ')
+      if (!name.startsWith('#')) {
+        siteHeaders[name.toLowerCase()] = {
+          value: value.join(': '),
+        }
+      }
+    }
+
     // One address for the frontend and the API. In `sst dev` the frontend runs on your machine instead.
     const router = $dev
       ? undefined
@@ -75,13 +87,13 @@ export default $config({
                 if (uri.startsWith("/chat/")) uri = "/200.html";
                 if (!uri.startsWith("/api/")) event.request.uri = uri;`,
             },
-            // The same headers as in apps/frontend/public/_headers, on the API's answers too.
+            // The headers for `/*` in apps/frontend/public/_headers, on the API's answers too.
             // And status 404 for the page below: S3 finds it, so it answers 200.
             viewerResponse: {
               injection: `
                 const headers = event.response.headers;
-                headers["x-content-type-options"] = headers["x-content-type-options"] || { value: "nosniff" };
-                headers["x-frame-options"] = headers["x-frame-options"] || { value: "SAMEORIGIN" };
+                const siteHeaders = ${JSON.stringify(siteHeaders)};
+                for (const name in siteHeaders) headers[name] = headers[name] || siteHeaders[name];
                 const cache = headers["cache-control"];
                 if (event.response.statusCode === 200 && cache && cache.value.endsWith("not-found")) {
                   event.response.statusCode = 404;

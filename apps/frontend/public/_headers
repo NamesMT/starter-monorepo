@@ -2,6 +2,8 @@
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
+  # To extend it, see "Content Security Policy" in apps/frontend/README.md
+  Content-Security-Policy: object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
 
 # The names of these files change with their content.
 /_nuxt/*
