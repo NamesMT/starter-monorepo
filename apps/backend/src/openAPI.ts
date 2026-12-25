@@ -49,7 +49,8 @@ Authentication is a **sealed session cookie**, not a bearer token.
 2. AuthKit redirects back to \`GET /api/auth/callback?code=…\`.
 3. The callback exchanges the code, stores the WorkOS user plus its access/refresh tokens in the
    \`backend-auth\` cookie (sealed and \`HttpOnly\`, \`Secure\`, \`SameSite=Lax\`, 90 min), and redirects to
-   \`path\` on the frontend.
+   \`path\` on the frontend. When sign-in cannot finish, it redirects there without a new session and
+   with \`signIn=failed\` in the query.
 4. \`GET /api/auth/authState\` reports the current session; \`GET /api/auth/logout\` revokes it.
 
 A non-browser client must persist and replay the \`Set-Cookie\` headers; there is no header-based

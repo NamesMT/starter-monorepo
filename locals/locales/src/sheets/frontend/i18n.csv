@@ -56,6 +56,8 @@ pages.test.section.convex.title,,Convex Integration Test,Prueba de Integración 
 pages.test.description,,A page for testing various components and integrations.,Una página para probar varios componentes e integraciones.,Une page pour tester divers composants et intégrations.,Страница для тестирования различных компонентов и интеграций.,Một trang để thử nghiệm các thành phần và tích hợp khác nhau.,用于测试各种组件和集成的页面。
 pages.test.intro,,This is just a simple page to test stuff.,Esta es solo una página simple para probar cosas.,Ceci est juste une page simple pour tester des choses.,Это просто простая страница для тестирования.,Đây chỉ là một trang đơn giản để thử nghiệm mọi thứ.,这只是一个用于测试的简单页面。
 pages.test.title,,Test,Prueba,Test,Тест,Kiểm tra,测试
+signInFailed,Shown after coming back from a sign-in that was cancelled or failed,Sign-in was not completed,No se completó el inicio de sesión,La connexion n'a pas abouti,Вход не завершён,Đăng nhập chưa hoàn tất,登录未完成
 signInNotConfigured,Shown on the disabled sign-in button of a site without sign-in,Sign-in is not set up,El inicio de sesión no está configurado,La connexion n'est pas configurée,Вход не настроен,Đăng nhập chưa được thiết lập,尚未设置登录功能
 skipToContent,"First link of a page, shown on keyboard focus",Skip to content,Saltar al contenido,Aller au contenu,Перейти к содержимому,Bỏ qua đến nội dung,跳到内容
 nickname,,Nickname,Apodo,Pseudo,Никнейм,Biệt danh,昵称
+tryAgain,Button that starts sign-in again,Try again,Reintentar,Réessayer,Повторить,Thử lại,重试

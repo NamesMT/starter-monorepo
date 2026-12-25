@@ -17,6 +17,6 @@ export interface HonoEnv {
   }
   Variables: {
     'session': CookieState<any>
-    'backend-auth': CookieState<{ userAuth?: UserAuthState } & Record<string, any>>
+    'backend-auth': CookieState<{ userAuth?: UserAuthState, signIns?: { state: string, path: string }[] } & Record<string, any>>
   }
 }

@@ -1,9 +1,34 @@
 <script setup lang="ts">
 import { toast } from 'vue-sonner'
 
+const { ts } = useI18n()
+
+// The backend sends people back like this when they cancelled, or sign-in could not finish.
+const route = useRoute()
+const router = useRouter()
+// Once the page is ready: toasts from before `Sonner` is mounted are lost.
+onNuxtReady(() => {
+  if (route.query.signIn !== 'failed')
+    return
+  router.replace({
+    query: { ...route.query, signIn: undefined },
+    hash: route.hash,
+  })
+
+  // Texts are read when shown, as the saved language may still be loading.
+  toast.error(() => ts('signInFailed'), {
+    id: 'sign-in-failed',
+    duration: Infinity,
+    closeButton: true,
+    action: {
+      get label() { return ts('tryAgain') },
+      onClick: () => navigateTo(getSignInUrl(), { external: true }),
+    },
+  })
+})
+
 // Checked once an hour. Open pages keep working on the old version until reloaded, which
 // also happens on the way to another page.
-const { ts } = useI18n()
 const { onAppOutdated } = useSkewProtection()
 let shownId: string | undefined
 onAppOutdated((manifest) => {
