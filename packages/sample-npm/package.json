@@ -1,7 +1,7 @@
 {
   "name": "@namesmt/starter-monorepo",
   "type": "module",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The sample npm package of the starter-monorepo repository",
   "license": "MIT",
   "repository": {
