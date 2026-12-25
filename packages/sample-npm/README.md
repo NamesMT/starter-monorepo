@@ -1,9 +1,9 @@
-# @namesmt/starter-greeting
+# starter-monorepo
 
-A typed ESM library for Node.js 22 and newer. After installing the package, import its named export.
+The sample npm package of the [starter-monorepo](https://github.com/NamesMT/starter-monorepo) repository: a small typed ESM library that shows how packages are built, tested and released there.
 
 ```ts
-import { greet } from '@namesmt/starter-greeting'
+import { greet } from 'starter-monorepo'
 
 console.log(greet('Ada')) // Hello, Ada!
 console.log(greet()) // Hello, world!

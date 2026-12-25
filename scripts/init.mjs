@@ -266,7 +266,7 @@ function keepOnlyPackages() {
   keepOnly('.vscode', 'extensions.json', 'settings.json')
   keepOnly('locals', 'tsconfig')
   keepOnly('locals/tsconfig', 'base.tsconfig.json', 'package.json')
-  keepOnly('scripts', 'release-target.mjs', 'verify-release.mjs')
+  keepOnly('scripts', 'cargo.mjs', 'release-target.mjs', 'verify-release.mjs')
 
   editJson('locals/tsconfig/package.json', manifest => delete manifest.devDependencies)
   editJson('package.json', (manifest) => {
@@ -309,7 +309,7 @@ function keepOnlyPackages() {
   filterSections(root, {
     allowBuilds: name => builds.includes(name),
     catalog: name => dependencies.has(name),
-    minimumReleaseAgeExclude: () => false,
+    minimumReleaseAgeExclude: entry => dependencies.has(entry.replace(/(?<=.)@.*/, '')),
     overrides: () => false,
     packages: name => name !== 'apps/*',
   })
@@ -348,6 +348,9 @@ const replacements = new Map([
   ['@namesmt/starter-', `${scope}/`],
   ['starter-monorepo', name],
 ])
+// The names of a crate can't start with a digit, and its identifier has no dashes.
+const crateName = name.replace(/^(?=\d)/, 'app-')
+replacements.set('starter_monorepo', crateName.replaceAll('-', '_'))
 // One pass, so that inserted text is not replaced again.
 const templateText = new RegExp([
   ...replacements.keys(),
@@ -359,7 +362,9 @@ for (const file of run('git', 'ls-files', '-z').split('\0')) {
   if (!file || !fs.existsSync(target))
     continue
   const text = fs.readFileSync(target, 'utf8')
-  const next = text.replace(initLines, '').replace(templateText, match => replacements.get(match))
+  const next = text.replace(initLines, '').replace(templateText, match => match === 'starter-monorepo' && file.startsWith('packages/sample-rust/')
+    ? crateName
+    : replacements.get(match))
   if (next !== text)
     fs.writeFileSync(target, next)
 }

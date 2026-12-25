@@ -1,0 +1,9 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    // The test runs the built command, which loads the built library.
+    "test": {
+      "dependsOn": ["transit", "^build"]
+    }
+  }
+}

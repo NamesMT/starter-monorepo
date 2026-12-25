@@ -6,6 +6,7 @@ minimumReleaseAgeExclude:
   - hono-adapter-aws-lambda@3.0.0
   - hono-cookie-state@0.3.0
   - kontroll@2.0.1
+  - repo-release@0.9.0
   - spreadsheet-i18n@0.4.2
 
 trustPolicy: no-downgrade
@@ -112,7 +113,7 @@ catalog:
   pg: ^8.23.1
   publint: ^0.3.25
   reka-ui: ^2.12.0
-  repo-release: ^0.8.0
+  repo-release: ^0.9.0
   semver: ^7.8.6
   shadcn-nuxt: ^2.9.0
   shiki: ^4.8.2

@@ -1,0 +1,13 @@
+[package]
+name = "starter-monorepo"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.85"
+description = "The sample Rust crate of the starter-monorepo repository"
+license = "MIT"
+repository = "https://github.com/NamesMT/starter-monorepo"
+include = [
+  "/src",
+  "/LICENSE",
+  "/README.md"
+]

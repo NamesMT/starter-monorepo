@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import process from 'node:process'
 import { parseArgs } from 'node:util'
-import { greet } from '@namesmt/starter-greeting'
+import { greet } from 'starter-monorepo'
 
 const usage = 'Usage: greet [--help] [name]'
 

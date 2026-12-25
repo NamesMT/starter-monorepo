@@ -1,19 +1,20 @@
 {
-  "name": "@namesmt/starter-greeting-cli",
+  "name": "starter-monorepo",
   "type": "module",
   "version": "0.0.0",
-  "description": "Example greeting command for Node.js",
+  "description": "The sample npm package of the starter-monorepo repository",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/NamesMT/starter-monorepo.git",
-    "directory": "packages/greeting-cli"
+    "directory": "packages/sample-npm"
   },
   "publishConfig": {
     "access": "public"
   },
-  "bin": {
-    "greet": "dist/cli.mjs"
+  "sideEffects": false,
+  "exports": {
+    ".": "./dist/index.js"
   },
   "files": [
     "dist"
@@ -31,7 +32,6 @@
   },
   "devDependencies": {
     "@local/tsconfig": "workspace:*",
-    "@namesmt/starter-greeting": "workspace:*",
     "@types/node": "catalog:",
     "publint": "catalog:",
     "tsdown": "catalog:",

@@ -89,7 +89,7 @@ Delete the folder, then what refers to it, then run `pnpm install` and `pnpm run
 
 - **AI chat**: `node scripts/remove-chat.mjs`. Do this before you remove `frontend` or `backend-convex`.
 - **`apps/frontend-second`**: no code refers to it, only docs and port 3301 in `.devcontainer`.
-- **`packages/*`**: also `packages/*` in `pnpm-workspace.yaml`, `.github/workflows/release.yml`, `scripts/release-target.mjs`, `scripts/verify-release.mjs` with its call in the root `check` script, the root scripts `repo-release` and `release:check`, and the root dependencies `repo-release`, `publint` and `semver`.
+- **`packages/*`**: also `packages/*` in `pnpm-workspace.yaml`, `.github/workflows/release.yml`, `scripts/cargo.mjs`, `scripts/release-target.mjs`, `scripts/verify-release.mjs` with its call in the root `check` script, the root scripts `repo-release` and `release:check`, and the root dependencies `repo-release`, `publint` and `semver`.
 - **`apps/backend-convex`**:
   - `apps/backend`: `src/providers/baas`, `src/api/dummy/convexTasks.ts` and their uses in `src/api/$.ts`, `src/api/dummy/hello.ts`, `src/dev.ts` and `test/api.test.ts`.
   - `apps/frontend`: `ConvexIntegrationTest.vue` with its use in `pages/test.vue`, and `getConvexEnvs` in `nuxt.config.ts`.

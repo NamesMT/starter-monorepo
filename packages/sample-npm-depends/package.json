@@ -1,20 +1,19 @@
 {
-  "name": "@namesmt/starter-greeting",
+  "name": "@namesmt/starter-sample-npm-depends",
   "type": "module",
   "version": "0.0.0",
-  "description": "Example greeting library for TypeScript",
+  "description": "A sample command that uses another package of the starter-monorepo repository",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/NamesMT/starter-monorepo.git",
-    "directory": "packages/greeting"
+    "directory": "packages/sample-npm-depends"
   },
   "publishConfig": {
     "access": "public"
   },
-  "sideEffects": false,
-  "exports": {
-    ".": "./dist/index.js"
+  "bin": {
+    "greet": "dist/cli.mjs"
   },
   "files": [
     "dist"
@@ -29,6 +28,9 @@
     "test:watch": "vitest",
     "test:types": "tsc --noEmit",
     "prepack": "pnpm run build"
+  },
+  "dependencies": {
+    "starter-monorepo": "workspace:^"
   },
   "devDependencies": {
     "@local/tsconfig": "workspace:*",

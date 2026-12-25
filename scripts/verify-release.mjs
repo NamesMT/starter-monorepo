@@ -58,12 +58,20 @@ try {
 
   const publishable = spawnSync(process.execPath, [script, '@fixture/example', '0.1.0'], { cwd: root, env, encoding: 'utf8' })
   assert.equal(publishable.status, 0, publishable.stderr)
-  assert.equal(publishable.stdout.trim(), 'path=packages/example\npublish=true')
+  assert.equal(publishable.stdout.trim(), 'path=packages/example\nnpm=true\ncrate=false')
+
+  fs.mkdirSync(path.join(root, 'packages/crate'))
+  fs.writeFileSync(path.join(root, 'packages/crate/package.json'), JSON.stringify({ name: 'crate', version: '0.0.0', private: true }))
+  const crate = () => spawnSync(process.execPath, [script, 'crate', '0.1.0'], { cwd: root, env, encoding: 'utf8' }).stdout.trim()
+  fs.writeFileSync(path.join(root, 'packages/crate/Cargo.toml'), '[package]\nname = "crate"\npublish = false\n')
+  assert.equal(crate(), 'path=packages/crate\nnpm=false\ncrate=false')
+  fs.writeFileSync(path.join(root, 'packages/crate/Cargo.toml'), '[package]\nname = "crate"\n')
+  assert.equal(crate(), 'path=packages/crate\nnpm=false\ncrate=true')
 
   const unknown = spawnSync(process.execPath, [script, 'unknown'], { cwd: root, env, encoding: 'utf8' })
   assert.equal(unknown.status, 1)
   // The private `fixture` is not offered.
-  assert.deepEqual(unknown.stderr.match(/(?<=^ {2}- ).+/gm), ['@fixture/example'])
+  assert.deepEqual(unknown.stderr.match(/(?<=^ {2}- ).+/gm).sort(), ['@fixture/example', 'crate'])
 
   const retry = (name, version) => spawnSync(process.execPath, [
     script,
@@ -71,7 +79,7 @@ try {
     version,
     '--publish-only',
   ], { cwd: root, env, encoding: 'utf8' })
-  assert.match(retry('fixture', '1.0.0-rc.2').stderr, /public package/)
+  assert.match(retry('fixture', '1.0.0-rc.2').stderr, /package that is published/)
   assert.match(retry('@fixture/example', '0.1.0').stderr, /current version/)
   assert.match(retry('@fixture/example', '0.0.0').stderr, /missing release tag/)
   git('tag', '@fixture/example@0.0.0')
@@ -86,7 +94,7 @@ try {
   const automatic = run('')
   assert.equal(automatic.status, 0, automatic.stderr)
   assert.match(automatic.stdout, /^path=\.$/m)
-  assert.match(automatic.stdout, /^publish=false$/m)
+  assert.match(automatic.stdout, /^npm=false$/m)
 }
 finally {
   fs.rmSync(root, { recursive: true, force: true })

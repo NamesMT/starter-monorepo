@@ -7,6 +7,7 @@
  * append this straight to $GITHUB_OUTPUT while the log stays readable.
  */
 import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import semver from 'semver'
@@ -29,20 +30,30 @@ const packages = JSON.parse(
     '--json',
   ], { cwd: root, encoding: 'utf8' }),
 )
+/** Whether the package holds a Rust crate for crates.io, beside its package.json. */
+function hasCrate(entry) {
+  const manifest = path.join(entry.path, 'Cargo.toml')
+  const cargo = fs.existsSync(manifest)
+    ? fs.readFileSync(manifest, 'utf8')
+    : ''
+  return /^\[package\]/m.test(cargo) && !/^publish *= *false/m.test(cargo)
+}
+
 const target = packages.find(entry => entry.name === pkgName)
 
 if (!target) {
-  console.error(`[release] no workspace package named "${pkgName}" — for npm:`)
-  for (const entry of packages.filter(entry => !entry.private))
+  console.error(`[release] no workspace package named "${pkgName}" — published ones:`)
+  for (const entry of packages.filter(entry => !entry.private || hasCrate(entry)))
     console.error(`  - ${entry.name}`)
   process.exit(1)
 }
 
 const current = target.version ?? '0.0.0'
+const isCrate = hasCrate(target)
 
 if (process.argv[4] === '--publish-only') {
-  if (target.private || !requested || semver.valid(requested) !== requested || requested !== current) {
-    console.error('[release] --publish-only requires the current version of a public package')
+  if ((target.private && !isCrate) || !requested || semver.valid(requested) !== requested || requested !== current) {
+    console.error('[release] --publish-only requires the current version of a package that is published')
     process.exit(1)
   }
 
@@ -77,11 +88,12 @@ else if (requested.length > 0) {
 
 console.error(`[release] ${pkgName}: ${current} -> ${requested || '(bumped from the commits)'}`)
 
-// npm refuses to publish a package whose package.json sets `"private": true`, so a private package
-// still gets the changelog, tag and GitHub release, but no publish.
+// npm refuses a package whose package.json sets `"private": true`. If it isn't a crate either, it still
+// gets the changelog, tag and GitHub release.
 const isPrivate = target.private === true
-if (isPrivate)
+if (isPrivate && !isCrate)
   console.error(`[release] ${pkgName} is "private" — publish will be skipped`)
 
 console.log(`path=${path.relative(root, target.path) || '.'}`)
-console.log(`publish=${isPrivate ? 'false' : 'true'}`)
+console.log(`npm=${!isPrivate}`)
+console.log(`crate=${isCrate}`)

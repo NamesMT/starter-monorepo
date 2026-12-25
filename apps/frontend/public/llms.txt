@@ -3,7 +3,7 @@
 > An open-source (MIT), multi-purpose monorepo starter, built on pnpm and Turborepo. Take the full web stack, or strip it down to what you need: Nuxt 4 sites, a typed Hono API with OpenAPI, optional Convex, sign-in, translations, npm packages and a removable AI chat.
 
 - Good fit: a Vue web app with its own API, several apps that share code, or a repository of npm packages.
-- Other languages: it ships only TypeScript. Rust and others can be added as workspace packages, checked and cached with the rest: see Packages below.
+- Other languages: a sample Rust crate is checked and released with the npm packages. More can be added as workspace packages: see Packages below.
 - Not included: React, payments, e-mail, an admin panel. Pages are static files, not rendered per request.
 - Setups for hosting: Cloudflare Workers, your own server, containers, static hosts, and AWS (not yet tried on a real account).
 
@@ -25,7 +25,7 @@ Options of the last command: `--no-chat` leaves out the AI chat, `--url https://
 - [AGENTS.md](https://raw.githubusercontent.com/NamesMT/starter-monorepo/main/AGENTS.md): structure, conventions, and recipes for common changes
 - [Architecture](https://raw.githubusercontent.com/NamesMT/starter-monorepo/main/docs/ARCHITECTURE.md): how the sites, the API and the shared code fit together
 - [Workflows](https://raw.githubusercontent.com/NamesMT/starter-monorepo/main/docs/WORKFLOWS.md): local setups, tests, CI, and removing parts
-- [Packages](https://raw.githubusercontent.com/NamesMT/starter-monorepo/main/packages/README.md): adding and releasing npm packages, and adding Rust or another language
+- [Packages](https://raw.githubusercontent.com/NamesMT/starter-monorepo/main/packages/README.md): adding and releasing npm packages and Rust crates, and adding another language
 
 ## Optional
 

@@ -1,99 +1,60 @@
 # Packages
 
-Packages published to npm. Each has its own version, changelog and release.
+Packages published to npm or crates.io. Each has its own version, changelog and release.
 
-| Directory | Package | Output |
+| Directory | Published as | |
 | --- | --- | --- |
-| [greeting](./greeting/README.md) | `@namesmt/starter-greeting` | ESM library with TypeScript declarations |
-| [greeting-cli](./greeting-cli/README.md) | `@namesmt/starter-greeting-cli` | Standalone `greet` executable |
+| [sample-npm](./sample-npm/README.md) | `starter-monorepo` on npm | ESM library with TypeScript declarations |
+| [sample-npm-depends](./sample-npm-depends/README.md) | `@namesmt/starter-sample-npm-depends` on npm | A command that uses `sample-npm` |
+| [sample-rust](./sample-rust/README.md) | `starter-monorepo` on crates.io | Rust library |
 
-[tsdown](https://tsdown.dev/) builds them, [publint](https://publint.dev/) then checks what would be published, and [Vitest](https://vitest.dev/) tests behaviour and types.
-
-The CLI bundles the library from source, so either can be released first. Release the CLI again to include later library fixes.
+[tsdown](https://tsdown.dev/) builds the npm packages, [publint](https://publint.dev/) then checks what would be published, and [Vitest](https://vitest.dev/) tests behaviour and types. Cargo does all of that for the crate; without [Rust](https://rustup.rs/), its checks are skipped.
 
 ## Add a package
 
-1. Copy the sample that fits: `cp -r packages/greeting packages/my-lib`
+1. Copy the sample that fits: `cp -r packages/sample-npm packages/my-lib`
 2. In its `package.json`, change `name`, `description` and `repository.directory`, and set `version` to `0.0.0`. Delete its `CHANGELOG.md` if it has one, and rewrite its README.
 3. Run `pnpm install`.
 
-Another package here uses it with `"<name>": "workspace:*"` in its dependencies. That resolves to `dist`, so build the library first, or point `paths` in `tsconfig.json` at its source and bundle it, as `greeting-cli` does.
+Another package here uses it with `"<name>": "workspace:^"` in its dependencies. That resolves to `dist`: `sample-npm-depends` points `paths` in `tsconfig.json` at the source for its types, and its `turbo.json` builds the library before the tests.
 
 `pnpm -F <name> build` and `pnpm -F <name> test` run one package's tasks.
 
 ## Another language
 
-Any folder of the workspace can hold another language: give it a `package.json` whose scripts call its tools, and `pnpm run check` and Turborepo's cache include it. For a Rust crate:
+Any folder here can hold another language: give it a `package.json` whose scripts call its tools, and `pnpm run check` includes it.
 
-1. Run `cargo new packages/my-crate`, and add three files to it:
+For another Rust crate, copy `packages/sample-rust` without its `target` folder. Change the names and versions in `Cargo.toml` and `package.json`, then run `cargo check` there and `pnpm install`. Its `package.json` stays `"private": true`, which only means that npm doesn't get it. `scripts/cargo.mjs` skips the work where Rust is not installed, except on GitHub. For formatting, run `cargo fmt`: `pnpm run lint:fix` is only ESLint.
 
-   `package.json`, where `private` keeps it off npm:
-
-   ```json
-   {
-     "name": "my-crate",
-     "version": "0.0.0",
-     "private": true,
-     "scripts": {
-       "build": "cargo build --release",
-       "lint": "cargo fmt --check && cargo clippy --all-targets -- -D warnings",
-       "test": "cargo test"
-     }
-   }
-   ```
-
-   `turbo.json`, with what to cache of a build. A library has no such file: use `[]`.
-
-   ```json
-   {
-     "extends": ["//"],
-     "tasks": {
-       "build": {
-         "outputs": ["target/release/my-crate"]
-       }
-     }
-   }
-   ```
-
-   `rust-toolchain.toml`, with the version you use. A new one then runs everything again:
-
-   ```toml
-   [toolchain]
-   channel = "1.101.0"
-   components = [
-     "clippy",
-     "rustfmt"
-   ]
-   ```
-
-2. Run `cargo generate-lockfile` in its folder and `pnpm install`, then `pnpm run check`. Commit both lockfiles.
-3. In `quickcheck.yml` and `release.yml` in `.github/workflows`, add this before `pnpm run check`:
-
-   ```yaml
-   - run: rustup toolchain install
-     working-directory: packages/my-crate
-   ```
-
-Every file that git doesn't ignore is an input, so a changed `.rs` file runs the tasks again; `target/` is ignored already. `pnpm run lint:fix` is only ESLint: use `cargo fmt` here. If you set `CARGO_HOME` or `RUSTUP_HOME` yourself, add them to `globalPassThroughEnv` in the root `turbo.json`.
-
-A package that needs the crate's build lists `"my-crate": "workspace:*"` in its dependencies, and is then built after it.
+For other tools, write their commands as the `lint`, `test` and `build` scripts, and install them in `quickcheck.yml` and `release.yml` in `.github/workflows` if GitHub's runners don't have them. In a `turbo.json` like the one of `sample-rust`, name what a build writes as `outputs`, or turn the cache off.
 
 ## Release a package
 
-Releases run from **Actions → Release → Run workflow** ([`release.yml`](../.github/workflows/release.yml)), one package per run. The workflow runs `check`, then [`repo-release`](https://github.com/namesmt/repo-release) writes the package's `CHANGELOG.md`, bumps its version, commits, tags `<package>@<version>`, pushes, creates the GitHub release and publishes to npm. A push to `main` publishes nothing.
+Releases run from **Actions → Release → Run workflow** ([`release.yml`](../.github/workflows/release.yml)), one package per run, or from a terminal:
 
-The first time:
+```sh
+gh workflow run release.yml -f package=sample-rust -f version=0.1.0 -f dry-run=true
+```
 
-1. Preview with **dry-run** and an explicit version such as `0.1.0`. This checks the npm tarball and prints the changelog, and changes nothing.
-2. If npm wants the package to exist before you can set it up: run the workflow with **publish** unchecked, then check out the new tag, run `pnpm install`, and in the package's directory run `pnpm publish --access public --no-git-checks` once.
-3. On npmjs.com, set the package's [trusted publisher](https://docs.npmjs.com/trusted-publishers/): your GitHub owner and repository, and `release.yml`. No npm token is needed after that.
+`package` is the name in `package.json`. The workflow runs `check`, then [`repo-release`](https://github.com/NamesMT/repo-release) writes the package's `CHANGELOG.md`, bumps its version, commits, tags `<package>@<version>`, pushes, creates the GitHub release and publishes. A push to `main` publishes nothing.
 
-From then on, run the workflow with **publish** checked. Leave the version empty to bump it from the commits, or give a higher one without a leading `v`. `pnpm run release:check <package> [version]` checks a version beforehand.
+Leave the version empty to bump it from the commits, or give a higher one without a leading `v`. **dry-run** prints the changelog and every step, and changes nothing. A package with `"private": true` and no crate gets a changelog, tag and GitHub release, but is never published. Release a package before the ones that depend on it.
 
-A package with `"private": true` gets a changelog, tag and GitHub release, but is never published.
+### The first time
 
-### If only the npm upload failed
+Both registries can trust this workflow, so no token is stored. crates.io only offers that for a crate that exists, and npm may ask for the same. So publish the first version yourself:
 
-Look on npm for the version and for pending approvals first; indexing takes a while. Then run the workflow for the same package and its current version, with **publish**, **publish-only** and **dry-run** checked. Uncheck **dry-run** to upload. Prereleases use the `next` tag.
+1. Try **dry-run** with a version such as `0.1.0`.
+2. Run the workflow with that version and **publish** unchecked. Then check out the new tag and run `pnpm install`.
+3. In the package's directory, publish once:
+   - npm: `pnpm publish --access public --no-git-checks`, after `npm login`
+   - crates.io: `cargo publish`, after `cargo login` with a [token](https://crates.io/settings/tokens). The account needs a verified e-mail address.
+4. Set your GitHub owner, repository and `release.yml` as the trusted publisher: [on npmjs.com](https://docs.npmjs.com/trusted-publishers/) in the package's settings, [on crates.io](https://crates.io/docs/trusted-publishing) in the crate's.
+
+From then on, run the workflow with **publish** checked. A version can never be replaced on either registry.
+
+### If only the upload failed
+
+Look on the registry for the version first, and on npm for pending approvals; indexing takes a while. Then run the workflow for the same package and its current version, with **publish**, **publish-only** and **dry-run** checked. Uncheck **dry-run** to upload. npm gets prereleases under the `next` tag.
 
 The retry needs the GitHub release, its tag and an unpublished version, and refuses if any file other than `release.yml` changed since that tag.

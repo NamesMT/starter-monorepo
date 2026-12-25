@@ -1,25 +1,25 @@
 name: Release
 
-# Manual, per-package release for this monorepo. Dispatch with the workspace package to ship:
+# Manual release of one package of this monorepo, for npm or crates.io. Dispatch it with the package:
 #   * resolves the package and checks the requested version against the one on disk
 #   * runs `check` across the workspace
-#   * hands the package to repo-release, which writes its changelog, bumps its package.json,
-#     commits it, tags `<package>@<version>`, pushes, creates the GitHub release and — for a
-#     package that is not `"private"` — publishes it to npm
+#   * hands the package to repo-release, which writes its changelog, bumps its package.json (and its
+#     Cargo.toml), commits, tags `<package>@<version>`, pushes, creates the GitHub release and
+#     publishes: to npm unless the package.json is `"private"`, to crates.io if there is a Cargo.toml
 #
 # This is deliberately a base pipeline: one package per run, no workspace build. A package that
 # needs a build declares its own `prepack` hook (packing runs it). Anything more elaborate —
 # coordinated multi-package releases, extra artifacts — belongs in its own workflow.
 #
-# Publishing uses npm trusted publishing (OIDC, no token), set up once per package: see
-# packages/README.md. Until then the publish step fails — uncheck `publish` to ship the changelog,
+# Both registries trust this workflow (OIDC, no stored token), set up once per package: see
+# packages/README.md. Until then publishing fails — uncheck `publish` to ship the changelog,
 # tag and GitHub release on their own.
 
 on:
   workflow_dispatch:
     inputs:
       package:
-        description: Workspace package to release, by name (e.g. @namesmt/starter-greeting)
+        description: Workspace package to release, by the name in its package.json (e.g. starter-monorepo, sample-rust)
         required: true
         type: string
       version:
@@ -27,17 +27,17 @@ on:
         required: false
         type: string
       publish:
-        description: Publish to npm (always skipped for a package whose package.json is private)
+        description: Publish to npm or crates.io, whichever the package is for
         required: false
         type: boolean
         default: true
       publish-only:
-        description: Retry npm for the current package version and existing GitHub release
+        description: Retry only the upload, for the current version and its existing GitHub release
         required: false
         type: boolean
         default: false
       dry-run:
-        description: Stop before committing, pushing, releasing and publishing
+        description: Show the changelog and every step, and change nothing
         required: false
         type: boolean
         default: false
@@ -86,7 +86,7 @@ jobs:
         run: |
           args=("$PACKAGE" "$VERSION")
           if [[ "${{ inputs.publish-only }}" == true ]]; then
-            [[ "${{ inputs.publish }}" == true ]] || { echo "::error::Enable publish for an npm retry"; exit 1; }
+            [[ "${{ inputs.publish }}" == true ]] || { echo "::error::Enable publish for a retry"; exit 1; }
             args+=(--publish-only)
           fi
           node scripts/release-target.mjs "${args[@]}" >> "$GITHUB_OUTPUT"
@@ -100,14 +100,17 @@ jobs:
           tag="$PACKAGE@$VERSION"
           gh release view "$tag" --json isDraft,tagName |
             jq -e --arg tag "$tag" '.tagName == $tag and (.isDraft | not)'
-          curl -fsSL "https://registry.npmjs.org/$PACKAGE" |
-            jq -e --arg v "$VERSION" '.versions | type == "object" and (has($v) | not)'
+          # cargo refuses an existing version itself
+          if [[ "${{ steps.target.outputs.npm }}" == true ]]; then
+            curl -fsSL "https://registry.npmjs.org/$PACKAGE" |
+              jq -e --arg v "$VERSION" '.versions | type == "object" and (has($v) | not)'
+          fi
 
       - name: Lint, types and tests
         run: pnpm run check
 
       - name: Build and validate the npm tarball
-        if: steps.target.outputs.publish == 'true' && (inputs.publish || inputs.dry-run)
+        if: steps.target.outputs.npm == 'true' && (inputs.publish || inputs.dry-run)
         working-directory: ${{ steps.target.outputs.path }}
         run: |
           out=$(mktemp -d)
@@ -116,39 +119,35 @@ jobs:
           tar -xOzf "$out"/*.tgz package/package.json |
             jq -e --arg url "git+https://github.com/$GITHUB_REPOSITORY.git" --arg name "$PACKAGE" '.repository.url == $url and .name == $name'
 
+      - name: Build and validate the crate
+        if: steps.target.outputs.crate == 'true' && (inputs.publish || inputs.dry-run)
+        working-directory: ${{ steps.target.outputs.path }}
+        run: cargo publish --dry-run --locked
+
+      # Fails here, before anything is released, if crates.io does not trust this workflow yet.
+      - name: Get a short-lived token from crates.io
+        id: crates-io
+        if: steps.target.outputs.crate == 'true' && inputs.publish && !inputs.dry-run
+        uses: rust-lang/crates-io-auth-action@v1
+
       - name: Changelog, version bump, commit, tag and release
         if: ${{ !inputs.publish-only }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CARGO_REGISTRY_TOKEN: ${{ steps.crates-io.outputs.token }}
         run: |
-          # a dry run must stay read-only: `-r` only tells repo-release which version to preview,
-          # while `--bump`/`--release` are what make it write package.json and touch git
           # repo-release commits and tags with plain git, and a runner has no identity
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          # with no version there is nothing for repo-release to preview, only an
-          # interactive prompt — and --bump would write package.json
-          if [ "${{ inputs.dry-run }}" = "true" ] && [ -z "$VERSION" ]; then
-            echo "::error::a dry run needs an explicit version to preview"
-            exit 1
-          fi
-
-          ARGS=(--pkg="$PACKAGE")
-          if [ -n "$VERSION" ]; then ARGS+=(-r "$VERSION"); fi
-          if [ "${{ inputs.dry-run }}" = "true" ]; then
-            echo "dry run — printing the changelog for $PACKAGE below"
-          else
-            if [ -z "$VERSION" ]; then ARGS+=(--bump); fi
-            ARGS+=(--release --push)
-            if [ "${{ inputs.publish }}" = "true" ] && [ "${{ steps.target.outputs.publish }}" = "true" ]; then
-              ARGS+=(--publish)
-            fi
-          fi
+          ARGS=(--pkg="$PACKAGE" --release --push)
+          if [ -n "$VERSION" ]; then ARGS+=(-r "$VERSION"); else ARGS+=(--bump); fi
+          if [ "${{ inputs.publish }}" = "true" ]; then ARGS+=(--publish); fi
+          if [ "${{ inputs.dry-run }}" = "true" ]; then ARGS+=(--dry-run); fi
           pnpm exec repo-release "${ARGS[@]}"
 
       - name: Retry only the npm upload
-        if: ${{ inputs.publish-only && inputs.publish && !inputs.dry-run && steps.target.outputs.publish == 'true' }}
+        if: ${{ inputs.publish-only && inputs.publish && !inputs.dry-run && steps.target.outputs.npm == 'true' }}
         working-directory: ${{ steps.target.outputs.path }}
         run: |
           tag=latest
@@ -158,8 +157,16 @@ jobs:
           pnpm pack --pack-destination "$out"
           npm publish "$out"/*.tgz --access public --provenance --tag "$tag"
 
+      - name: Retry only the crates.io upload
+        if: ${{ inputs.publish-only && inputs.publish && !inputs.dry-run && steps.target.outputs.crate == 'true' }}
+        working-directory: ${{ steps.target.outputs.path }}
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.crates-io.outputs.token }}
+        # Built above, without the token
+        run: cargo publish --locked --no-verify
+
       - name: Check npm visibility
-        if: ${{ inputs.publish && !inputs.dry-run && steps.target.outputs.publish == 'true' }}
+        if: ${{ inputs.publish && !inputs.dry-run && steps.target.outputs.npm == 'true' }}
         working-directory: ${{ steps.target.outputs.path }}
         run: |
           version=$(node -p "require('./package.json').version")

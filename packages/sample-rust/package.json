@@ -1,0 +1,10 @@
+{
+  "name": "sample-rust",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node ../../scripts/cargo.mjs build --release --locked",
+    "lint": "node ../../scripts/cargo.mjs fmt --check && node ../../scripts/cargo.mjs clippy --all-targets --locked -- -D warnings",
+    "test": "node ../../scripts/cargo.mjs test --locked"
+  }
+}

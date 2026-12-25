@@ -8,7 +8,7 @@
 <h1>starter-monorepo</h1>
 
 **A multi-purpose monorepo starter, built on pnpm and Turborepo.**<br>
-Take the full web stack, or strip it down to what you need. TypeScript is set up; Rust and others fit in.
+Take the full web stack, or strip it down to what you need. TypeScript, Rust, anything.
 
 [Live demo](https://starter-monorepo.namesmt.com) · [API reference](https://starter-monorepo.namesmt.com/api/openapi/ui) · [Architecture](./docs/ARCHITECTURE.md) · [Workflows](./docs/WORKFLOWS.md) · [Deploy](./docs/DEPLOY.md)
 
@@ -45,7 +45,7 @@ Without any options, it asks you instead. You can also press **Use this template
 ## What's in the box
 
 - **Scales down:** only packages, or no chat, [from the start](#quick-start). Everything else goes [part by part](./docs/WORKFLOWS.md#removing-parts).
-- **Takes other languages:** a Rust crate is [one more package](./packages/README.md#another-language), checked and cached by the same commands.
+- **Takes other languages:** the [sample Rust crate](./packages/sample-rust/README.md) is checked and released by the same commands as the npm packages. [Add yours](./packages/README.md#another-language).
 
 <p>
 <picture>
@@ -71,7 +71,7 @@ Also there:
 - **Data samples** to keep or delete: [Postgres, DynamoDB and S3-compatible storage](./apps/backend/README.md#database-and-storage).
 - **Ready for search and AI agents:** prerendered pages, sitemap, social images, `llms.txt`.
 - **Deploys without broken tabs:** open pages offer to reload, and keep working where the host keeps the [build cache](./docs/DEPLOY.md#cloudflare-workers).
-- **[Releases per package](./packages/README.md#release-a-package):** changelog, GitHub and npm.
+- **[Releases per package](./packages/README.md#release-a-package):** changelog, GitHub, npm and crates.io, with [repo-release](https://github.com/NamesMT/repo-release).
 - **A template that is tested:** on every push to `main`, CI creates new projects from it and runs their checks.
 
 Payments, e-mail and an admin panel are not included, so pick your own. The sites are Vue and built as static files; for server rendering, [sign-in needs some work](./docs/ARCHITECTURE.md#frontend).
@@ -84,7 +84,7 @@ Payments, e-mail and an admin panel are not included, so pick your own. The site
 | [`apps/frontend-second`](./apps/frontend-second/README.md) | A minimal site: copy it to add another |
 | [`apps/backend`](./apps/backend/README.md) | The API |
 | [`apps/backend-convex`](./apps/backend-convex/README.md) | Convex functions, and the AI chat's backend |
-| [`packages/*`](./packages/README.md) | Packages for npm |
+| [`packages/*`](./packages/README.md) | Packages for npm and crates.io |
 | `locals/*` | Shared by the apps: [Nuxt layer](./locals/nuxt-layer-common/README.md), [chat](./locals/nuxt-layer-chat/README.md), [translations](./locals/locales/README.md), helpers |
 
 | Command | |

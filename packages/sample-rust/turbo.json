@@ -1,0 +1,9 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    // Cargo itself skips what didn't change, and without Rust nothing ran that could be remembered.
+    "build": { "cache": false },
+    "lint": { "cache": false },
+    "test": { "cache": false }
+  }
+}
