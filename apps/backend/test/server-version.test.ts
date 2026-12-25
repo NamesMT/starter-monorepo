@@ -11,15 +11,26 @@ const server = join(root, 'apps/backend/dist/server')
 const site = join(root, 'apps/frontend/.output/public')
 
 async function build(text: string) {
-  await writeFile(join(server, 'node.mjs'), `console.log('${text}', import.meta.dirname)`)
+  await writeFile(join(server, 'node.mjs'), `
+    if (process.env.PORT_IN_USE)
+      throw new Error('listen EADDRINUSE')
+    console.log('${text}', import.meta.dirname)
+  `)
   await writeFile(join(site, 'index.html'), text)
 }
 const release = () => execFileSync(process.execPath, [script], { cwd: root, stdio: 'pipe' })
 /** Starts the current version, and returns what it printed and its folder. */
-function start() {
+function start(env = {}) {
   const [text = '', dir = ''] = execFileSync(process.execPath, [
     join(root, '.server/current.mjs'),
-  ], { encoding: 'utf8' }).trim().split(' ')
+  ], {
+    encoding: 'utf8',
+    stdio: 'pipe',
+    env: {
+      ...process.env,
+      ...env,
+    },
+  }).trim().split(' ')
   return {
     text,
     page: join(dir, '../../../frontend/.output/public/index.html'),
@@ -49,7 +60,8 @@ it('keeps the running version complete until the next one is ready', async () =>
     await build(text)
     release()
   }
-  // Still running
+  // Still running, on the port the next one needs
+  expect(() => start({ PORT_IN_USE: '1' })).toThrow('EADDRINUSE')
   await expect(readFile(v1.page, 'utf8')).resolves.toBe('v1')
 
   const v3 = start()

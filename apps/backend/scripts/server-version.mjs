@@ -21,7 +21,7 @@ import { join } from 'node:path'
 const [version, previous] = ['${version}', '${previous}']
 await import(\`./\${version}/apps/backend/dist/server/node.mjs\`)
 
-// Not while building: a server that was not restarted may still use an older version.
+// Only once this one listens: a server that was not restarted may still use an older version.
 for (const name of await readdir(import.meta.dirname)) {
   if (name < version && name < previous)
     await rm(join(import.meta.dirname, name), { recursive: true }).catch(() => {})
