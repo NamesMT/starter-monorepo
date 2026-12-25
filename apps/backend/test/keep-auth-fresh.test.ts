@@ -294,6 +294,12 @@ describe('session refresh', () => {
     expect(refreshCalls).toBe(0)
   })
 
+  it('accepts a token from a WorkOS whose clock is slightly ahead', async () => {
+    const { app } = await setup(await token({ age: -3, lifetime: 5 * MINUTE }))
+
+    expect((await app.request('/guarded')).status).toBe(200)
+  })
+
   it('still refreshes an hour-long token 20 minutes before it expires', async () => {
     const fresh = await token({ age: 0, lifetime: 60 * MINUTE })
     refresh = () => Response.json({

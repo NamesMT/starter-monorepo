@@ -200,6 +200,8 @@ export function checkAuth({ throwOnUnauthenticated = true, throwOnBadToken = tru
     const payload = await verifyWithJwks(userAuth.private.accessToken, {
       ...await getWorkOSJwks(tokenKeyId(userAuth.private.accessToken)),
       allowedAlgorithms: ['RS256'],
+      // WorkOS's clock may be slightly ahead, and a new token is used at once.
+      verification: { iat: false },
     })
       .catch((e) => {
         // Expired since `refreshSession` looked, e.g. while the JWKS loaded: due, not bad.
@@ -207,6 +209,8 @@ export function checkAuth({ throwOnUnauthenticated = true, throwOnBadToken = tru
           throw refreshUnavailable()
 
         // Clears `userAuth` if token is bad
+        // Not the error itself: its message holds the token.
+        console.error(`session ended: its token failed to verify (${e?.name})`)
         auth.data.userAuth = undefined
 
         if (throwOnBadToken)
@@ -222,6 +226,7 @@ export function checkAuth({ throwOnUnauthenticated = true, throwOnBadToken = tru
     // environment that issued the token.
     const mismatch = sessionTokenMismatch(payload, userAuth)
     if (mismatch) {
+      console.error(`session ended: ${mismatch}`)
       auth.data.userAuth = undefined
 
       if (throwOnBadToken)
@@ -263,15 +268,18 @@ export function sessionTokenMismatch(
   if (payload.sid && payload.sid !== userAuth.private.sessionId)
     return 'session does not match token session'
 
-  // Bind to our WorkOS environment. `client_id` is the direct signal; fall back to `iss`,
-  // which embeds it (`https://api.workos.com/user_management/<clientId>`).
+  // The issuer names the client only in some WorkOS environments, and not always the application's:
+  // https://workos.com/docs/reference/authkit/session-tokens/access-token
   const clientId = env.WORKOS_CLIENT_ID
   if (clientId) {
     const tokenClientId = payload.client_id ?? payload.azp
-    if (typeof tokenClientId === 'string' && tokenClientId !== clientId)
-      return 'token was issued for a different WorkOS client'
-    if (typeof payload.iss === 'string' && !payload.iss.includes(clientId))
+    if (typeof tokenClientId === 'string') {
+      if (tokenClientId !== clientId)
+        return 'token was issued for a different WorkOS client'
+    }
+    else if (typeof payload.iss === 'string' && /\/client_\w+/.test(payload.iss) && !payload.iss.endsWith(`/${clientId}`)) {
       return 'token issuer is not this WorkOS client'
+    }
   }
 
   return undefined

@@ -64,6 +64,14 @@ describe('sessionTokenMismatch', () => {
     expect(sessionTokenMismatch(payload({ client_id: undefined, iss: 'https://api.workos.com/user_management/client_other' }), session())).toMatch(/issuer/)
   })
 
+  it.each([
+    ['the API origin', 'https://api.workos.com'],
+    ['a custom domain', 'https://auth.example.com'],
+    ['the environment, for one of its other applications', 'https://api.workos.com/user_management/client_environment'],
+  ])('accepts an issuer that is %s', (_name, iss) => {
+    expect(sessionTokenMismatch(payload({ iss }), session())).toBeUndefined()
+  })
+
   it('tolerates a token that omits sid and client_id, as long as the subject matches', () => {
     // WorkOS always issues `sid`, but binding must not break if a template omits it.
     expect(sessionTokenMismatch({ sub: 'user_ours' }, session())).toBeUndefined()
