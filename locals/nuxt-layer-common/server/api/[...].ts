@@ -8,6 +8,9 @@ export default defineEventHandler(async (event) => {
       sendStream: true,
       headers: { origin: frontendUrl },
       fetchOptions: { redirect: 'manual' },
+      // They describe the connection to the backend. The one to the browser is HTTP/2, which Node 24 resets
+      // when it gets them.
+      onResponse: () => ['connection', 'keep-alive', 'transfer-encoding'].forEach(name => removeResponseHeader(event, name)),
     })
   }
   catch (error) {

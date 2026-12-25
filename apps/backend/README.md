@@ -2,7 +2,7 @@
 
 The API, built with [Hono](https://hono.dev/). The same code runs on Node, Cloudflare Workers and AWS Lambda.
 
-- Typed for the frontends through Hono's [RPC](https://hono.dev/docs/guides/rpc), and described by OpenAPI at <https://127.0.0.1:3400/api/openapi/ui>.
+- Typed for the frontends through Hono's [RPC](https://hono.dev/docs/guides/rpc), and described by OpenAPI at <https://127.0.0.1:3300/api/openapi/ui>. The site passes `/api` on to the backend, which also answers by itself on port 3400.
 - Validation with [ArkType](https://arktype.io/), [precompiled](https://arktype.io/docs/precompile) by the build. To describe a route with a zod schema, first remove the aliases in [`tsdown.config.ts`](./tsdown.config.ts), or the built spec fails.
 - Cookie sessions with [hono-cookie-state](https://github.com/NamesMT/hono-cookie-state), set up in [`app.ts`](./src/app.ts).
 - Texts from [`@local/locales`](../../locals/locales/README.md), through [`i18n.ts`](./src/helpers/i18n.ts).
