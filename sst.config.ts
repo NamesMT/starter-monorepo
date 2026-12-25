@@ -56,17 +56,26 @@ export default $config({
         : []
     }))
 
-    // The headers for `/*`, the first rule of the file. An empty line ends it.
-    const lines = readFileSync(`${$cli.paths.root}/apps/frontend/public/_headers`, 'utf8').split(/\r?\n/)
+    // The headers for `/*`, read like in apps/backend/src/frontend.ts
     const siteHeaders: Record<string, { value: string }> = {}
-    for (const line of lines.slice(lines.indexOf('/*') + 1, lines.indexOf(''))) {
-      const [name = '', ...value] = line.trim().split(': ')
-      if (!name.startsWith('#')) {
+    let path = ''
+    for (const line of readFileSync(`${$cli.paths.root}/apps/frontend/public/_headers`, 'utf8').split(/\r?\n/)) {
+      if (!/^\s*[^#\s]/.test(line))
+        continue
+      if (/^\S/.test(line)) {
+        path = line.trim()
+      }
+      else if (path === '/*') {
+        const [, name, value] = /^([\w-]+):(.+)$/.exec(line.trim()) ?? []
+        if (!name || !value)
+          throw new Error(`_headers: not supported on AWS for all pages: "${line.trim()}"`)
         siteHeaders[name.toLowerCase()] = {
-          value: value.join(': '),
+          value: value.trim(),
         }
       }
     }
+    if (!Object.keys(siteHeaders).length)
+      throw new Error('_headers: no headers for /*')
 
     // One address for the frontend and the API. In `sst dev` the frontend runs on your machine instead.
     const router = $dev
