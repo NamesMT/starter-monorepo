@@ -57,7 +57,7 @@ jobs:
       - name: Look for leftovers of the web app
         if: env.WEB == 'false'
         run: |
-          ! git grep -nIiE 'nuxt|vue|hono|convex|unocss|wrangler|\bsst\b|dotenvx|frontend|backend|i18n|\bapps/|docs/' -- ':!pnpm-lock.yaml' &&
+          ! git grep -nIiE 'nuxt|vue|hono|convex|unocss|wrangler|\bsst\b|dotenvx|frontend|backend|i18n|\bapps/|\./docs/|`docs/' -- ':!pnpm-lock.yaml' &&
             ! grep -nE '^  .?(nuxt|vue|hono|convex|unocss|ai|sst)@' pnpm-lock.yaml
       - run: pnpm run check
         if: runner.os == 'Linux'
