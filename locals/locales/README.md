@@ -9,9 +9,9 @@ The translations of every app, kept in CSV sheets and converted to JSON by [spre
 | `chat/i18n.csv` | The chat layer; part of the frontends' JSON |
 | `backend/i18n.csv` | `backend` |
 
-* **Change or add a text:** edit the sheet. The dev server picks it up, and `build` converts it again. `pnpm run i18n` fills in missing languages with [lingo.dev](https://lingo.dev/); a missing one shows in English.
+* **Change or add a text:** edit the sheet. The dev server picks it up, and `build` converts it again. `pnpm run i18n` translates new and changed texts with [lingo.dev](https://lingo.dev/); a missing one shows in English.
 * **Add a language:**
-  1. Add it to [`src/index.ts`](./src/index.ts) and to `locale.targets` in the root [`i18n.json`](../../i18n.json).
+  1. Add it to [`src/index.ts`](./src/index.ts) and to `targetLocales` in the root [`.lingo/config.json`](../../.lingo/config.json).
   2. Add its column to every sheet, with at least one text in each: a column without any makes no file.
   3. Add its imports to the backend's [`i18n.ts`](../../apps/backend/src/helpers/i18n.ts), which need these files: `pnpm -F=@local/locales postinstall` makes them without a dev server.
 * `nuxtSiteConfig.name` and `nuxtSiteConfig.description` are the site's name and description for search engines and social previews. Keep the keys.

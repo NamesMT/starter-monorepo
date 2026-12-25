@@ -10,8 +10,7 @@ export interface LocaleMeta {
 /**
  * Single source of truth for the supported locales.
  *
- * Keep the `source`/`targets` list in the root `i18n.json` (lingo.dev) in sync
- * with this list when adding/removing a locale.
+ * Keep `targetLocales` in the root `.lingo/config.json` in sync with this list.
  */
 export const locales: LocaleMeta[] = [
   { code: 'en', languageISO: 'en-US', name: 'English' },

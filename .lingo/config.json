@@ -1,17 +1,14 @@
 {
-  "version": 1.8,
-  "locale": {
-    "source": "en",
-    "targets": [
-      "es",
-      "fr",
-      "ru",
-      "vi",
-      "zh-CN"
-    ]
-  },
-  "buckets": {
-    "csv": {
+  "sourceLocale": "en",
+  "targetLocales": [
+    "es",
+    "fr",
+    "ru",
+    "vi",
+    "zh-CN"
+  ],
+  "files": [
+    {
       "include": [
         "locals/locales/src/sheets/i18n.csv",
         "locals/locales/src/sheets/frontend/i18n.csv",
@@ -19,6 +16,7 @@
         "locals/locales/src/sheets/backend/i18n.csv"
       ]
     }
-  },
-  "$schema": "https://lingo.dev/schema/i18n.json"
+  ],
+  "orgId": "org_wx8dJQNZS69QYP1A",
+  "engineId": "eng_CTJ1ROZJ91E3BEXm"
 }

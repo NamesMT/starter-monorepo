@@ -134,12 +134,12 @@ const edits = [
     ...dropMentions('`chat/i18n.csv`'),
   ],
   [
-    'i18n.json',
+    '.lingo/config.json',
     ...dropLines('"locals/locales/src/sheets/chat/i18n.csv",'),
   ],
   [
-    'i18n.lock',
-    [/^ {2}bd22b587bf4cf4eae181319b2d5ecf0a:\n(?: {4}.*\n)*/m, ''],
+    '.lingo/lock.json',
+    [/^ {4}"locals\/locales\/src\/sheets\/chat\/i18n\.csv": \{\n[^}]*\},\n/m, ''],
   ],
 
   [

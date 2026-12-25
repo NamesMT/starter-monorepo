@@ -240,6 +240,12 @@ function resetSiteTexts() {
   edit('apps/frontend/app/pages/index.vue', text => text.replaceAll('pages.home.metaTitle', 'pages.home.title'))
   // Without it, the site writes its own.
   remove('apps/frontend/public/llms.txt')
+  // These belong to the template's own lingo.dev account.
+  remove('.lingo/lock.json')
+  editJson('.lingo/config.json', (config) => {
+    delete config.orgId
+    delete config.engineId
+  })
   replace('apps/frontend/nuxt.config.ts', [/^ {2}description: '.*',$/m, `  description: '${description}',`])
   replace('apps/frontend/app/components/layouts/default/DefaultFooter.vue', [/(?<=getFullYear\(\) \}\} )NamesMT/, name])
 }
@@ -302,7 +308,6 @@ function keepOnlyPackages() {
     minimumReleaseAgeExclude: () => false,
     overrides: () => false,
     packages: name => name !== 'apps/*',
-    trustPolicyExclude: () => false,
   })
   // Without it, a package that forgets to declare a dependency fails here and not at its users.
   edit('pnpm-workspace.yaml', text => text.replace(/^shamefullyHoist: .*\n/m, ''))
