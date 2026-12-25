@@ -3,7 +3,7 @@ import MDCRenderer from '@nuxtjs/mdc/runtime/components/MDCRenderer.vue'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import * as vue from 'vue'
-import { EMBED_TAG, IMAGE_TAG, safeMessageBody } from '../app/utils/chat/message-body'
+import { EMBED_TAG, IMAGE_TAG, safeMessageBody, safeMessageData } from '../app/utils/chat/message-body'
 
 const page = 'https://app.test/chat/1'
 
@@ -41,7 +41,7 @@ async function render(markdown: string) {
       default: () => vue.h(MDCRenderer as any, {
         tag: 'div',
         body: safeMessageBody(body, page),
-        data: { ...data, mdc: undefined },
+        data: safeMessageData(data),
         components,
       }),
     }),
@@ -255,6 +255,11 @@ describe('an image of another site', () => {
 
     expect(event.defaultPrevented).toBe(true)
   })
+})
+
+it('a message sets nothing on the element around it', async () => {
+  const wrapper = await render('---\ncomponent:\n  props:\n    title: x\n---\ny')
+  expect(wrapper.html()).not.toContain('title')
 })
 
 describe('a link', () => {

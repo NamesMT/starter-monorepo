@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EMBED_TAG, IMAGE_TAG, safeMessageBody } from '#layers/nuxt-layer-chat/app/utils/chat/message-body'
+import { EMBED_TAG, IMAGE_TAG, safeMessageBody, safeMessageData } from '#layers/nuxt-layer-chat/app/utils/chat/message-body'
 import LiquidGlassDiv from '#layers/nuxt-layer-common/app/components/LiquidGlassDiv.vue'
 import ChatMessageEmbed from './ChatMessageEmbed.vue'
 import ChatMessageImage from './ChatMessageImage.vue'
@@ -82,13 +82,12 @@ const isGenerating = computed(() =>
             v-slot="{ body, data }"
             :value="part.text"
           >
-            <!-- A message's frontmatter must pick neither the root tag nor the tag map. -->
             <!-- Confined to the card's full width, as list numbers and focus outlines sit left of the text. -->
             <MDCRenderer
               v-if="body"
               tag="div"
               :body="safeMessageBody(body, pageUrl)"
-              :data="{ ...data, mdc: undefined }"
+              :data="safeMessageData(data)"
               :components="messageComponents"
               class="px-4 [contain:paint] overflow-x-auto -mx-4 [&_svg]:(max-h-150 max-w-full) [&>:first-child]:mt-0! [&>:last-child]:mb-0!"
             />

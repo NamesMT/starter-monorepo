@@ -194,6 +194,15 @@ export function safeMessageBody(body: MDCRoot, pageUrl: string): MDCRoot {
   } as MDCRoot
 }
 
+/** Without the settings of the renderer itself, which are not for a message to choose. */
+export function safeMessageData(data: Record<string, any> = {}) {
+  return {
+    ...data,
+    component: undefined,
+    mdc: undefined,
+  }
+}
+
 function safeNode(node: MDCNode, pageUrl: string): MDCNode {
   if (node.type === 'text' || node.type === 'comment')
     return node
