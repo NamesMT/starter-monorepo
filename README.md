@@ -95,7 +95,7 @@ Payments, e-mail and an admin panel are not included, so pick your own. The site
 | `pnpm run lint:fix` | Fixes what ESLint can fix |
 | `pnpm run build` | Builds everything |
 
-The API is at `/api` of the same address, and its reference at <https://127.0.0.1:3300/api/openapi/ui>. The second site runs at <https://127.0.0.1:3301>.
+The second site runs on port 3301, and the API on 3400, with its reference at <https://127.0.0.1:3400/api/openapi/ui>.
 
 To turn on sign-in, see [Local development](./docs/WORKFLOWS.md#local-development).
 
