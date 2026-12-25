@@ -341,7 +341,7 @@ editJson('package.json', (manifest) => {
 
 const replacements = new Map([
   [TEMPLATE_REPO, repo],
-  ['https://starter-monorepo.isthe.top', url],
+  ['https://starter-monorepo.namesmt.com', url],
   ['"CONVEX_URL": "https://amiable-octopus-367.convex.cloud"', '"CONVEX_URL": ""'],
   ['dazzling-panther-382', 'YOUR-DEV-DEPLOYMENT'],
   ['client_01JW6JMTP3CCKVBR5V7K8BT6R4', 'YOUR_WORKOS_CLIENT_ID'],

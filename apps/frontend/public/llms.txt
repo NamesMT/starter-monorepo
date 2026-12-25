@@ -29,5 +29,5 @@ Options of the last command: `--no-chat` leaves out the AI chat, `--url https://
 
 - [AI chat](https://raw.githubusercontent.com/NamesMT/starter-monorepo/main/docs/CHAT.md): how it works, its limits, and how to remove it
 - [Backend](https://raw.githubusercontent.com/NamesMT/starter-monorepo/main/apps/backend/README.md): settings, structure, and samples for Postgres, DynamoDB and S3-compatible storage
-- [OpenAPI spec of the live demo](https://starter-monorepo.isthe.top/api/openapi/spec.json)
+- [OpenAPI spec of the live demo](https://starter-monorepo.namesmt.com/api/openapi/spec.json)
 - [Source code](https://github.com/NamesMT/starter-monorepo)

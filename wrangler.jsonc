@@ -75,8 +75,8 @@
   "vars": {
     // "WORKOS_CLIENT_ID": "secret",
     // "WORKOS_API_KEY": "secret",
-    "WORKOS_REDIRECT_URI": "https://starter-monorepo.isthe.top/api/auth/callback",
-    "FRONTEND_URL": "https://starter-monorepo.isthe.top",
+    "WORKOS_REDIRECT_URI": "https://starter-monorepo.namesmt.com/api/auth/callback",
+    "FRONTEND_URL": "https://starter-monorepo.namesmt.com",
     "CONVEX_URL": "https://amiable-octopus-367.convex.cloud",
     // R2 through S3's protocol. Its two keys are secrets: S3_MAIN_ACCESS_KEY_ID and S3_MAIN_SECRET_ACCESS_KEY.
     // "S3_MAIN_BUCKET_URL": "https://ACCOUNT_ID.r2.cloudflarestorage.com/my-bucket",

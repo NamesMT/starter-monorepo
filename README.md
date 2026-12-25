@@ -6,7 +6,7 @@
 
 **A TypeScript monorepo template for fullstack web apps and npm packages.**
 
-[Live demo](https://starter-monorepo.isthe.top) · [API reference](https://starter-monorepo.isthe.top/api/openapi/ui) · [Architecture](./docs/ARCHITECTURE.md) · [Workflows](./docs/WORKFLOWS.md)
+[Live demo](https://starter-monorepo.namesmt.com) · [API reference](https://starter-monorepo.namesmt.com/api/openapi/ui) · [Architecture](./docs/ARCHITECTURE.md) · [Workflows](./docs/WORKFLOWS.md)
 
 </div>
 
@@ -51,7 +51,7 @@ On GitHub you can also press **Use this template**, clone your new repository an
 **For a fullstack web app:**
 
 - **Sites:** two Nuxt 4 apps on one shared [layer](./locals/nuxt-layer-common/README.md), with UnoCSS, a shadcn-vue UI kit, TanStack Query and dark mode. Open pages keep working after a deploy, and offer to reload.
-- **API:** Hono with ArkType validation. The sites call it with full types, and the same routes make an [OpenAPI reference](https://starter-monorepo.isthe.top/api/openapi/ui).
+- **API:** Hono with ArkType validation. The sites call it with full types, and the same routes make an [OpenAPI reference](https://starter-monorepo.namesmt.com/api/openapi/ui).
 - **Sign-in:** [WorkOS AuthKit](https://workos.com/docs/authkit) with sealed cookie sessions, so no session database.
 - **Data:** samples for [Postgres, DynamoDB and S3-compatible storage](./apps/backend/README.md#database-and-storage), and [Convex](https://convex.dev) for realtime. All are optional.
 - **AI chat:** shared threads, branches, attachments, guests, and each user's own keys, also for any OpenAI- or Anthropic-compatible provider. [How it works, and how to remove it](./docs/CHAT.md).
