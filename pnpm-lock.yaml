@@ -327,6 +327,9 @@ catalogs:
     convex-helpers:
       specifier: ^0.1.140
       version: 0.1.140
+    convex-test:
+      specifier: ^0.0.76
+      version: 0.0.76
     convex-vue:
       specifier: ^0.1.5
       version: 0.1.5
@@ -663,6 +666,9 @@ importers:
       convex:
         specifier: 'catalog:'
         version: 1.52.0
+      convex-test:
+        specifier: 'catalog:'
+        version: 0.0.76(convex@1.52.0)
       kontroll:
         specifier: 'catalog:'
         version: 2.0.1
@@ -5559,6 +5565,11 @@ packages:
         optional: true
       zod:
         optional: true
+
+  convex-test@0.0.76:
+    resolution: {integrity: sha512-I0btEK1YAdqUMm056EEJOQk5IMmQvWlOg5jvPH7Q/yuw0M0RNQSmS+14s8VpAy5Lt3Ww9xUwt9JZtS7b6oAvPQ==}
+    peerDependencies:
+      convex: ^1.46.0
 
   convex-vue@0.1.5:
     resolution: {integrity: sha512-0kyM4rkGzDDW9mrK4O3q9cCByzezBm6cnjfeB+i5Wc/BNKfXeAWKFyOKvAuCqjC8WGCbUG/OtbMFbUlWT3dD3g==}
@@ -14836,6 +14847,10 @@ snapshots:
       prettier: 3.8.3
       typescript: 6.0.3
       zod: 4.6.7
+
+  convex-test@0.0.76(convex@1.52.0):
+    dependencies:
+      convex: 1.52.0
 
   convex-vue@0.1.5(convex@1.52.0)(vue@3.5.48(typescript@6.0.3)):
     dependencies:

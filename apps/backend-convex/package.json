@@ -34,6 +34,7 @@
     "@local/tsconfig": "workspace:*",
     "@namesmt/utils": "catalog:",
     "convex": "catalog:",
+    "convex-test": "catalog:",
     "kontroll": "catalog:",
     "pathe": "catalog:",
     "vitest": "catalog:"

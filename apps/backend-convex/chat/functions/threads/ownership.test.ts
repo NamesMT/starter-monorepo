@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { freeze, unfreeze } from './mutate'
+import { api } from '../../../convex/_generated/api'
+import { createConvexTest } from '../../../utils/convex-test'
 import { canRotateAnonymousLockerKey, ownerMismatch } from './utils'
 
 /**
@@ -52,34 +53,36 @@ describe('canRotateAnonymousLockerKey', () => {
 })
 
 describe.each([
-  ['freeze', freeze],
-  ['unfreeze', unfreeze],
-])('%s', (_name, mutation) => {
-  /** Whether the thread was changed by this caller. */
-  async function run(thread: object, subject?: string) {
-    let changed = false
-    const ctx = {
-      auth: {
-        getUserIdentity: async () => subject
-          ? { subject }
-          : null,
-      },
-      db: {
-        get: async () => ({ lockerKey: 'k', ...thread }),
-        patch: async () => { changed = true },
-      },
-    }
-    await (mutation as any)._handler(ctx, { threadId: 't', lockerKey: 'k' }).catch(() => {})
-    return changed
+  ['freeze', api.threads.freeze, true],
+  ['unfreeze', api.threads.unfreeze, undefined],
+])('%s', (_name, mutation, frozen) => {
+  /** Calls it on a thread shared by its key, and returns whether that is frozen afterwards. */
+  async function run(owner?: string, subject?: string) {
+    const t = createConvexTest()
+    const threadId = await t.run(ctx => ctx.db.insert('threads', {
+      sessionId: 's',
+      title: 'T',
+      timestamp: 1,
+      lockerKey: 'k',
+      userId: owner,
+      frozen: frozen
+        ? undefined
+        : true,
+    }))
+    const caller = subject
+      ? t.withIdentity({ subject })
+      : t
+    await caller.mutation(mutation, { threadId, lockerKey: 'k' })
+    return (await t.run(ctx => ctx.db.get('threads', threadId)))!.frozen
   }
 
   it('is for the owner, not for everyone with the share link', async () => {
-    expect(await run({ userId: 'owner' }, 'owner')).toBe(true)
-    expect(await run({ userId: 'owner' }, 'other')).toBe(false)
-    expect(await run({ userId: 'owner' })).toBe(false)
+    expect(await run('owner', 'owner')).toBe(frozen)
+    await expect(run('owner', 'other')).rejects.toThrow('Only the thread owner')
+    await expect(run('owner')).rejects.toThrow('Only the thread owner')
   })
 
   it('is for whoever holds the key of a guest thread', async () => {
-    expect(await run({})).toBe(true)
+    expect(await run()).toBe(frozen)
   })
 })

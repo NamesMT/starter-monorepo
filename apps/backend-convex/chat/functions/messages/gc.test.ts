@@ -1,53 +1,55 @@
-import { getFunctionName } from 'convex/server'
-import { expect, it } from 'vitest'
-import * as gc from './gc'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { internal } from '../../../convex/_generated/api'
+import { createConvexTest } from '../../../utils/convex-test'
 
 const HOUR = 60 * 60 * 1000
 
-it('deletes only old files that no message refers to', async () => {
-  let files = [
-    { _id: 'orphan', _creationTime: Date.now() - 25 * HOUR },
-    { _id: 'referenced', _creationTime: Date.now() - 25 * HOUR },
-    { _id: 'referenced-on-page-2', _creationTime: Date.now() - 25 * HOUR },
-    { _id: 'recent', _creationTime: Date.now() - 23 * HOUR },
-  ]
-  const messages = ['referenced', 'referenced-on-page-2'].map(storageId => ({
-    attachments: [
-      { storageId },
-    ],
-  }))
-
-  /** One row per page, so the paging is covered too. */
-  const query = (rows: any[]) => ({
-    withIndex: (_name: string, range: (q: any) => unknown) => {
-      range({
-        lte: (field: string, value: number) => { rows = rows.filter(row => row[field] <= value) },
-      })
-      return query(rows)
-    },
-    paginate: async ({ cursor }: { cursor: string | null }) => {
-      const at = Number(cursor)
-      return {
-        page: rows.slice(at, at + 1),
-        isDone: at + 1 >= rows.length,
-        continueCursor: String(at + 1),
-      }
-    },
+beforeEach(() => {
+  vi.useFakeTimers({
+    toFake: ['Date'],
   })
-  const ctx: any = {
-    db: {
-      query: () => query(messages),
-      system: {
-        query: () => query([...files]),
-      },
-    },
-    storage: {
-      delete: async (id: string) => { files = files.filter(file => file._id !== id) },
-    },
-  }
-  ctx.runQuery = ctx.runMutation = (reference: any, args: any) =>
-    (gc as any)[getFunctionName(reference).split(':')[1]!]._handler(ctx, args)
+})
+afterEach(() => { vi.useRealTimers() })
 
-  expect(await (gc.clearOrphanedAttachments as any)._handler(ctx, {})).toEqual({ deleted: 1 })
-  expect(files.map(file => file._id)).toEqual(['referenced', 'referenced-on-page-2', 'recent'])
+it('deletes only old files that no message refers to', async () => {
+  const t = createConvexTest()
+  const now = Date.now()
+  const storeFiles = (count: number) => t.run(ctx =>
+    Promise.all(Array.from({ length: count }, () => ctx.storage.store(new Blob(['x'])))))
+
+  // More files, and below more messages, than one page holds.
+  vi.setSystemTime(now - 25 * HOUR)
+  const old = await storeFiles(1001)
+  vi.setSystemTime(now - 23 * HOUR)
+  const [recent] = await storeFiles(1)
+  vi.setSystemTime(now)
+
+  const referenced = old[0]!
+  const referencedOnPage2 = old[1]!
+  await t.run(async (ctx) => {
+    const threadId = await ctx.db.insert('threads', { sessionId: 's', title: 'T', timestamp: now })
+    for (let index = 0; index <= 500; index++) {
+      const storageId = { 0: referenced, 500: referencedOnPage2 }[index]
+      await ctx.db.insert('messages', {
+        threadId,
+        role: 'user',
+        timestamp: now,
+        parts: [],
+        provider: 'p',
+        model: 'm',
+        attachments: storageId && [
+          {
+            storageId,
+            name: 'x',
+            type: 'text/plain',
+            size: 1,
+          },
+        ],
+      })
+    }
+  })
+
+  expect(await t.action(internal.messages.clearOrphanedAttachments, {})).toEqual({ deleted: 999 })
+  const left = await t.run(ctx => ctx.db.system.query('_storage').collect())
+  expect(left.map(file => file._id)).toEqual([referenced, referencedOnPage2, recent])
 })

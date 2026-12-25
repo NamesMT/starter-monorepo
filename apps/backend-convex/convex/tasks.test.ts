@@ -1,46 +1,46 @@
-import { expect, it } from 'vitest'
-import { add } from './tasks'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { createConvexTest } from '../utils/convex-test'
+import { api } from './_generated/api'
 
-/** Runs the mutation, returning the stored tasks and what was rate limited. */
-async function run(text: string, subject?: string) {
-  const stored: any[] = []
-  const limits: any[] = []
-  const ctx: any = {
-    auth: {
-      getUserIdentity: async () => subject
-        ? { subject }
-        : null,
-    },
-    db: {
-      insert: async (_table: string, task: any) => { stored.push(task) },
-    },
-    runMutation: async (_ref: any, args: any) => {
-      limits.push([args.name, args.key])
-      return { ok: true }
-    },
-  }
-  await (add as any)._handler(ctx, { text })
-  return { stored, limits }
-}
+// The limits refill with time.
+beforeEach(() => {
+  vi.useFakeTimers({
+    toFake: ['Date'],
+  })
+})
+afterEach(() => { vi.useRealTimers() })
 
 it('lets guests add tasks, all sharing one limit', async () => {
-  expect(await run('  Buy milk ')).toEqual({
-    stored: [
-      { text: 'Buy milk' },
-    ],
-    limits: [
-      ['addTaskAsGuest', undefined],
-    ],
-  })
+  const t = createConvexTest()
+  const addAsGuest = (guest: number) =>
+    t.withRequestMetadata({ ip: `192.0.2.${guest}` }).mutation(api.tasks.add, { text: '  Buy milk ' })
+
+  for (let guest = 1; guest <= 10; guest++)
+    await addAsGuest(guest)
+  await expect(addAsGuest(11)).rejects.toThrow('RateLimited')
+
+  const tasks = await t.query(api.tasks.get)
+  expect(tasks.map(task => task.text)).toEqual(Array.from({ length: 10 }).fill('Buy milk'))
 })
 
 it('limits signed-in users one by one', async () => {
-  expect((await run('Buy milk', 'user_a')).limits).toEqual([
-    ['addTask', 'user_a'],
-  ])
+  const t = createConvexTest()
+  const addAs = (subject: string) => t.withIdentity({ subject }).mutation(api.tasks.add, { text: 'Buy milk' })
+
+  for (let count = 1; count <= 3; count++)
+    await addAs('user_a')
+  await expect(addAs('user_a')).rejects.toThrow('RateLimited')
+
+  await addAs('user_b')
+  expect(await t.query(api.tasks.get)).toHaveLength(4)
 })
 
 it('refuses empty and overlong tasks', async () => {
-  await expect(run('   ')).rejects.toThrow('needs some text')
-  await expect(run('x'.repeat(201))).rejects.toThrow('at most 200')
+  const t = createConvexTest()
+
+  await expect(t.mutation(api.tasks.add, { text: '   ' })).rejects.toThrow('needs some text')
+  await expect(t.mutation(api.tasks.add, {
+    text: 'x'.repeat(201),
+  })).rejects.toThrow('at most 200')
+  expect(await t.query(api.tasks.get)).toEqual([])
 })
