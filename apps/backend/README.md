@@ -87,6 +87,14 @@ On Lambda the function's own permissions are used, so there are no keys to store
 Good to know:
 - Postgres over the internet needs `?sslmode=verify-full` at the end of its address; without it the connection is not encrypted.
 - Amazon RDS and Aurora sign with their own authority, which Node does not know: add `&sslrootcert=/var/runtime/ca-cert.pem` on Lambda, and elsewhere (also for `db:migrate:prod`) the path of the [downloaded certificates](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.SSL.html). RDS Proxy doesn't need it.
-- The limits are per account, and nothing limits how often an account writes or reads. Before anyone may sign up, add a rate limit (such as Cloudflare's rate limiting rules or AWS WAF) and a billing alarm.
+- The limits are per account, and an account may send 60 requests a minute to each sample ([`rateLimit()`](./src/helpers/rate-limit.ts)). Before anyone may sign up, add a limit in front (such as Cloudflare's rate limiting rules or AWS WAF) and a billing alarm.
 - Uploads go through the backend and are limited to 4 MB, because Lambda takes no larger requests. For larger files, let the browser upload to a [presigned address](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html), which `aws4fetch` can sign.
 - Unused, the samples add about 70 KB (gzip) to the Worker and no measurable start time. About 59 KB of it is Postgres, which is loaded by its first request.
+
+## Rate limit
+
+`.use(rateLimit('name'))` after `checkAuth()` lets each user send 60 requests a minute to the routes behind it, then answers 429 with `Retry-After`. The samples that cost something use it. It dampens misuse; it is not an exact quota.
+
+- **On Cloudflare** the [binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) in [`wrangler.jsonc`](../../wrangler.jsonc) counts, in each Cloudflare location by itself.
+- **Elsewhere** each process counts for itself and forgets on a restart. On Lambda every running instance is one, so the real limit is higher. For one limit across them, count in a shared store, or in front of the API.
+- **Guests** are limited by address, and only on Cloudflare: elsewhere the address can be made up, or is a proxy's. Of the samples this only concerns `/api/dummy/convexTasks`. If your own proxy sets a header with the address, read it in `callerOf`, and make sure nobody can reach the API around the proxy.

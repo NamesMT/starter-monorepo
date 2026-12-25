@@ -14,6 +14,9 @@ export interface HonoEnv {
 
     /** Only when bound in wrangler.jsonc */
     HYPERDRIVE?: { connectionString: string }
+
+    /** Only on Cloudflare, see `ratelimits` in wrangler.jsonc */
+    RATE_LIMITER?: { limit: (options: { key: string }) => Promise<{ success: boolean }> }
   }
   Variables: {
     'session': CookieState<any>

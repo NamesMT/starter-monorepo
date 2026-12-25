@@ -6,6 +6,7 @@ import { checkAuth } from '#src/api/auth/$.middleware.js'
 import { customArktypeValidator } from '#src/helpers/arktype.js'
 import { appFactory } from '#src/helpers/factory.js'
 import { errorResponse } from '#src/helpers/openapi.js'
+import { rateLimit } from '#src/helpers/rate-limit.js'
 
 /** Loaded by the first request that needs it: Drizzle and `pg` would slow down every start. */
 const loadHelper = () => import('./postgres.helper')
@@ -22,6 +23,7 @@ export const dummyPostgresRoute = appFactory.createApp()
     await next()
   })
   .use(checkAuth())
+  .use(rateLimit('postgres'))
 
   .get(
     '',

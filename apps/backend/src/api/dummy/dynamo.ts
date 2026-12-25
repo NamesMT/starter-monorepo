@@ -6,6 +6,7 @@ import { checkAuth } from '#src/api/auth/$.middleware.js'
 import { customArktypeValidator } from '#src/helpers/arktype.js'
 import { appFactory } from '#src/helpers/factory.js'
 import { errorResponse } from '#src/helpers/openapi.js'
+import { rateLimit } from '#src/helpers/rate-limit.js'
 import { DynamoError, getDynamo } from '#src/providers/db/dynamo-main.js'
 
 const PAGE_SIZE = 20
@@ -43,6 +44,7 @@ export const dummyDynamoRoute = appFactory.createApp()
     await next()
   })
   .use(checkAuth())
+  .use(rateLimit('dynamo'))
 
   .get(
     '',

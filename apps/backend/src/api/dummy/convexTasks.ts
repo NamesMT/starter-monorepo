@@ -3,9 +3,11 @@ import { api } from 'backend-convex/convex/_generated/api'
 import { describeRoute, resolver } from 'hono-openapi'
 import { appFactory } from '#src/helpers/factory.js'
 import { errorResponse } from '#src/helpers/openapi.js'
+import { rateLimit } from '#src/helpers/rate-limit.js'
 import { createConvexClient } from '#src/providers/baas/convex-main.js'
 
 export const dummyConvexTasksRoute = appFactory.createApp()
+  .use(rateLimit('convexTasks'))
   .get(
     '',
     describeRoute({

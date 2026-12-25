@@ -6,6 +6,7 @@ import { checkAuth } from '#src/api/auth/$.middleware.js'
 import { customArktypeValidator } from '#src/helpers/arktype.js'
 import { appFactory } from '#src/helpers/factory.js'
 import { errorResponse } from '#src/helpers/openapi.js'
+import { rateLimit } from '#src/helpers/rate-limit.js'
 import { getS3 } from '#src/providers/storage/s3-main.js'
 
 /** AWS Lambda takes bodies of up to 6 MB, which hold about 4.5 MB of file. */
@@ -34,6 +35,7 @@ export const dummyStorageRoute = appFactory.createApp()
     await next()
   })
   .use(checkAuth())
+  .use(rateLimit('storage'))
 
   .get(
     '',

@@ -51,6 +51,18 @@
   // "r2_buckets": [{ "binding": "MY_BUCKET", "bucket_name": "my-bucket" }],
 
   /**
+   * Counts requests for `rateLimit()` in apps/backend/src/helpers/rate-limit.ts, which expects these
+   * numbers. Each Cloudflare location counts by itself, and not exactly. Workers of one account that
+   * use the same `namespace_id` share their counts.
+   * https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/
+   */
+  "ratelimits": [{
+    "name": "RATE_LIMITER",
+    "namespace_id": "34501",
+    "simple": { "limit": 60, "period": 60 }
+  }],
+
+  /**
    * Postgres through Hyperdrive, which keeps connections open near the database. Create it with
    * `wrangler hyperdrive create my-db --caching-disabled --connection-string="postgres://..."`: its
    * cache could answer with a list from before the last change. Without Hyperdrive, set the secret
