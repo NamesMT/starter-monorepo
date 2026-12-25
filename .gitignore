@@ -18,6 +18,7 @@ lib-cov/
 .nitro/
 .cache/
 dist
+target/
 i18n.cache
 
 # misc

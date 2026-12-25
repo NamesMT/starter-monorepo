@@ -60,6 +60,11 @@ try {
   assert.equal(publishable.status, 0, publishable.stderr)
   assert.equal(publishable.stdout.trim(), 'path=packages/example\npublish=true')
 
+  const unknown = spawnSync(process.execPath, [script, 'unknown'], { cwd: root, env, encoding: 'utf8' })
+  assert.equal(unknown.status, 1)
+  // The private `fixture` is not offered.
+  assert.deepEqual(unknown.stderr.match(/(?<=^ {2}- ).+/gm), ['@fixture/example'])
+
   const retry = (name, version) => spawnSync(process.execPath, [
     script,
     name,

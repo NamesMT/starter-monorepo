@@ -80,7 +80,7 @@ Validate input with `customArktypeValidator`, require sign-in with `checkAuth()`
 - Postgres: add it to `apps/backend/src/providers/db/postgres-main.schema.ts`, run `pnpm -F=backend db:generate` and commit the migration. `pnpm -F=backend services` starts a local server and applies it. Query with `getPostgres(c)`.
 - Convex: add it to `apps/backend-convex/convex/schema.ts` and its functions to a file beside it. A running `convex dev` updates `convex/_generated`; commit that too.
 
-**An npm package:** see [`packages/README.md`](./packages/README.md#add-a-package). **A language:** see [`locals/locales/README.md`](./locals/locales/README.md).
+**An npm package:** see [`packages/README.md`](./packages/README.md#add-a-package). **Rust or another programming language:** see [Another language](./packages/README.md#another-language). **A language of the sites:** see [`locals/locales/README.md`](./locals/locales/README.md).
 
 **A UI component:** `pnpm -F=@local/nuxt-layer-common shad-add <name>`, never from an app.
 

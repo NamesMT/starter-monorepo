@@ -76,7 +76,7 @@ jobs:
           package-manager-cache: false
 
       - name: Use a recent npm (trusted publishing needs >= 11.5.1)
-        run: npm install -g npm@12
+        run: npm install -g npm@12.2.3
 
       - name: Install
         run: pnpm install --frozen-lockfile
@@ -145,7 +145,7 @@ jobs:
               ARGS+=(--publish)
             fi
           fi
-          pnpm dlx repo-release@^0.8.0 "${ARGS[@]}"
+          pnpm exec repo-release "${ARGS[@]}"
 
       - name: Retry only the npm upload
         if: ${{ inputs.publish-only && inputs.publish && !inputs.dry-run && steps.target.outputs.publish == 'true' }}

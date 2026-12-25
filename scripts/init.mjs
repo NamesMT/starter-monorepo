@@ -225,6 +225,7 @@ function resetSiteTexts() {
     const languages = text.split('\n', 1)[0].split(',').length - 2
     const rows = {
       'nuxtSiteConfig.description': description,
+      'nuxtSiteConfig.name': name,
       'pages.home.hero.description': description,
       'pages.home.hero.title': name,
     }
@@ -233,8 +234,9 @@ function resetSiteTexts() {
       // The title of the template's own home page
       if (key === 'pages.home.metaTitle')
         return []
+      // Only English, the first language: an empty one shows it, also after you change it.
       return key in rows
-        ? `${key},,${Array.from({ length: languages }).fill(rows[key]).join(',')}`
+        ? `${key},,${rows[key]}${','.repeat(languages - 1)}`
         : line
     }).join('\n')
   })
@@ -287,6 +289,7 @@ function keepOnlyPackages() {
       'eslint',
       'lint-staged',
       'publint',
+      'repo-release',
       'semver',
       'simple-git-hooks',
       'turbo',

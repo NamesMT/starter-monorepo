@@ -14,7 +14,7 @@ pnpm -F <name> test   # one package; also build, lint, test:types, test:watch
 
 ## Structure
 
-- `packages/*`: the published packages. How to add and release one: [`packages/README.md`](./packages/README.md).
+- `packages/*`: the published packages. How to add and release one, and how to add Rust or another language: [`packages/README.md`](./packages/README.md).
 - `locals/tsconfig`: the shared `base.tsconfig.json`, never published. Other shared code that isn't published goes in `locals/*` as `@local/<name>` with `"private": true`.
 - `scripts/release-target.mjs` checks a release before it runs, and `scripts/verify-release.mjs` tests that.
 

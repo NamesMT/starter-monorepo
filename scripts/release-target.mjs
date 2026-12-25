@@ -32,8 +32,8 @@ const packages = JSON.parse(
 const target = packages.find(entry => entry.name === pkgName)
 
 if (!target) {
-  console.error(`[release] no workspace package named "${pkgName}" — available:`)
-  for (const entry of packages)
+  console.error(`[release] no workspace package named "${pkgName}" — for npm:`)
+  for (const entry of packages.filter(entry => !entry.private))
     console.error(`  - ${entry.name}`)
   process.exit(1)
 }

@@ -1,5 +1,4 @@
 catalogMode: prefer
-cleanupUnusedCatalogs: true
 
 minimumReleaseAgeExcludePrune: true
 minimumReleaseAgeExclude:
@@ -28,7 +27,6 @@ overrides:
   isarray: npm:@nolyfill/isarray@^1.0.44
 
 allowBuilds:
-  '@parcel/watcher': true
   esbuild: true
   sharp: true
   simple-git-hooks: true
@@ -114,6 +112,7 @@ catalog:
   pg: ^8.23.1
   publint: ^0.3.25
   reka-ui: ^2.12.0
+  repo-release: ^0.8.0
   semver: ^7.8.6
   shadcn-nuxt: ^2.9.0
   shiki: ^4.8.2

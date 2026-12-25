@@ -1,6 +1,7 @@
 node_modules
 .pnpm-store
 dist
+target/
 coverage/
 .turbo/
 *.log

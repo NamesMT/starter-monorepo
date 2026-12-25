@@ -7,7 +7,8 @@
 
 <h1>starter-monorepo</h1>
 
-**A TypeScript monorepo template for fullstack web apps and npm packages.**
+**A multi-purpose monorepo starter, built on pnpm and Turborepo.**<br>
+Take the full web stack, or strip it down to what you need. TypeScript is set up; Rust and others fit in.
 
 [Live demo](https://starter-monorepo.namesmt.com) · [API reference](https://starter-monorepo.namesmt.com/api/openapi/ui) · [Architecture](./docs/ARCHITECTURE.md) · [Workflows](./docs/WORKFLOWS.md) · [Deploy](./docs/DEPLOY.md)
 
@@ -42,6 +43,9 @@ Without any options, it asks you instead. You can also press **Use this template
 </details>
 
 ## What's in the box
+
+- **Scales down:** only packages, or no chat, [from the start](#quick-start). Everything else goes [part by part](./docs/WORKFLOWS.md#removing-parts).
+- **Takes other languages:** a Rust crate is [one more package](./packages/README.md#another-language), checked and cached by the same commands.
 
 <p>
 <picture>
@@ -93,7 +97,7 @@ Payments, e-mail and an admin panel are not included, so pick your own. The site
 
 The second site runs at <https://127.0.0.1:3301>, the API reference at <https://127.0.0.1:3400/api/openapi/ui>.
 
-Don't need a part? [Removing parts](./docs/WORKFLOWS.md#removing-parts) lists what to delete. To turn on sign-in, see [Local development](./docs/WORKFLOWS.md#local-development).
+To turn on sign-in, see [Local development](./docs/WORKFLOWS.md#local-development).
 
 ## Deploy
 

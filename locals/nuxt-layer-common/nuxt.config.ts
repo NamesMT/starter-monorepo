@@ -27,7 +27,6 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
 
   experimental: {
-    watcher: 'parcel',
     typescriptPlugin: true,
     // `app/plugins/reloadOutdated.client.ts` reloads instead.
     emitRouteChunkError: 'manual',
