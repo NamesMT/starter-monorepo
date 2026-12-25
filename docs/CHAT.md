@@ -81,7 +81,8 @@ These are tradeoffs, not oversights — change them knowingly.
   <summary>Details</summary>
 
   - A loaded image is requested without a referrer, and its address then loads everywhere in the chat until the page is reloaded.
-  - Only the site's own origin and inline `data:` images load by themselves. Addresses under `/api/` on it ask too, as they can redirect to another site or act on the request, such as `/api/auth/logout`. If you add such a route elsewhere on the origin, add it to `riskyPath` in `message-body.ts`.
+  - Only the site's own origin and inline `data:` images load by themselves. Addresses under `/api/` on it ask too, as they can redirect to another site or act on the request, such as `/api/auth/logout`. So do those under Cloudflare's `/cdn-cgi/`, whose image resizing can fetch from another site. If you add such a route elsewhere on the origin, add it to `riskyPath` in `message-body.ts`.
+  - A video or audio with a source of our own stays a player, without the sources and captions of other sites.
   - What cannot show a placeholder is dropped: `srcset`, `poster`, backgrounds, link pings and references out of an SVG drawing.
   - Attachments load by themselves: their address comes from Convex storage, not from the text of a message.
 

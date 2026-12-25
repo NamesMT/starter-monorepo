@@ -211,12 +211,12 @@ function safeNode(node: MDCNode, pageUrl: string): MDCNode {
     return embed(node.props?.src ?? node.props?.data)
 
   if (node.tag === 'video' || node.tag === 'audio') {
-    const sources = [node, ...node.children].map(child => 'props' in child
-      ? child.props?.src
-      : undefined)
-    const foreign = sources.find(src => src !== undefined && !loadsUnasked(src, pageUrl))
-    if (foreign !== undefined)
-      return embed(foreign)
+    const addresses = [node, ...node.children].flatMap(child => child === node || ('tag' in child && child.tag === 'source')
+      ? child.props?.src ?? []
+      : [])
+    // With one of ours it stays a player, and `safeProps` drops the others.
+    if (addresses.length && !addresses.some(src => loadsUnasked(src, pageUrl)))
+      return embed(addresses[0])
   }
 
   if (node.tag === 'img' && node.props?.src !== undefined && !loadsUnasked(node.props.src, pageUrl)) {
@@ -266,8 +266,11 @@ function embed(src: unknown): MDCElement {
   }
 }
 
-/** Our own API can redirect to another site or act on a request, such as `/api/auth/logout`. */
-const riskyPath = /^[/\\]{2}|[/\\]api(?:[/\\]|$)/i
+/**
+ * Our own API can redirect to another site or act on a request, such as `/api/auth/logout`.
+ * Cloudflare's `/cdn-cgi/image/` can fetch from another site.
+ */
+const riskyPath = /^[/\\]{2}|[/\\](?:api|cdn-cgi)(?:[/\\]|$)/i
 
 /** Whether an address may load without a click: ours, or inline. */
 function loadsUnasked(src: unknown, pageUrl: string) {

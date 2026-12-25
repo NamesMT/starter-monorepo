@@ -152,6 +152,7 @@ describe('whose address it is', () => {
     ['/a/../API/auth/login', 'app.test'],
     ['/%61pi/auth/logout', 'app.test'],
     ['/x%2f..%2fapi/auth/logout', 'app.test'],
+    ['/cdn-cgi/image/width=1/https://evil.test/x', 'app.test'],
     ['/%zz', 'app.test'],
     ['https://app.test//evil.test/', 'app.test'],
   ])('asks for %j and names %s', async (src, host) => {
@@ -207,6 +208,21 @@ describe('whose address it is', () => {
     expect(wrapper.text()).toBe('a cat')
   })
 
+  it.each([
+    ['captions', '<video src="/a.mp4"><track src="https://evil.test/x"></video>'],
+    ['a fallback image', '<video src="/a.mp4"><img src="https://evil.test/x"></video>'],
+    ['a second source', '<video><source src="/a.mp4"><source src="https://evil.test/x"></video>'],
+    ['a source before ours', '<video><source src="https://evil.test/x"><source src="/a.mp4"></video>'],
+    ['a source beside ours', '<audio src="/a.mp4"><source src="https://evil.test/x"></audio>'],
+  ])('keeps our own media without %s of another site', async (_name, markdown) => {
+    const { element } = await render(markdown)
+
+    expect(element.parentElement!.querySelector('details')).toBeNull()
+    expect([
+      ...element.parentElement!.querySelectorAll('video, audio, source, track'),
+    ].flatMap(media => media.getAttribute('src') ?? [])).toEqual(['/a.mp4'])
+  })
+
   it('still shows our own video, and references inside a drawing', async () => {
     const wrapper = await render(`<video src="/a.mp4" poster="/a.png"></video>\n\n${svg('<use href="#a"/><image href="/a.png"/><rect fill="url(#a)" stroke="rgb(1, 2, 3)" clip-path="url(\'#b\')"/>')}`)
 
@@ -214,6 +230,24 @@ describe('whose address it is', () => {
     expect(wrapper.find('use').attributes('href')).toBe('#a')
     expect(wrapper.find('image').attributes('href')).toBe('/a.png')
     expect(wrapper.find('rect').attributes()).toMatchObject({ fill: 'url(#a)', stroke: 'rgb(1, 2, 3)' })
+  })
+})
+
+describe('media of another site', () => {
+  it.each([
+    ['video', '<video src="https://media.evil.test/x"></video>'],
+    ['video with sources', '<video><source src="https://media.evil.test/x"><source src="https://evil.test/y"></video>'],
+    ['audio', '<audio src="https://media.evil.test/x"></audio>'],
+  ])('%s says whose it is and opens on a click', async (_name, markdown) => {
+    const wrapper = await render(markdown)
+    const details = wrapper.get('details')
+
+    expect(details.get('.font-mono').text()).toBe('media.evil.test')
+    expect(wrapper.find('iframe').exists()).toBe(false)
+
+    ;(details.element as HTMLDetailsElement).open = true
+    await details.trigger('toggle')
+    expect(wrapper.get('iframe').attributes('src')).toBe('https://media.evil.test/x')
   })
 })
 
@@ -264,25 +298,25 @@ it('a message sets nothing on the element around it', async () => {
 
 describe('a link', () => {
   it.each([
-    ['/chat/1', '_self', false],
-    ['#a', '_self', false],
-    ['https://evil.test', '_blank', true],
-    ['//evil.test', '_blank', true],
-    ['/\\evil.test', '_blank', true],
-    ['/\t/evil.test', '_blank', true],
-  ])('to %j opens in %s', (href, target, noPrefetch) => {
+    ['/chat/1', '_self'],
+    ['#a', '_self'],
+    ['https://evil.test', '_blank'],
+    ['//evil.test', '_blank'],
+    ['/\\evil.test', '_blank'],
+    ['/\t/evil.test', '_blank'],
+  ])('to %j opens in %s', (href, target) => {
     const wrapper = mount(ProseA, {
       props: { href },
       global: {
         stubs: {
           NuxtLink: {
-            props: ['target', 'noPrefetch'],
+            props: ['target'],
             template: '<i />',
           },
         },
       },
     })
 
-    expect(wrapper.getComponent('i' as any).props()).toEqual({ target, noPrefetch })
+    expect(wrapper.getComponent('i' as any).props()).toEqual({ target })
   })
 })

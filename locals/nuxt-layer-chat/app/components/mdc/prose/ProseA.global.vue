@@ -19,7 +19,6 @@ const refinedTarget = computed(() => /^(?:#|\/(?![/\\\s]))/.test(props.href ?? '
     :href="props.href"
     :target="refinedTarget"
     :external="props.external"
-    :no-prefetch="refinedTarget === '_blank'"
     class="prose-a"
   >
     <slot />
