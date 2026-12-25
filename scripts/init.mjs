@@ -328,6 +328,17 @@ if (preset === 'web' && !chat && spawnSync(process.execPath, ['scripts/remove-ch
 // Before the removals, which include these files.
 fs.cpSync(path.join(root, 'scripts/init', preset), root, { recursive: true })
 remove('.github/readme', '.github/workflows/init.yml', 'CHANGELOG.md', 'scripts/init', 'scripts/init.mjs')
+// The samples have releases of their own, a new project has none.
+for (const folder of fs.readdirSync(path.join(root, 'packages')).map(name => `packages/${name}`)) {
+  if (!fs.existsSync(path.join(root, folder, 'package.json')))
+    continue
+  remove(`${folder}/CHANGELOG.md`)
+  editJson(`${folder}/package.json`, (manifest) => {
+    manifest.version = '0.0.0'
+  })
+}
+for (const file of ['Cargo.toml', 'Cargo.lock'])
+  edit(`packages/sample-rust/${file}`, text => text.replace(/(name = "starter-monorepo"\nversion = )"[^"]*"/, '$1"0.0.0"'))
 if (preset === 'packages')
   keepOnlyPackages()
 else
@@ -345,6 +356,7 @@ const replacements = new Map([
   ['client_01JW6JMTP3CCKVBR5V7K8BT6R4', 'YOUR_WORKOS_CLIENT_ID'],
   // Projects of one Cloudflare account must not share their rate limit counts.
   ['"namespace_id": "34501"', `"namespace_id": "${randomInt(100_000, 1_000_000_000)}"`],
+  ['@namesmt/starter-monorepo', `${scope}/sample-npm`],
   ['@namesmt/starter-', `${scope}/`],
   ['starter-monorepo', name],
 ])

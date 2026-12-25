@@ -30,7 +30,7 @@
     "prepack": "pnpm run build"
   },
   "dependencies": {
-    "starter-monorepo": "workspace:^"
+    "@namesmt/starter-monorepo": "workspace:^"
   },
   "devDependencies": {
     "@local/tsconfig": "workspace:*",

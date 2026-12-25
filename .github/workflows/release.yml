@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       package:
-        description: Workspace package to release, by the name in its package.json (e.g. starter-monorepo, sample-rust)
+        description: Workspace package to release, by the name in its package.json (e.g. @namesmt/starter-monorepo, sample-rust)
         required: true
         type: string
       version:

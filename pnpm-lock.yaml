@@ -1110,7 +1110,7 @@ importers:
 
   packages/sample-npm-depends:
     dependencies:
-      starter-monorepo:
+      '@namesmt/starter-monorepo':
         specifier: workspace:^
         version: link:../sample-npm
     devDependencies:
