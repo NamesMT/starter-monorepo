@@ -11,6 +11,7 @@
  * `scripts/init/<preset>/` holds the files that replace the template's own.
  */
 import { execFileSync, spawnSync } from 'node:child_process'
+import { randomInt } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
@@ -345,6 +346,8 @@ const replacements = new Map([
   ['"CONVEX_URL": "https://amiable-octopus-367.convex.cloud"', '"CONVEX_URL": ""'],
   ['dazzling-panther-382', 'YOUR-DEV-DEPLOYMENT'],
   ['client_01JW6JMTP3CCKVBR5V7K8BT6R4', 'YOUR_WORKOS_CLIENT_ID'],
+  // Projects of one Cloudflare account must not share their rate limit counts.
+  ['"namespace_id": "34501"', `"namespace_id": "${randomInt(100_000, 1_000_000_000)}"`],
   ['@namesmt/starter-', `${scope}/`],
   ['starter-monorepo', name],
 ])
