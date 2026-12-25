@@ -168,6 +168,7 @@ const edits = [
   [
     'docs/WORKFLOWS.md',
     ...dropMentions('- **AI chat**'),
+    [' The chat test is skipped if the dev server runs without Convex.', ''],
   ],
   [
     'apps/backend-convex/README.md',

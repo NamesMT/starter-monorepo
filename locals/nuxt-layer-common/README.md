@@ -25,7 +25,8 @@ See [`apps/frontend`](../../apps/frontend) (full app) and
 | `app/lib/shadcn` | The shared shadcn-vue UI kit; toasts are `vue-sonner`, mounted as `<Sonner />` in `GlobalRegister` — call `toast()` / `toast.error()` |
 | `app/composables` | `useLocalState` |
 | `app/layouts` | `default` and `basic` layouts |
-| `app/plugins` | `rpcApi`, `auth`, `initConvex`, `vueQuery` |
+| `app/error.vue` | The page for missing addresses and errors |
+| `app/plugins` | `locale` (the visitor's language), `rpcApi`, `auth`, `initConvex`, `vueQuery` |
 | `app/utils` | Generic helpers (`cn`, `hcParse`, auth URLs, convex errors, input placeholders) |
 | `app/assets/css` | Default styling: raw colors (`palette.css`), their roles and the edges of parts (`shadcn.css`) |
 | `server/api` | `/api/*` proxy to `runtimeConfig.public.backendUrl` |
@@ -35,7 +36,7 @@ See [`apps/frontend`](../../apps/frontend) (full app) and
 ## What apps override
 
 Nuxt merges the layer with the **app winning** for scalars/objects; array options (`css`, `modules`,
-`plugins`, ...) concatenate (layer first, app last), and same-named files/routes (`app.vue`, layouts,
+`plugins`, ...) concatenate (layer first, app last), and same-named files/routes (`app.vue`, `error.vue`, layouts,
 pages, components, `server/api` handlers) resolve app-first.
 
 Style-related contents are defaults an app overrides:

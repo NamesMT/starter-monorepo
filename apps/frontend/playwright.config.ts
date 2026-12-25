@@ -2,20 +2,33 @@ import process from 'node:process'
 import { defineConfig, devices } from '@playwright/test'
 
 /**
- * End-to-end tests against the real frontend.
+ * End-to-end tests against the real frontend and backend.
  *
- * The dev server is HTTPS with the repo's local self-signed certificate, so the browser is
- * told to accept it rather than the config disabling verification globally. `webServer` is
- * only started when nothing is already listening, so a running `pnpm run dev` is reused.
+ * Starts the dev servers that are not running yet, or tests the site at `E2E_BASE_URL`.
  */
 const baseURL = process.env.E2E_BASE_URL ?? 'https://127.0.0.1:3300'
+
+const devServer = {
+  command: 'dotenvx run -f ../../locals/common/dev/tls.env -f ../../.env -- pnpm run dev',
+  reuseExistingServer: true,
+  timeout: 180_000,
+  ignoreHTTPSErrors: true,
+}
 
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  reporter: process.env.CI ? 'github' : 'list',
+  reporter: process.env.CI
+    ? [
+        ['github'],
+        [
+          'html',
+          { open: 'never' },
+        ],
+      ]
+    : 'list',
   use: {
     baseURL,
     // Self-signed localcert; the API and dev proxy share it.
@@ -28,15 +41,21 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
   ],
-  // Reuse a dev server that is already up; start one only when there is none. The command
-  // carries `NODE_TLS_REJECT_UNAUTHORIZED`, like the root `dev` scripts: without it
-  // the dev proxy fails its own outbound call — every `/api` request would 500.
-  webServer: {
-    command: 'dotenvx run -f ../../locals/common/dev/tls.env -f ../../.env -- pnpm run dev',
-    cwd: '.',
-    url: baseURL,
-    reuseExistingServer: true,
-    timeout: 180_000,
-    ignoreHTTPSErrors: true,
-  },
+  // The commands carry `NODE_TLS_REJECT_UNAUTHORIZED`, like the root `dev` scripts: without it the dev
+  // proxy fails its own outbound call, and every `/api` request would answer 500.
+  webServer: process.env.E2E_BASE_URL
+    ? undefined
+    : [
+        {
+          ...devServer,
+          url: baseURL,
+          // Without an address, what needs Convex is not shown.
+          env: { NUXT_PUBLIC_CONVEX_URL: process.env.NUXT_PUBLIC_CONVEX_URL ?? 'https://example-animal-123.convex.cloud' },
+        },
+        {
+          ...devServer,
+          cwd: '../backend',
+          url: 'https://127.0.0.1:3400/api',
+        },
+      ],
 })

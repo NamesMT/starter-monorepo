@@ -13,3 +13,7 @@
 /_nuxt/builds/*
   ! Cache-Control
   Cache-Control: public, max-age=0, must-revalidate
+
+# Translations: their addresses change with their content, but the files are replaced.
+/_locales/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400

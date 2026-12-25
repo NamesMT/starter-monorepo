@@ -118,6 +118,8 @@ export default defineNuxtConfig({
     strategy: 'no_prefix',
     defaultLocale: defaultLocaleCode,
     fallbackLocale: defaultLocaleCode,
+    // `app/plugins/locale.ts` does it in the browser, which also works for prerendered pages.
+    autoDetectLanguage: false,
     locales: locales.map(genFrontendLocale),
     meta: true,
     // Shared `@local/locales` bucket by default; apps override it.

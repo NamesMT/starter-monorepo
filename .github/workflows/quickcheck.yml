@@ -49,3 +49,25 @@ jobs:
       - run: pnpm -F=backend with-services test
       - run: docker compose -f apps/backend/compose.yaml logs
         if: failure()
+
+  # The frontend in a browser, with the backend.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -F=frontend exec playwright install --with-deps chromium
+      - run: pnpm -F=frontend test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: apps/frontend/playwright-report

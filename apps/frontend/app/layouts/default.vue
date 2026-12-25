@@ -23,7 +23,7 @@ watch(() => route.name, () => { windowsScroll.measure() })
     </a>
     <div
       class="pl-5 pr-[calc(1.25rem_+_var(--scrollbar-width,0px))] bg-background transition-top inset-x-0 fixed z-20 lg:pl-10 lg:pr-[calc(2.5rem_+_var(--scrollbar-width,0px))]"
-      :class="windowsScroll.arrivedState.top ? 'top-0' : '-top-20'"
+      :class="windowsScroll.arrivedState.top ? 'top-0' : '-top-20 has-[:focus-visible]:top-0'"
     >
       <DefaultHeader class="mx-auto max-w-6xl" />
     </div>

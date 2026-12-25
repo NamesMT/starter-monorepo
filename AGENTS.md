@@ -91,7 +91,7 @@ Validate input with `customArktypeValidator`, require sign-in with `checkAuth()`
 - Backend: where files go and how they are named is in [its README](./apps/backend/README.md#where-code-goes). `app.ts` and `$.ts` only register middleware and routes.
 - Frontend: use the theme's roles (`bg-card`, `text-muted-foreground`, ...) and the layer's `kit-*` and `elevate-*` classes, not fixed colors like `gray-500`. Put what differs between build and browser in `<ClientOnly>`.
 - Texts that visitors see go in the sheets, never in the code. `dist/` there is generated.
-- Tests are Vitest, next to the source or in `test/`. Browser tests (`pnpm -F=frontend test:e2e`) are not part of `check`.
+- Tests are Vitest, next to the source or in `test/`. Browser tests (`pnpm -F=frontend test:e2e`) are not part of `check`, but run in CI.
 - Conventional commits: `type(scope): subject`. ESLint also formats, and sorts imports without blank lines between them.
 - Releases are manual, one package at a time: never add a `push` trigger to `release.yml`. See [`packages/README.md`](./packages/README.md#release-a-package).
 - Put temporary files outside the repository.

@@ -9,6 +9,9 @@ components.convexIntegrationTest.tasksList.title,,Tasks,Tareas,Tâches,Зада�
 components.convexIntegrationTest.testBackendButton.fetchTasks,,Test Convex integration with `backend` (fetch convex tasks via main `backend`),Probar integración de Convex con `backend` (obtener tareas de Convex a través del `backend` principal),Tester l'intégration de Convex avec `backend` (récupérer les tâches Convex via le `backend` principal),Тестировать интеграцию Convex с `backend` (получить задачи Convex через основной `backend`),Kiểm tra tích hợp Convex với `backend` (lấy công việc Convex qua `backend` chính),测试Convex与`backend`的集成（通过主`backend`获取Convex任务）
 confirm,,Confirm,Confirmar,Confirmer,Подтвердить,Xác nhận,确认
 continue,,Continue,Continuar,Continuer,Продолжить,Tiếp tục,继续
+errorPage.failed,Error page: anything but a missing page,Something went wrong,Algo ha salido mal,Une erreur est survenue,Что-то пошло не так,Đã xảy ra lỗi,出错了
+errorPage.home,Error page: button that leads to the home page,Go to the home page,Ir a la página de inicio,Retour à l'accueil,На главную,Về trang chủ,返回首页
+errorPage.notFound,Error page: the address does not exist,Page not found,Página no encontrada,Page introuvable,Страница не найдена,Không tìm thấy trang,页面不存在
 getInputThoughtsPlaceholders.0,,What's on your mind? 🤔,¿Qué tienes en mente? 🤔,Qu'avez-vous à l'esprit ? 🤔,О чём вы думаете? 🤔,Bạn đang nghĩ gì? 🤔,你在想什么？🤔
 getInputThoughtsPlaceholders.1,,Let me help you create a plan. 📃,Déjame ayudarte a crear un plan. 📃,Laissez-moi vous aider à créer un plan. 📃,Давайте я помогу вам составить план. 📃,Hãy để tôi giúp bạn tạo một kế hoạch. 📃,让我帮你制定一个计划吧。📃
 getInputThoughtsPlaceholders.2,,What's our goal? 🎯,¿Cuál es nuestro objetivo? 🎯,Quel est notre objectif ? 🎯,Какова наша цель? 🎯,Mục tiêu của chúng ta là gì? 🎯,我们的目标是什么？🎯

@@ -62,7 +62,7 @@ Node doesn't trust these certificates either, so the `dev` scripts turn off its 
 
 - Tests are Vitest, one setup per package. The backend's call the real app with `app.request()`.
 - Frontend tests can't use Nuxt's auto-imports or `useRuntimeConfig`, so put logic to test in plain functions.
-- `pnpm -F=frontend test:e2e` runs Playwright, with your running dev server or its own. It is not part of `check`. Install its browser once with `pnpm -F=frontend exec playwright install chromium`.
+- `pnpm -F=frontend test:e2e` runs Playwright, with your running dev servers or its own. It is not part of `check`, but CI runs it. The chat test is skipped if the dev server runs without Convex. To test a deployed site, set `E2E_BASE_URL`. Install its browser once with `pnpm -F=frontend exec playwright install chromium`.
 - `pnpm -F=backend with-services test` tests against real databases: see [Database and storage](../apps/backend/README.md#database-and-storage).
 
 ## Turborepo
@@ -77,7 +77,7 @@ All workflows are in `.github/workflows/`.
 
 | Workflow | Runs | Does |
 | --- | --- | --- |
-| `quickcheck.yml` | Pushes and pull requests to `main` | `pnpm run check`, and the backend's tests against real databases |
+| `quickcheck.yml` | Pushes and pull requests to `main` | `pnpm run check`, the backend's tests against real databases, and the browser tests. If those fail, their report with traces is in the run's artifacts |
 | `init.yml` | The same | Makes a project with `pnpm run init` in each variant, then checks and builds it |
 | `docker.yml` | The same | Builds the image and checks the running container. Publishes nothing |
 | `frontend-to-gh-pages.yml` | By hand | Checks, then publishes the site. Uncomment its `push` block to automate it |
@@ -94,9 +94,9 @@ Delete the folder, then what refers to it, then run `pnpm install` and `pnpm run
   - `apps/backend`: `src/providers/baas`, `src/api/dummy/convexTasks.ts` and their uses in `src/api/$.ts`, `src/api/dummy/hello.ts`, `src/dev.ts` and `test/api.test.ts`.
   - `apps/frontend`: `ConvexIntegrationTest.vue` with its use in `pages/test.vue`, and `getConvexEnvs` in `nuxt.config.ts`.
   - `locals/nuxt-layer-common`: `app/plugins/initConvex.ts`, `app/utils/convex.ts` and the `convex*` entries in `nuxt.config.ts`. `token` in `app/plugins/auth.ts` is only for Convex.
-  - Everywhere: the `backend-convex` and `convex*` dependencies, the `tsconfig.json` references, the `*CONVEX*` variables in `.env*`, `.dev.vars.example`, `Dockerfile`, `sst.config.ts` and `wrangler.jsonc`, its block and ignored files in `eslint.config.js`, and the `dev:noConvex` and `deploy:convex` scripts.
-- **`apps/backend`**: `app/plugins/rpcApi.ts`, `app/plugins/auth.ts`, `server/` and their uses in `locals/nuxt-layer-common`; the demo calls in the frontends' pages; `main`, `build` and the variables in `wrangler.jsonc`; `.dev.vars.example`; `sst.config.ts`; `Dockerfile` with `docker.yml`; the `build:server` script; the `services` job in `quickcheck.yml`; and its blocks in `eslint.config.js`.
-- **`apps/frontend`**: the root `uno.config.ts`, the `.nuxt/eslint.config.mjs` import in `eslint.config.js` (use another Nuxt app's, or drop the wrapper), `assets` in `wrangler.jsonc`, `frontend-to-gh-pages.yml`, and its parts of `Dockerfile`, `docker.yml`, `sst.config.ts`, `apps/backend/scripts/server-version.mjs` and the `build:server` and `devSST` scripts. Without any frontend, also `locals/nuxt-layer-common` and `locals/common-vue`.
+  - Everywhere: the `backend-convex` and `convex*` dependencies, the `tsconfig.json` references, the `*CONVEX*` variables in `.env*`, `.dev.vars.example`, `Dockerfile`, `sst.config.ts`, `wrangler.jsonc` and `apps/frontend/playwright.config.ts`, its block and ignored files in `eslint.config.js`, and the `dev:noConvex` and `deploy:convex` scripts.
+- **`apps/backend`**: `app/plugins/rpcApi.ts`, `app/plugins/auth.ts`, `server/` and their uses in `locals/nuxt-layer-common`; the demo calls in the frontends' pages; `main`, `build` and the variables in `wrangler.jsonc`; `.dev.vars.example`; `sst.config.ts`; `Dockerfile` with `docker.yml`; the `build:server` script; the `services` job in `quickcheck.yml`; the backend in `apps/frontend/playwright.config.ts`; and its blocks in `eslint.config.js`.
+- **`apps/frontend`**: the root `uno.config.ts`, the `.nuxt/eslint.config.mjs` import in `eslint.config.js` (use another Nuxt app's, or drop the wrapper), `assets` in `wrangler.jsonc`, `frontend-to-gh-pages.yml`, the `browser` job in `quickcheck.yml`, and its parts of `Dockerfile`, `docker.yml`, `sst.config.ts`, `apps/backend/scripts/server-version.mjs` and the `build:server` and `devSST` scripts. Without any frontend, also `locals/nuxt-layer-common` and `locals/common-vue`.
 - **AWS**: `sst.config.ts`, `.env.sst` and the `devSST` and `deploy:aws` scripts. If nothing else runs on Lambda, also `apps/backend/src/aws.ts` with its entry in `tsdown.config.ts`, and `hono-adapter-aws-lambda` with its uses in `src/`.
 - **Container image**: `Dockerfile`, `.dockerignore` and `docker.yml`.
 - **lingo.dev**: `.lingo/` and the `i18n` script. Translations keep working from the sheets.

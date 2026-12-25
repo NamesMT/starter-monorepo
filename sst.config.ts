@@ -222,6 +222,7 @@ export default $config({
           { files: '**/*.md', cacheControl: 'public,max-age=0,must-revalidate', contentType: 'text/markdown;charset=UTF-8' },
           { files: '404.html', cacheControl: 'public,max-age=0,must-revalidate,not-found' },
           { files: '_nuxt/**', cacheControl: 'public,max-age=31536000,immutable' },
+          { files: '_locales/**', cacheControl: 'public,max-age=3600,stale-while-revalidate=86400' },
           // Tell open pages about new versions.
           { files: '_nuxt/builds/**', cacheControl: 'public,max-age=0,must-revalidate' },
         ],
