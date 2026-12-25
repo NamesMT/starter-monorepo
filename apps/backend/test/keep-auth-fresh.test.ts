@@ -5,7 +5,6 @@ import process from 'node:process'
 import { Hono } from 'hono'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-process.env.FRONTEND_URL = 'https://127.0.0.1:3300'
 process.env.WORKOS_CLIENT_ID = 'client_test'
 process.env.WORKOS_API_KEY = 'sk_test'
 process.env.WORKOS_REDIRECT_URI = 'https://127.0.0.1:3300/api/auth/callback'
@@ -357,5 +356,35 @@ describe('signing keys', () => {
     for (let i = 0; i < 3; i++)
       expect((await app.request('/guarded')).status).toBe(200)
     expect(jwksCalls).toBe(2)
+  })
+
+  it.each(['/guarded', '/authState'])('keep the session on %s when they cannot be fetched and none are cached', async (path) => {
+    jwksDown = true
+    const { app, session } = await setup(await token({ age: 5, lifetime: 60 * MINUTE }))
+
+    const res = await app.request(path)
+
+    expect(res.status).toBe(503)
+    await expect(res.json()).resolves.toMatchObject({ code: 'AUTH_REFRESH_UNAVAILABLE' })
+    expect(session.data.userAuth).toBeDefined()
+    expect(console.error).toHaveBeenCalledWith(expect.objectContaining({ message: 'fetch failed' }))
+  })
+
+  it('name the missing settings when WorkOS is not configured', async () => {
+    vi.stubEnv('WORKOS_API_KEY', '')
+    try {
+      const { app, session } = await setup(await token({ age: 5, lifetime: 60 * MINUTE }))
+      const res = await app.request('/guarded')
+
+      expect(res.status).toBe(503)
+      await expect(res.json()).resolves.toMatchObject({
+        code: 'AUTH_NOT_CONFIGURED',
+        message: expect.stringContaining('WORKOS_API_KEY'),
+      })
+      expect(session.data.userAuth).toBeDefined()
+    }
+    finally {
+      vi.unstubAllEnvs()
+    }
   })
 })

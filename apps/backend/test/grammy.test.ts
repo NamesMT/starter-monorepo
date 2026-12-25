@@ -1,12 +1,8 @@
 import process from 'node:process'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { app } from '#src/app.js'
 
-process.env.FRONTEND_URL ||= 'https://127.0.0.1:3300'
-process.env.COOKIE_STATE_SECRET = crypto.randomUUID()
-process.env.AUTH_COOKIE_SECRET = crypto.randomUUID()
 process.env.GRAMMY_MAIN_TOKEN = '1:token'
-
-const { app } = await import('#src/app.js')
 
 describe('telegram routes without their secrets', () => {
   beforeEach(() => {

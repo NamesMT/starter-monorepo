@@ -25,7 +25,7 @@ export const errorSchema = {
   required: ['message', 'code'],
   properties: {
     message: { type: 'string' as const, description: 'Human-readable. Unhandled failures only say `Internal server error` outside development.' },
-    code: { type: 'string' as const, description: 'Stable machine code, e.g. `AUTH_NOT_CONFIGURED` or `DetailedError`.' },
+    code: { type: 'string' as const, description: 'Stable machine code, e.g. `AUTH_NOT_CONFIGURED` or `DetailedError`. An error without its own text has `HTTP_` and its status, e.g. `HTTP_413`.' },
     detail: { description: 'Optional structured context; for validation errors, an array of issues.' },
   },
 }

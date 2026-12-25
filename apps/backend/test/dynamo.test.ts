@@ -161,11 +161,12 @@ describe.skipIf(!services.DYNAMO_MAIN_ENDPOINT)('/api/dummy/dynamo with the real
     // 24 are left. Several at once, so that they compete for the last places.
     let created = 0
     let status = 0
-    while (status !== 409) {
+    for (let round = 0; status !== 409 && round < 30; round++) {
       for (const res of await Promise.all(Array.from({ length: 3 }, () => api.dynamo.$post({
         json: { text: 'more' },
       })))) {
         status = res.status
+        expect([201, 409]).toContain(status)
         if (res.ok)
           created++
       }

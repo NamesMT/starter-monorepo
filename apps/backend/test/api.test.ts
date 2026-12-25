@@ -1,14 +1,10 @@
 import process from 'node:process'
 import { localeCodes } from '@local/locales/src/index'
 import { describe, expect, it, vi } from 'vitest'
+import { app } from '#src/app.js'
 
-process.env.FRONTEND_URL ||= 'https://127.0.0.1:3300'
-process.env.COOKIE_STATE_SECRET = crypto.randomUUID()
-process.env.AUTH_COOKIE_SECRET = crypto.randomUUID()
 // Keep the Convex-dependent route on its graceful (Convex-less) path.
 delete process.env.CONVEX_URL
-
-const { app } = await import('#src/app.js')
 
 describe('backend runtime', () => {
   it('answers the /api health check', async () => {
@@ -31,6 +27,7 @@ describe('backend runtime', () => {
     })
 
     expect(res.status).toBe(413)
+    await expect(res.json()).resolves.toEqual({ message: 'Request failed with status 413', code: 'HTTP_413' })
   })
 
   it('greets from /api/dummy/hello without requiring Convex', async () => {

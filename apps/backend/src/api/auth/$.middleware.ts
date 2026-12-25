@@ -119,11 +119,11 @@ async function refreshSession(auth: HonoEnv['Variables']['backend-auth'], userAu
   // Not signed out, but not provably signed in either: keep the cookie and say so.
   // Checked again: the token may have expired while the attempt timed out.
   if (isExpired())
-    throw refreshUnavailable()
+    throw authUnavailable()
 }
 
-function refreshUnavailable() {
-  return new DetailedError('The session could not be refreshed, try again later', {
+function authUnavailable() {
+  return new DetailedError('The session could not be checked or refreshed, try again later', {
     statusCode: 503,
     code: 'AUTH_REFRESH_UNAVAILABLE',
   })
@@ -177,7 +177,7 @@ export type checkAuthParams = {
 
   /**
    * Throws when user is authenticated but the token fails to verify (including revoked, etc).
-   * An expired token whose refresh failed temporarily always answers 503 and keeps the session.
+   * While WorkOS is unreachable, a token that is expired or cannot be checked always answers 503 and keeps the session.
    *
    * @default true
    */
@@ -197,8 +197,18 @@ export function checkAuth({ throwOnUnauthenticated = true, throwOnBadToken = tru
       return await next()
     }
 
+    const { keys } = await getWorkOSJwks(tokenKeyId(userAuth.private.accessToken))
+      .catch((e) => {
+        if (e?.code === 'AUTH_NOT_CONFIGURED')
+          throw e
+
+        // Without the keys, the token is neither good nor bad.
+        console.error(e)
+        throw authUnavailable()
+      })
+
     const payload = await verifyWithJwks(userAuth.private.accessToken, {
-      ...await getWorkOSJwks(tokenKeyId(userAuth.private.accessToken)),
+      keys,
       allowedAlgorithms: ['RS256'],
       // WorkOS's clock may be slightly ahead, and a new token is used at once.
       verification: { iat: false },
@@ -206,7 +216,7 @@ export function checkAuth({ throwOnUnauthenticated = true, throwOnBadToken = tru
       .catch((e) => {
         // Expired since `refreshSession` looked, e.g. while the JWKS loaded: due, not bad.
         if (e?.name === 'JwtTokenExpired')
-          throw refreshUnavailable()
+          throw authUnavailable()
 
         // Clears `userAuth` if token is bad
         // Not the error itself: its message holds the token.

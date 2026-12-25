@@ -6,9 +6,6 @@ delete process.env.WORKOS_CLIENT_ID
 delete process.env.WORKOS_API_KEY
 delete process.env.CONVEX_URL
 process.env.WORKOS_REDIRECT_URI = 'https://127.0.0.1:3300/api/auth/callback'
-process.env.FRONTEND_URL = 'https://127.0.0.1:3300'
-process.env.COOKIE_STATE_SECRET = crypto.randomUUID()
-process.env.AUTH_COOKIE_SECRET = crypto.randomUUID()
 
 const { app } = await import('#src/app.js')
 

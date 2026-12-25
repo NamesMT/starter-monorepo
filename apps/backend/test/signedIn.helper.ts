@@ -55,9 +55,6 @@ const WORKOS_CLAIMS = {
 export async function startApp(vars: Record<string, string | undefined>, answer: typeof fetch = fetch, claims: Record<string, unknown> = WORKOS_CLAIMS) {
   vi.resetModules()
   for (const [name, value] of Object.entries({
-    FRONTEND_URL: 'https://127.0.0.1:3300',
-    COOKIE_STATE_SECRET: 'a'.repeat(32),
-    AUTH_COOKIE_SECRET: 'b'.repeat(32),
     WORKOS_CLIENT_ID: 'client_test',
     WORKOS_API_KEY: 'sk_test',
     WORKOS_REDIRECT_URI: 'https://127.0.0.1:3300/api/auth/callback',

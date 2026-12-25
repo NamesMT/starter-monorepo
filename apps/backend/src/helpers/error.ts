@@ -14,40 +14,61 @@ function withoutValues(err: Error) {
   return `Failed query (${cause?.code ?? cause?.message}): ${err.query}`
 }
 
-export const errorHandler: ErrorHandler<HonoEnv> = (err, c) => {
-  const _e = err as any
-  // If Error is not server exception, log to debug only
-  if (
-    (_e.statusCode && _e.statusCode < 500)
-    || (_e.status && _e.status < 500)
-  ) {
-    console.debug(err)
-  }
-  else {
-    console.error(withoutValues(err))
-  }
+/** Hono's JWT errors: they carry no status, and their message holds the token. */
+const isJwtError = (err: Error) => /^Jwt[A-Z]/.test(err.name)
 
+function toAnswer(err: Error): { status: ContentfulStatusCode, body: { message: string, code: string, detail?: unknown } } {
   // Handling of default Hono's HTTPException
-  if (err instanceof HTTPException)
-    return c.json({ message: err.message, code: err.name }, err.status)
+  if (err instanceof HTTPException) {
+    return {
+      status: err.status,
+      // Hono's own middleware throws some without a message, like `bodyLimit`.
+      body: err.message
+        ? { message: err.message, code: err.name }
+        : { message: `Request failed with status ${err.status}`, code: `HTTP_${err.status}` },
+    }
+  }
 
   // Handling of custom DetailedError (DetailedError can comes from multiple sources (hono's parseResponse, @namesmt/utils))
   // So we're using a `.name` check here.
   if (err.name === 'DetailedError') {
     const { message, code, name, detail, statusCode } = err as DetailedError
-    return c.json({ message, code: code ?? name, detail }, (statusCode ?? 500) as ContentfulStatusCode)
+    return {
+      status: (statusCode ?? 500) as ContentfulStatusCode,
+      body: { message, code: code ?? name, detail },
+    }
   }
 
-  // A token that fails verification is a statement about the caller, not about us. Hono's JWT
-  // errors carry no status, so they would otherwise be reported as 500.
-  if (/^Jwt[A-Z]/.test(err.name))
-    return c.json({ message: 'invalid or expired session token', code: err.name }, 401)
+  // A token that fails verification is a statement about the caller, not about us.
+  if (isJwtError(err)) {
+    return {
+      status: 401,
+      body: { message: 'invalid or expired session token', code: err.name },
+    }
+  }
 
   // The message may hold details of a provider or a secret.
-  return c.json({
-    message: isDevelopment
-      ? err.message
-      : 'Internal server error',
-    code: 'INTERNAL_ERROR',
-  }, 500)
+  return {
+    status: 500,
+    body: {
+      message: isDevelopment
+        ? err.message
+        : 'Internal server error',
+      code: 'INTERNAL_ERROR',
+    },
+  }
+}
+
+export const errorHandler: ErrorHandler<HonoEnv> = (err, c) => {
+  const { status, body } = toAnswer(err)
+
+  // By the status we answer: an error's own may be that of another service.
+  const log = status >= 500
+    ? console.error
+    : console.debug
+  log(isJwtError(err)
+    ? err.name
+    : withoutValues(err))
+
+  return c.json(body, status)
 }

@@ -65,7 +65,7 @@ Dev addresses, all `https://127.0.0.1` with a self-signed certificate: `frontend
 
 2. Register it in `apps/backend/src/api/$.ts`: `.route('/ping', pingRoute)`.
 3. Call it from a page: `useQuery({ queryKey: ['ping'], queryFn: () => hcParse($apiClient.api.ping.$get()) })`, with `$apiClient` from `useNuxtApp()`. Both functions are auto-imported.
-4. Test it in `apps/backend/test/` with `app.request('/api/ping')`.
+4. Test it in `apps/backend/test/`: `import { app } from '#src/app.js'`, then `await app.request('/api/ping')`. `vitest.config.ts` sets the cookie secrets.
 
 Validate input with `customArktypeValidator`, require sign-in with `checkAuth()`: `api/dummy/postgres.ts` shows both.
 

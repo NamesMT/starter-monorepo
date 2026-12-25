@@ -80,7 +80,7 @@ Failures return a JSON body matching \`#/components/schemas/Error\`:
 | \`409\`, \`413\`, \`415\` | A limit of the operation: too many items, too large, or a type of file that is not allowed. |
 | \`429\` | Too many requests of one user, or on Cloudflare of one address, to a sample that costs something (\`RATE_LIMITED\`). \`Retry-After\` says how many seconds to wait. |
 | \`500\` | Unhandled failure. Outside development the body only says \`INTERNAL_ERROR\`; the cause is in the server's log. |
-| \`503\` | A service is not set up (\`*_NOT_CONFIGURED\`, naming the settings) or is busy, or authentication is unavailable: \`AUTH_NOT_CONFIGURED\` when the WorkOS env is missing, \`AUTH_REFRESH_UNAVAILABLE\` when WorkOS cannot be reached to refresh an expired token. The session is kept; retry later. |
+| \`503\` | A service is not set up (\`*_NOT_CONFIGURED\`, naming the settings) or is busy, or authentication is unavailable: \`AUTH_NOT_CONFIGURED\` when the WorkOS env is missing, \`AUTH_REFRESH_UNAVAILABLE\` when WorkOS cannot be reached to refresh an expired token or for the keys that check one. The session is kept; retry later. |
 
 ## Quirks
 
