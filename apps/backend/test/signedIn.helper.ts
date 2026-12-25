@@ -20,7 +20,7 @@ const jwk = {
   use: 'sig',
 }
 
-async function accessToken(userId: string) {
+async function accessToken(userId: string, claims: Record<string, unknown>) {
   const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url')
   const iat = Math.floor(Date.now() / 1000)
   const body = `${encode({ alg: 'RS256', typ: 'JWT', kid: 'k1' })}.${encode({
@@ -28,16 +28,23 @@ async function accessToken(userId: string) {
     sid: 'session',
     iat,
     exp: iat + 3600,
+    ...claims,
   })}`
   const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', privateKey, Buffer.from(body))
   return `${body}.${Buffer.from(signature).toString('base64url')}`
+}
+
+/** What WorkOS puts into a token besides the user and the session. */
+const WORKOS_CLAIMS = {
+  iss: 'https://api.workos.com/user_management/client_test',
+  client_id: 'client_test',
 }
 
 /**
  * The real app, freshly started with these variables. Only WorkOS is played here, and by
  * `answer` every other server, which are the real ones when it is left out.
  */
-export async function startApp(vars: Record<string, string | undefined>, answer: typeof fetch = fetch) {
+export async function startApp(vars: Record<string, string | undefined>, answer: typeof fetch = fetch, claims: Record<string, unknown> = WORKOS_CLAIMS) {
   vi.resetModules()
   for (const [name, value] of Object.entries({
     FRONTEND_URL: 'https://127.0.0.1:3300',
@@ -67,7 +74,7 @@ export async function startApp(vars: Record<string, string | undefined>, answer:
     const { code } = JSON.parse(String(init?.body)) as { code: string }
     return Response.json({
       user: { object: 'user', id: code, email: `${code}@example.com` },
-      access_token: await accessToken(code),
+      access_token: await accessToken(code, claims),
       refresh_token: 'refresh',
     })
   })
