@@ -21,6 +21,7 @@
     "devSST": "dotenvx run -f .env.sst -f locals/common/dev/tls.env -f .env -- pnpm dlx sst@^4.17.2 dev \"pnpm -F=frontend run dev\"",
     "dev:worker": "wrangler dev",
     "build": "dotenvx run -- turbo run build",
+    "build:server": "pnpm run build --filter=frontend --filter=backend && node apps/backend/scripts/server-version.mjs",
     "deploy": "dotenvx run -- turbo run deploy",
     "deploy:worker": "wrangler deploy",
     "deploy:aws": "pnpm dlx sst@^4.17.2 deploy --stage production",

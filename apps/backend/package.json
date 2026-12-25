@@ -13,7 +13,7 @@
     "test:types": "tsc",
     "dev": "dotenvx run --ignore=MISSING_ENV_FILE -f .env.dev.local -f .env.dev -f .env -- tsx watch src/dev.ts",
     "build": "dotenvx run --ignore=MISSING_ENV_FILE -f .env.prod.local -f .env.prod -f .env -- tsdown",
-    "start": "node dist/server/node.mjs",
+    "start": "node ../../.server/current.mjs",
     "services": "docker compose up -d --wait && pnpm run with-services db:migrate && pnpm run with-services dynamo:table",
     "with-services": "dotenvx run -f .env.services -- pnpm run",
     "db:generate": "drizzle-kit generate",

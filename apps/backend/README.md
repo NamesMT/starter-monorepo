@@ -41,9 +41,9 @@ Routes are named `<Name>Route`, like `dummyHelloRoute`. [AGENTS.md](../../AGENTS
 
 ## Running on Node
 
-`pnpm run build --filter=frontend --filter=backend`, then `pnpm -F=backend start`. [`node.ts`](./src/node.ts) serves the API and the built `frontend` over HTTP on `PORT` (3000 by default) and `HOST` (every address by default), and reads its settings from the environment, not from `.env` files. Without a built `frontend` it serves the API only.
+`pnpm run build:server`, then `pnpm -F=backend start`. [`node.ts`](./src/node.ts) serves the API and the built `frontend` over HTTP on `PORT` (3000 by default) and `HOST` (every address by default), and reads its settings from the environment, not from `.env` files. Without a built `frontend` it serves the API only.
 
-It needs no `node_modules`, only `apps/backend/dist/server` and `apps/frontend/.output/public` at these paths. It follows the frontend's `_headers` and `_redirects`, of which it supports `*`, `! Name` and rewrites with status 200.
+It needs no `node_modules`, only `apps/backend/dist/server` and `apps/frontend/.output/public` at these paths. `build:server` copies both to a folder of their own in `.server/`, so you can build while the server runs, and `start` runs the newest copy. That server deletes the copies older than the one before it. It follows the frontend's `_headers` and `_redirects`, of which it supports `*`, `! Name` and rewrites with status 200.
 
 ## Database and storage
 

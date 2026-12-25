@@ -195,7 +195,7 @@ git clone <your repository> app && cd app
 url=https://app.example.com
 hh add app --port 3000 --autostart --cwd "$PWD" \
   --secret-env COOKIE_STATE_SECRET,AUTH_COOKIE_SECRET,WORKOS_API_KEY \
-  --patch - -- node apps/backend/dist/server/node.mjs <<JSON
+  --patch - -- node .server/current.mjs <<JSON
 {
   "env": {
     "HOST": "{host}",
@@ -208,7 +208,7 @@ hh add app --port 3000 --autostart --cwd "$PWD" \
     "steps": [
       { "command": "git", "args": ["pull", "--ff-only"] },
       { "command": "pnpm", "args": ["install", "--frozen-lockfile"] },
-      { "command": "pnpm", "args": ["run", "build", "--filter=frontend", "--filter=backend"], "timeoutMs": 900000 }
+      { "command": "pnpm", "args": ["run", "build:server"], "timeoutMs": 900000 }
     ]
   }
 }
@@ -221,10 +221,11 @@ hh start app
 
 * **HTTPS:** open the panel at `http://127.0.0.1:3999` (from another computer, first run `ssh -L 3999:127.0.0.1:3999 <server>`). Under **Others → Reverse Proxy**, install the engine and, on Linux, run the `setcap` command shown there. Then enter your e-mail, add a route from your domain to `app`, switch the proxy on and press **Save**. The internet must reach ports 80 and 443 of the server.
 * **Start at boot:** `hh down`, then `hh service install`. On Linux, also run `loginctl enable-linger`.
-* **Update:** `hh deploy app`. If a step fails, the running server stays. While the frontend is being built, pages can be missing for some seconds.
+* **Update:** `hh deploy app`. The running server keeps its own copy of the site until the new version is built, and stays if a step fails. The switch is a restart, during which requests fail for a moment: about 0.2 seconds on our test machine.
+* **Go back:** `.server/current.mjs` starts the newest version. It says how to return to the one before.
 * **More settings:** `hh edit app --set env.NAME=value`, and `hh secret set app WORKOS_API_KEY` for that secret. Then `hh restart app`, or `hh deploy app` after changing a `NUXT_PUBLIC_*` value.
 
-Without home-hosted: the app is a plain Node server, so any process manager and HTTPS proxy work. Set your address as in step 1 and build with `pnpm run build --filter=frontend --filter=backend`. Then run `pnpm -F=backend start` with `FRONTEND_URL` and the two secrets in its environment, because it reads no `.env` files. `PORT` is 3000 unless you set it.
+Without home-hosted: the app is a plain Node server, so any process manager and HTTPS proxy work. Set your address as in step 1 and build with `pnpm run build:server`. Then run `pnpm -F=backend start` with `FRONTEND_URL` and the two secrets in its environment, because it reads no `.env` files. `PORT` is 3000 unless you set it. To update, build again and restart it.
 
 </details>
 

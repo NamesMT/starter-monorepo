@@ -10,6 +10,7 @@ lib-cov/
 
 # dev/builds/outputs
 .output/
+.server/
 .out/
 .data/
 .nuxt/
