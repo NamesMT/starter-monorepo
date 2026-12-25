@@ -42,10 +42,12 @@ export default defineNuxtPlugin({
 
     async function switchToWanted() {
       const initial = locale.value
-      // A navigation cancels the switch, such as Nuxt's own one to an address with a query or a hash.
-      // Any other language means that the visitor chose one while this was loading.
-      for (let tries = 0; tries < 3 && wanted !== initial && locale.value === initial; tries++)
-        await nuxtApp.$switchLocale(wanted).catch(console.error)
+      if (wanted !== initial) {
+        // A navigation cancels the switch, such as Nuxt's own one to an address with a query or a hash.
+        // Any other language means that the visitor chose one while this was loading.
+        for (let tries = 0; tries < 3 && locale.value === initial; tries++)
+          await nuxtApp.$switchLocale(wanted).catch(console.error)
+      }
 
       // It also saved the language, but only a visitor's own choice should be: the browser's may change.
       if (saved !== wanted && locale.value === wanted && localeCookie.value === wanted)
