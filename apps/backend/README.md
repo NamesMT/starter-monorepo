@@ -95,6 +95,6 @@ Good to know:
 
 `.use(rateLimit('name'))` after `checkAuth()` lets each user send 60 requests a minute to the routes behind it, then answers 429 with `Retry-After`. The samples that cost something use it. It dampens misuse; it is not an exact quota.
 
-- **On Cloudflare** the [binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) in [`wrangler.jsonc`](../../wrangler.jsonc) counts, in each Cloudflare location by itself.
+- **On Cloudflare** the [binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) in [`wrangler.jsonc`](../../wrangler.jsonc) counts, in each Cloudflare location by itself and only roughly: a burst spread over many connections can pass well above it.
 - **Elsewhere** each process counts for itself and forgets on a restart. On Lambda every running instance is one, so the real limit is higher. For one limit across them, count in a shared store, or in front of the API.
 - **Guests** are limited by address, and only on Cloudflare: elsewhere the address can be made up, or is a proxy's. Of the samples this only concerns `/api/dummy/convexTasks`. If your own proxy sets a header with the address, read it in `callerOf`, and make sure nobody can reach the API around the proxy.
