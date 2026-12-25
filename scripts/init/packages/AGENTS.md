@@ -9,7 +9,7 @@ pnpm install
 pnpm run lint:fix     # fix what ESLint can fix, everywhere
 pnpm run quickcheck   # lint and types
 pnpm run check        # also tests, build and publint: CI and the release run this
-pnpm -F <name> test   # one package; also build, lint, test:types, test:watch
+pnpm exec turbo run test --filter=<name>   # one package; also build, lint, test:types
 ```
 
 ## Structure

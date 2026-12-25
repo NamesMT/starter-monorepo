@@ -36,7 +36,7 @@ function hasCrate(entry) {
   const cargo = fs.existsSync(manifest)
     ? fs.readFileSync(manifest, 'utf8')
     : ''
-  return /^\[package\]/m.test(cargo) && !/^publish *= *false/m.test(cargo)
+  return /^\[package\]/m.test(cargo) && !/^publish *= *(?:false|\[ *\])/m.test(cargo)
 }
 
 const target = packages.find(entry => entry.name === pkgName)

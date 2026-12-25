@@ -146,6 +146,14 @@ jobs:
           if [ "${{ inputs.dry-run }}" = "true" ]; then ARGS+=(--dry-run); fi
           pnpm exec repo-release "${ARGS[@]}"
 
+      - name: Retry only the crates.io upload
+        if: ${{ inputs.publish-only && inputs.publish && !inputs.dry-run && steps.target.outputs.crate == 'true' }}
+        working-directory: ${{ steps.target.outputs.path }}
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.crates-io.outputs.token }}
+        # Built above, without the token
+        run: cargo publish --locked --no-verify
+
       - name: Retry only the npm upload
         if: ${{ inputs.publish-only && inputs.publish && !inputs.dry-run && steps.target.outputs.npm == 'true' }}
         working-directory: ${{ steps.target.outputs.path }}
@@ -156,14 +164,6 @@ jobs:
           out=$(mktemp -d)
           pnpm pack --pack-destination "$out"
           npm publish "$out"/*.tgz --access public --provenance --tag "$tag"
-
-      - name: Retry only the crates.io upload
-        if: ${{ inputs.publish-only && inputs.publish && !inputs.dry-run && steps.target.outputs.crate == 'true' }}
-        working-directory: ${{ steps.target.outputs.path }}
-        env:
-          CARGO_REGISTRY_TOKEN: ${{ steps.crates-io.outputs.token }}
-        # Built above, without the token
-        run: cargo publish --locked --no-verify
 
       - name: Check npm visibility
         if: ${{ inputs.publish && !inputs.dry-run && steps.target.outputs.npm == 'true' }}

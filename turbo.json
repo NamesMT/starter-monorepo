@@ -8,6 +8,8 @@
   ],
   "globalPassThroughEnv": [
     "AWS_*", // AWS variables
+    "CARGO_HOME",
+    "RUSTUP_HOME",
     "SST_*" // SST variables
   ],
   "tasks": {

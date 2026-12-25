@@ -16,7 +16,7 @@ git init -b main && git add -A && git commit -m "chore: start from template"
 node scripts/init.mjs --name my-app
 ```
 
-Options of the last command: `--no-chat` leaves out the AI chat, `--url https://my-app.com` sets the address, `--scope my-org` sets the npm scope, and `--preset packages` makes a project with only npm packages. After it, `pnpm run dev:noConvex` starts the web app without any account, and `pnpm run check` runs lint, types and tests.
+Options of the last command: `--no-chat` leaves out the AI chat, `--url https://my-app.com` sets the address, `--scope my-org` sets the npm scope, and `--preset packages` makes a project with only packages, for npm or crates.io. After it, `pnpm run dev:noConvex` starts the web app without any account, and `pnpm run check` runs lint, types and tests.
 
 ## Docs
 

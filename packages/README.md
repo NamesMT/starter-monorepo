@@ -18,13 +18,13 @@ Packages published to npm or crates.io. Each has its own version, changelog and 
 
 Another package here uses it with `"<name>": "workspace:^"` in its dependencies. That resolves to `dist`: `sample-npm-depends` points `paths` in `tsconfig.json` at the source for its types, and its `turbo.json` builds the library before the tests.
 
-`pnpm -F <name> build` and `pnpm -F <name> test` run one package's tasks.
+`pnpm exec turbo run test --filter=<name>` tests one package, and first builds the ones it needs.
 
 ## Another language
 
 Any folder here can hold another language: give it a `package.json` whose scripts call its tools, and `pnpm run check` includes it.
 
-For another Rust crate, copy `packages/sample-rust` without its `target` folder. Change the names and versions in `Cargo.toml` and `package.json`, then run `cargo check` there and `pnpm install`. Its `package.json` stays `"private": true`, which only means that npm doesn't get it. `scripts/cargo.mjs` skips the work where Rust is not installed, except on GitHub. For formatting, run `cargo fmt`: `pnpm run lint:fix` is only ESLint.
+For another Rust crate, copy `packages/sample-rust` without its `target` folder. Change the names, descriptions and versions in `Cargo.toml` and `package.json`, and rewrite the README, whose examples are tests too. Then run `cargo check` there and `pnpm install`. Its `package.json` stays `"private": true`, which only means that npm doesn't get it. `scripts/cargo.mjs` skips the work where Rust is not installed, except on GitHub. For formatting, run `cargo fmt`: `pnpm run lint:fix` is only ESLint.
 
 For other tools, write their commands as the `lint`, `test` and `build` scripts, and install them in `quickcheck.yml` and `release.yml` in `.github/workflows` if GitHub's runners don't have them. In a `turbo.json` like the one of `sample-rust`, name what a build writes as `outputs`, or turn the cache off.
 

@@ -1,6 +1,8 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "globalDependencies": ["eslint.config.js"],
+  // Where Rust is, if not in the home folder
+  "globalPassThroughEnv": ["CARGO_HOME", "RUSTUP_HOME"],
   "tasks": {
     // Re-runs a task when a dependency's source changes, without running anything there first.
     "transit": {

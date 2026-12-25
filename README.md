@@ -29,11 +29,11 @@ pnpm run dev:noConvex               # no account needed
 Open <https://127.0.0.1:3300> and accept the browser's warning about the [local certificate](./docs/WORKFLOWS.md#local-https).
 
 <details>
-<summary>Options: npm packages only, without chat, your own scope</summary>
+<summary>Options: packages only, without chat, your own scope</summary>
 
 | Option of `init.mjs` | |
 | --- | --- |
-| `--preset packages` | Only npm packages, without the web app. Start with `pnpm run check` |
+| `--preset packages` | Only packages for npm and crates.io, without the web app. Start with `pnpm run check` |
 | `--no-chat` | Leaves out the AI chat |
 | `--scope my-org` | The npm scope of your packages. Default: the project's name |
 | `--url https://my-app.com` | Your production address, if you know it |
@@ -50,7 +50,7 @@ Without any options, it asks you instead. You can also press **Use this template
 <p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./.github/readme/parts-dark.svg">
-  <img src="./.github/readme/parts-light.svg" alt="The parts of the template. Working right away: two Nuxt sites, a shared layer, six languages, a typed API, npm packages and tooling. Optional: AI chat, sign-in, Convex, Postgres, DynamoDB and file storage" width="100%">
+  <img src="./.github/readme/parts-light.svg" alt="The parts of the template. Working right away: two Nuxt sites, a shared layer, six languages, a typed API, packages for npm and crates.io, and tooling. Optional: AI chat, sign-in, Convex, Postgres, DynamoDB and file storage" width="100%">
 </picture>
 </p>
 
@@ -116,7 +116,7 @@ To turn on sign-in, see [Local development](./docs/WORKFLOWS.md#local-developmen
 ```text
 Create a project from https://github.com/NamesMT/starter-monorepo in a new folder.
 Follow the quick start in its README.md. Ask me first for the name, whether I want
-a web app or only npm packages, and whether to keep the AI chat.
+a web app or only packages, and whether to keep the AI chat.
 Then read AGENTS.md and run `pnpm run check`.
 ```
 

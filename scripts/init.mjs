@@ -79,7 +79,7 @@ async function askAll() {
     }
   }
   const preset = await ask(
-    'What are you building?\n  1. A web app, with an API and shared packages (default)\n  2. Only npm packages\n> ',
+    'What are you building?\n  1. A web app, with an API and shared packages (default)\n  2. Only packages, for npm or crates.io\n> ',
     input => parsePreset({ '': 'web', '1': 'web', '2': 'packages' }[input] ?? input),
   )
   const name = await ask('Project name: ', parseName)
@@ -351,6 +351,7 @@ const replacements = new Map([
 // The names of a crate can't start with a digit, and its identifier has no dashes.
 const crateName = name.replace(/^(?=\d)/, 'app-')
 replacements.set('starter_monorepo', crateName.replaceAll('-', '_'))
+replacements.set('`starter-monorepo` on crates.io', `\`${crateName}\` on crates.io`)
 // One pass, so that inserted text is not replaced again.
 const templateText = new RegExp([
   ...replacements.keys(),
