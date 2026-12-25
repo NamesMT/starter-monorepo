@@ -1,4 +1,5 @@
 import type { app as App } from '#src/app.js'
+import type { HonoEnv } from '#src/types.js'
 import { Buffer } from 'node:buffer'
 import { hc } from 'hono/client'
 import { vi } from 'vitest'
@@ -32,6 +33,13 @@ async function accessToken(userId: string, claims: Record<string, unknown>) {
   })}`
   const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', privateKey, Buffer.from(body))
   return `${body}.${Buffer.from(signature).toString('base64url')}`
+}
+
+/** For tests that send more requests than the samples allow a person. */
+export const NO_RATE_LIMIT = {
+  RATE_LIMITER: {
+    limit: async () => ({ success: true }),
+  },
 }
 
 /** What WorkOS puts into a token besides the user and the session. */
@@ -84,7 +92,7 @@ export async function startApp(vars: Record<string, string | undefined>, answer:
   return {
     app,
     /** The typed client that the frontends use, signed in as this user. */
-    async signIn(userId: string) {
+    async signIn(userId: string, bindings: Partial<HonoEnv['Bindings']> = {}) {
       const cookieOf = (res: Response) => res.headers.getSetCookie().map(cookie => cookie.split(';')[0]).join('; ')
       const login = await app.request('/api/auth/login')
       const state = new URL(login.headers.get('location')!).searchParams.get('state')
@@ -97,7 +105,7 @@ export async function startApp(vars: Record<string, string | undefined>, answer:
         headers: {
           cookie: cookieOf(callback),
         },
-        fetch: (input: string | URL | Request, init?: RequestInit) => app.request(input as string, init),
+        fetch: (input: string | URL | Request, init?: RequestInit) => app.request(input as string, init, bindings),
       }).api.dummy
     },
   }

@@ -4,7 +4,7 @@ import { createServer } from 'node:net'
 import process from 'node:process'
 import { inspect } from 'node:util'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { startApp } from './signedIn.helper'
+import { NO_RATE_LIMIT, startApp } from './signedIn.helper'
 
 /** Set by `pnpm -F=backend with-services test`. */
 const { POSTGRES_MAIN_URL } = process.env
@@ -41,7 +41,7 @@ describe('/api/dummy/postgres', () => {
     ])
       expect((await app.request(`/api/dummy/postgres${path}`, { method })).status).toBe(401)
 
-    const api = await signIn('user_1')
+    const api = await signIn('user_1', NO_RATE_LIMIT)
     expect((await api.postgres.$post({
       json: { text: '' },
     })).status).toBe(400)
@@ -72,7 +72,7 @@ describe('/api/dummy/postgres', () => {
     onTestFinished(() => void server.close())
     await once(server, 'listening')
     const { signIn } = await startApp({ POSTGRES_MAIN_URL: `postgres://127.0.0.1:${(server.address() as AddressInfo).port}/none` })
-    const api = await signIn('private_value')
+    const api = await signIn('private_value', NO_RATE_LIMIT)
     const res = await api.postgres.$get({ query: {} })
 
     expect(res.status).toBe(500)
@@ -87,8 +87,8 @@ describe.skipIf(!POSTGRES_MAIN_URL)('/api/dummy/postgres with the real server', 
   it('keeps each user\'s notes apart, in pages, up to the limit', { timeout: 60_000 }, async () => {
     const { signIn } = await startApp({ POSTGRES_MAIN_URL })
     const run = crypto.randomUUID()
-    const api = await signIn(`user_a_${run}`)
-    const other = await signIn(`user_b_${run}`)
+    const api = await signIn(`user_a_${run}`, NO_RATE_LIMIT)
+    const other = await signIn(`user_b_${run}`, NO_RATE_LIMIT)
 
     const texts = Array.from({ length: 25 }, (_, i) => `note ${i} é"`)
     for (const text of texts) {
@@ -136,7 +136,7 @@ describe.skipIf(!POSTGRES_MAIN_URL)('/api/dummy/postgres with the real server', 
 
   it('keeps the limit exact when requests come at the same moment', { timeout: 60_000 }, async () => {
     const { signIn } = await startApp({ POSTGRES_MAIN_URL })
-    const api = await signIn(`user_${crypto.randomUUID()}`)
+    const api = await signIn(`user_${crypto.randomUUID()}`, NO_RATE_LIMIT)
     const create = async () => (await api.postgres.$post({
       json: { text: 'at once' },
     })).status
