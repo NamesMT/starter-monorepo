@@ -52,7 +52,8 @@ if (import.meta.server) {
 
 async function useSavedLocale() {
   const savedLocale = localeCookie.value
-  if (isValidLocale(savedLocale) && savedLocale !== locale.value)
+  // A navigation cancels the switch, such as Nuxt's own one to an address with a query or a hash.
+  for (let tries = 0; tries < 3 && isValidLocale(savedLocale) && savedLocale !== locale.value; tries++)
     await switchLocale(savedLocale!).catch(console.error)
 
   document.documentElement.classList.remove('locale-pending')
