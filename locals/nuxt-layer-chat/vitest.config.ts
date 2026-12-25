@@ -1,12 +1,23 @@
+import { fileURLToPath } from 'node:url'
+import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vitest/config'
 
 /**
- * Unit tests for the app's plain TypeScript.
+ * Unit tests for the app's plain TypeScript, and for how a message renders.
  *
- * Nuxt's auto-imports and `useRuntimeConfig` are not available here, so these cover code that
- * does not need a Nuxt instance. Anything that does is covered by Playwright in `e2e/`.
+ * There is no Nuxt instance: `test/nuxt-imports.ts` stands in for the few auto-imports the message
+ * components use. Anything that needs more is covered by Playwright in `e2e/`.
  */
 export default defineConfig({
+  plugins: [
+    vue(),
+  ],
+  resolve: {
+    alias: {
+      '#imports': fileURLToPath(new URL('test/nuxt-imports.ts', import.meta.url)),
+      '#layers/nuxt-layer-chat': fileURLToPath(new URL('.', import.meta.url)),
+    },
+  },
   test: {
     environment: 'happy-dom',
     include: ['app/**/*.test.ts', 'test/**/*.test.ts'],

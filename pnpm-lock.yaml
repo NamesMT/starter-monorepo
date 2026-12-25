@@ -838,6 +838,12 @@ importers:
       '@local/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
+      '@vitejs/plugin-vue':
+        specifier: 'catalog:'
+        version: 6.1.2(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.104.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.0))(vue@3.5.48(typescript@6.0.3))
+      '@vue/test-utils':
+        specifier: 'catalog:'
+        version: 2.6.0(@vue/compiler-dom@3.5.48)(@vue/server-renderer@3.5.48)(vue@3.5.48(typescript@6.0.3))
       ai:
         specifier: 'catalog:'
         version: 7.1.9(zod@4.6.7)
@@ -16840,6 +16846,15 @@ snapshots:
       vue-component-type-helpers: 3.4.2
     optionalDependencies:
       '@vue/server-renderer': 3.5.42
+
+  '@vue/test-utils@2.6.0(@vue/compiler-dom@3.5.48)(@vue/server-renderer@3.5.48)(vue@3.5.48(typescript@6.0.3))':
+    dependencies:
+      '@vue/compiler-dom': 3.5.48
+      js-beautify: 2.0.3
+      vue: 3.5.48(typescript@6.0.3)
+      vue-component-type-helpers: 3.4.2
+    optionalDependencies:
+      '@vue/server-renderer': 3.5.48
 
   '@vue/tsconfig@0.9.1(typescript@6.0.3)(vue@3.5.42(typescript@6.0.3))':
     optionalDependencies:

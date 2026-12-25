@@ -33,6 +33,10 @@ const activeThread = computed<Doc<'threads'> | undefined>(() => {
 })
 useHead({
   title: computed(() => activeThread.value?.title ?? '> New Chat'),
+  // On an http address, browsers look up the hosts of links that nobody clicked. Host names can carry text.
+  meta: [
+    { 'http-equiv': 'x-dns-prefetch-control', 'content': 'off' },
+  ],
 })
 
 // ## Agents

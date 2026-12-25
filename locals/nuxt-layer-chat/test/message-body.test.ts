@@ -2,12 +2,14 @@ import { parseMarkdown } from '@nuxtjs/mdc/runtime'
 import { describe, expect, it } from 'vitest'
 import { resolveEmbed, safeMessageBody } from '../app/utils/chat/message-body'
 
+const page = 'https://app.test/chat/1'
+
 async function parse(markdown: string) {
   return (await parseMarkdown(markdown, { toc: false, contentHeading: false })).body
 }
 
 async function render(markdown: string) {
-  return JSON.stringify(safeMessageBody(await parse(markdown)))
+  return JSON.stringify(safeMessageBody(await parse(markdown), page))
 }
 
 describe('safeMessageBody', () => {
@@ -37,7 +39,7 @@ describe('safeMessageBody', () => {
     ['script', '<script src="https://PWN"></script>'],
     ['base', '<base href="https://PWN">'],
   ])('leaves no element or attribute of: %s', async (_name, markdown) => {
-    const body = safeMessageBody(await parse(markdown))
+    const body = safeMessageBody(await parse(markdown), page)
     const elements = (node: any): any[] => [
       node,
       ...(node.children ?? []).flatMap(elements),
@@ -69,7 +71,7 @@ describe('safeMessageBody', () => {
     ['stylesheet with an import', '<style>@import "//a.test/fixed"; .shiki span {}</style>'],
     ['linked stylesheet', '<link rel="stylesheet" href="https://a.test/fixed.css">'],
   ])('ignores styling: %s', async (_name, markdown) => {
-    const body = safeMessageBody(await parse(markdown))
+    const body = safeMessageBody(await parse(markdown), page)
     const active = (node: any): any[] => [
       node.props,
       node.tag === 'style'
@@ -117,7 +119,7 @@ describe('safeMessageBody', () => {
       ],
     } as any
 
-    expect(safeMessageBody(body)).toEqual(body)
+    expect(safeMessageBody(body, page)).toEqual(body)
   })
 
   it('keeps the content of an unknown element', async () => {
@@ -126,20 +128,18 @@ describe('safeMessageBody', () => {
 
   it.each([
     '# Hi\n\n- [x] a\n- b\n\n| a |\n|---|\n| 1 |\n\n~~d~~ **b** *i* [a](https://a.test) `<iframe>`[^1]\n\n[^1]: note',
-    '```html\n<iframe src="x"></iframe>\n```\n\n> q\n\n---\n\n![a](https://a.test/x.png) :smile:',
+    '```html\n<iframe src="x"></iframe>\n```\n\n> q\n\n---\n\n![a](/x.png) :smile:',
     '<details><summary>s</summary>x</details> <kbd>k</kbd> H<sub>2</sub>O',
     '<svg viewBox="0 0 1 1"><defs><linearGradient id="a"><stop/></linearGradient></defs><path d="M0"/></svg>',
     '<math display="block"><mfrac><mn>1</mn><mi mathvariant="normal">x</mi></mfrac></math>',
   ])('leaves a normal message as it is: %s', async (markdown) => {
     const body = await parse(markdown)
 
-    expect(safeMessageBody(body)).toEqual(body)
+    expect(safeMessageBody(body, page)).toEqual(body)
   })
 })
 
 describe('resolveEmbed', () => {
-  const page = 'https://app.test/chat/1'
-
   it('keeps another site in its own origin, without the right to navigate or submit', () => {
     const embed = resolveEmbed('https://www.youtube.com/embed/x', page)!
 

@@ -75,6 +75,17 @@ These are tradeoffs, not oversights — change them knowingly.
 - **Regenerate rewrites in place.** It replays the thread without that reply and reuses the same message row, so a regenerated turn keeps its position and id instead of appending a second answer. It calls the provider that wrote the reply, with that provider's key; a request naming another provider is refused.
 - **Old content goes only when new content arrives.** Regenerate and edit mark their reply `awaitingOutput`; its first saved output discards what it replaces, in one mutation. If the provider fails, the user stops, or the action dies before that, the thread stays as it was and the error is shown as a toast. The mutation that opens the reply also refuses a second one, and a new turn is refused while an edit waits, since it would answer the text being replaced; the composer gets that message back.
 - **Edit rewrites in place and drops what followed.** Editing a user message deletes every later message, because those answered text that no longer exists. Keeping them would leave the thread contradicting itself. There is no undo.
+- **Nothing loads from another site before a click.** A manipulated reply could put the conversation into an address, which loading would send to a stranger. Images of other sites show as a placeholder with their host; pages, videos and audio stay collapsed. `safeMessageBody` applies this to every message, new or old.
+
+  <details>
+  <summary>Details</summary>
+
+  - A loaded image is requested without a referrer, and its address then loads everywhere in the chat until the page is reloaded.
+  - Only the site's own origin and inline `data:` images load by themselves. Addresses under `/api/` on it ask too, as they can redirect to another site or act on the request, such as `/api/auth/logout`. If you add such a route elsewhere on the origin, add it to `riskyPath` in `message-body.ts`.
+  - What cannot show a placeholder is dropped: `srcset`, `poster`, backgrounds, link pings and references out of an SVG drawing.
+  - Attachments load by themselves: their address comes from Convex storage, not from the text of a message.
+
+  </details>
 
 ## Prompt caching
 

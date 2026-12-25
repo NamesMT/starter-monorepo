@@ -30,6 +30,7 @@ const refinedSrc = computed(() => {
   <span class="prose-img-wrapper">
     <img
       v-if="refinedSrc"
+      referrerpolicy="no-referrer"
       :src="refinedSrc"
       :alt="props.alt"
       :width="props.width"

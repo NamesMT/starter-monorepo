@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { EMBED_TAG, safeMessageBody } from '#layers/nuxt-layer-chat/app/utils/chat/message-body'
+import { EMBED_TAG, IMAGE_TAG, safeMessageBody } from '#layers/nuxt-layer-chat/app/utils/chat/message-body'
 import LiquidGlassDiv from '#layers/nuxt-layer-common/app/components/LiquidGlassDiv.vue'
 import ChatMessageEmbed from './ChatMessageEmbed.vue'
+import ChatMessageImage from './ChatMessageImage.vue'
 
 const {
   message,
@@ -25,7 +26,12 @@ const author = computed(() => message.role === 'user'
   ? message.context?.from || ts('pages.chat.userLabel')
   : `${ts('pages.chat.aiLabel')} ${message.model ?? ''}`)
 
-const messageComponents = { [EMBED_TAG]: ChatMessageEmbed }
+const messageComponents = {
+  [EMBED_TAG]: ChatMessageEmbed,
+  [IMAGE_TAG]: ChatMessageImage,
+}
+
+const pageUrl = location.href
 
 /** The inline editor for this card, started by the edit button. */
 const isEditing = ref(false)
@@ -81,7 +87,7 @@ const isGenerating = computed(() =>
             <MDCRenderer
               v-if="body"
               tag="div"
-              :body="safeMessageBody(body)"
+              :body="safeMessageBody(body, pageUrl)"
               :data="{ ...data, mdc: undefined }"
               :components="messageComponents"
               class="px-4 [contain:paint] overflow-x-auto -mx-4 [&_svg]:(max-h-150 max-w-full) [&>:first-child]:mt-0! [&>:last-child]:mb-0!"

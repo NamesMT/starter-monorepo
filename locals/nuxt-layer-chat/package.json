@@ -41,6 +41,8 @@
   },
   "devDependencies": {
     "@local/tsconfig": "workspace:*",
+    "@vitejs/plugin-vue": "catalog:",
+    "@vue/test-utils": "catalog:",
     "ai": "catalog:",
     "happy-dom": "catalog:",
     "nuxt": "catalog:",

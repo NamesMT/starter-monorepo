@@ -1,6 +1,7 @@
 import type { MDCElement, MDCNode, MDCRoot } from '@nuxtjs/mdc'
 
 export const EMBED_TAG = 'chat-embed'
+export const IMAGE_TAG = 'chat-image'
 
 /** Elements that load another page; shown as `ChatMessageEmbed`. */
 const pageTags = new Set(['iframe', 'frame', 'embed', 'object'])
@@ -180,26 +181,41 @@ const allowedTags = new Set([
  * Keeps a message to known elements, because its author is not trusted: a shared thread or a
  * manipulated reply could otherwise run scripts here.
  *
+ * Nothing loads from another site before a click either: the address could carry the conversation there.
+ *
  * An allow list, as the renderer turns other spellings into the real thing (`::i-frame`,
  * `<x:script>`) and `::name` into any global component. Unknown elements keep only their content.
  * The card also confines painting to the message, in case one still gets to place itself.
  */
-export function safeMessageBody(body: MDCRoot): MDCRoot {
+export function safeMessageBody(body: MDCRoot, pageUrl: string): MDCRoot {
   return {
     ...body,
-    children: body.children.map(safeNode),
+    children: body.children.map(child => safeNode(child, pageUrl)),
   } as MDCRoot
 }
 
-function safeNode(node: MDCNode): MDCNode {
+function safeNode(node: MDCNode, pageUrl: string): MDCNode {
   if (node.type === 'text' || node.type === 'comment')
     return node
 
-  if (pageTags.has(node.tag)) {
+  if (pageTags.has(node.tag))
+    return embed(node.props?.src ?? node.props?.data)
+
+  if (node.tag === 'video' || node.tag === 'audio') {
+    const sources = [node, ...node.children].map(child => 'props' in child
+      ? child.props?.src
+      : undefined)
+    const foreign = sources.find(src => src !== undefined && !loadsUnasked(src, pageUrl))
+    if (foreign !== undefined)
+      return embed(foreign)
+  }
+
+  if (node.tag === 'img' && node.props?.src !== undefined && !loadsUnasked(node.props.src, pageUrl)) {
+    const { src, alt, title, width, height } = node.props
     return {
-      ...node,
-      tag: EMBED_TAG,
-      props: { ...node.props, src: node.props?.src ?? node.props?.data },
+      type: 'element',
+      tag: IMAGE_TAG,
+      props: { src, alt, title, width, height },
       children: [],
     }
   }
@@ -217,11 +233,11 @@ function safeNode(node: MDCNode): MDCNode {
   if (node.tag === 'style' && isHighlightCss(node))
     return { ...node, props: {} }
 
-  const children = (node.children ?? []).map(safeNode)
+  const children = (node.children ?? []).map(child => safeNode(child, pageUrl))
   return allowedTags.has(node.tag)
     ? {
         ...node,
-        props: safeProps(node),
+        props: safeProps(node, pageUrl),
         children,
       }
     : {
@@ -232,17 +248,93 @@ function safeNode(node: MDCNode): MDCNode {
       }
 }
 
+function embed(src: unknown): MDCElement {
+  return {
+    type: 'element',
+    tag: EMBED_TAG,
+    props: { src },
+    children: [],
+  }
+}
+
+/** Our own API can redirect to another site or act on a request, such as `/api/auth/logout`. */
+const riskyPath = /^[/\\]{2}|[/\\]api(?:[/\\]|$)/i
+
+/** Whether an address may load without a click: ours, or inline. */
+function loadsUnasked(src: unknown, pageUrl: string) {
+  if (typeof src !== 'string' || !URL.canParse(src, pageUrl))
+    return false
+
+  const url = new URL(src, pageUrl)
+  if (url.protocol === 'data:')
+    return true
+
+  try {
+    return url.origin === new URL(pageUrl).origin && !riskyPath.test(decodeURIComponent(url.pathname))
+  }
+  catch {
+    return false
+  }
+}
+
+/** Attributes, without `-` and `:`, that load an address. `href` does too, except on links. */
+const addressAttributes = new Set([
+  'src',
+  'poster',
+  'background',
+  'href',
+  'xlinkhref',
+])
+
+/** Lists of addresses, and requests that report a click or a view to someone. */
+const droppedAttributes = new Set(['srcset', 'ping', 'attributionsrc'])
+
+/** SVG attributes that take CSS, which can load an address in many spellings. */
+const paintAttributes = new Set([
+  'fill',
+  'stroke',
+  'mask',
+  'clippath',
+  'filter',
+  'cursor',
+  'marker',
+  'markerstart',
+  'markermid',
+  'markerend',
+])
+
+/** No function, or only a color or a reference inside the message. */
+const localPaint = /^(?:[^(]*|(?:url\((["']?)#[\w:.-]+\1\)|(?:rgba?|hsla?|hwb|(?:ok)?l(?:ab|ch))\([^()]*\))\s*[#\w-]*)$/i
+
+function mayLoad(tag: string, attribute: string, value: unknown, pageUrl: string) {
+  const name = attribute.replace(/[-:]/g, '')
+  if (droppedAttributes.has(name))
+    return false
+  if (paintAttributes.has(name))
+    return typeof value === 'string' && localPaint.test(value.trim())
+  if (!addressAttributes.has(name))
+    return true
+
+  if (name.endsWith('href') && tag !== 'image') {
+    // `use` copies what it points to into the page, and that can load more.
+    return tag === 'a' || tag === 'area' || (typeof value === 'string' && value.startsWith('#'))
+  }
+  return loadsUnasked(value, pageUrl)
+}
+
 /** Classes the markdown parser and the code highlighter set themselves. */
 const parserClass = /^(?:language-\S+|shiki(?:-themes)?|line|highlight|contains-task-list|task-list-item|footnotes|sr-only|data-footnote-backref)$/
 
-/** Drops what changes the look or place of an element, and every bound (`:x`, `v-x`, `@x`) attribute. */
-function safeProps({ tag, props = {} }: MDCElement) {
+/** Drops what loads from another site or changes the look or place of an element, and every bound (`:x`, `v-x`, `@x`) attribute. */
+function safeProps({ tag, props = {} }: MDCElement, pageUrl: string) {
   const safe: Record<string, any> = {}
   for (const [key, value] of Object.entries(props)) {
     const name = key.toLowerCase()
     if (!/^[a-z_]/.test(name) || name.startsWith('v-') || name === 'popover' || name === 'overflow')
       continue
     if (mathTags.includes(tag) && !mathAttributes.has(name))
+      continue
+    if (!mayLoad(tag, name, value, pageUrl))
       continue
 
     if (name === 'class' || name === 'classname')
@@ -264,13 +356,21 @@ function isHighlightCss({ children }: MDCElement) {
     || /^[\w\s.,-]*\.shiki span\s*\{(?:\s*(?:color|background|font-style|font-weight|text-decoration):\s*var\(--shiki-[\w-]+\);)*\s*$/.test(rule))
 }
 
-/** The address of an embed and how strictly to confine it, or nothing when it cannot be opened. */
-export function resolveEmbed(src: unknown, pageUrl: string) {
+/** The web address of something to load on a click, or nothing when it has none. */
+export function resolveAddress(src: unknown, pageUrl: string) {
   if (typeof src !== 'string' || !URL.canParse(src, pageUrl))
     return undefined
 
   const url = new URL(src, pageUrl)
-  if (url.protocol !== 'https:' && url.protocol !== 'http:')
+  return url.protocol === 'https:' || url.protocol === 'http:'
+    ? url
+    : undefined
+}
+
+/** The address of an embed and how strictly to confine it, or nothing when it cannot be opened. */
+export function resolveEmbed(src: unknown, pageUrl: string) {
+  const url = resolveAddress(src, pageUrl)
+  if (!url)
     return undefined
 
   const sandbox = [

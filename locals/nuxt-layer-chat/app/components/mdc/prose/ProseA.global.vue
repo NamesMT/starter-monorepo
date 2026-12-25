@@ -7,17 +7,21 @@ const props = defineProps<{
   external?: boolean
 }>()
 
-const refinedTarget = computed(() => {
-  if (props.href?.startsWith('/') && !props.href.startsWith('//'))
-    return '_self'
-  if (props.href?.startsWith('#'))
-    return '_self'
-  return '_blank'
-})
+/** Ours, not `//host` in any spelling a browser accepts: another site is not even prefetched. */
+const refinedTarget = computed(() => /^(?:#|\/(?![/\\\s]))/.test(props.href ?? '')
+  ? '_self'
+  : '_blank')
 </script>
 
 <template>
-  <NuxtLink v-if="props.href" :href="props.href" :target="refinedTarget" :external="props.external" class="prose-a">
+  <NuxtLink
+    v-if="props.href"
+    :href="props.href"
+    :target="refinedTarget"
+    :external="props.external"
+    :no-prefetch="refinedTarget === '_blank'"
+    class="prose-a"
+  >
     <slot />
   </NuxtLink>
   <span v-else><slot /></span>

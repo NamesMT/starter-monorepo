@@ -135,6 +135,8 @@ chat.stopGenerating,,Stop generating,Detener la generación,Arrêter la généra
 chat.message.regenerate,,Regenerate,Regenerar,Régénérer,Сгенерировать заново,Tạo lại,重新生成
 chat.message.thinking,,Thinking,Reflexionando,Réflexion,Размышление,Đang suy nghĩ,思考中
 chat.message.embed,,Embedded page,Página incrustada,Page intégrée,Встроенная страница,Trang nhúng,嵌入页面
+chat.message.image,Placeholder of an image that is only loaded on request,Image from another site,Imagen de otro sitio,Image d'un autre site,Изображение с другого сайта,Hình ảnh từ trang web khác,来自其他网站的图片
+chat.message.loadImage,,Load image,Cargar imagen,Charger l'image,Загрузить изображение,Tải hình ảnh,加载图片
 chat.message.edit,,Edit message,Editar mensaje,Modifier le message,Изменить сообщение,Sửa tin nhắn,编辑消息
 chat.toast.emptyMessage,,Message cannot be empty.,El mensaje no puede estar vacío.,Le message ne peut pas être vide.,Сообщение не может быть пустым.,Tin nhắn không được để trống.,消息不能为空。
 pages.chat.aiLabel,,AI,IA,IA,ИИ,AI,AI
