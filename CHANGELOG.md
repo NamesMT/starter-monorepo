@@ -1,6 +1,40 @@
 # Changelog
 
 
+## v6.0.0
+
+starter-monorepo is now a multi-purpose starter: take the full web stack, or strip it down to what you need. TypeScript, Rust, anything.
+
+### New
+
+- **Start in one command.** `node scripts/init.mjs` puts your name everywhere, and leaves out what you don't want: the AI chat, or the whole web app with `--preset packages`.
+- **Packages for npm and crates.io.** Samples in TypeScript and Rust, checked together and released one at a time by a manual workflow, with [repo-release](https://github.com/NamesMT/repo-release).
+- **A new look.** Its own colors, fonts and parts, light and dark, recolored from one file. The second site shows how.
+- **Prerendered pages** with a sitemap, social images, `llms.txt` and Markdown copies. Open tabs keep working after a deploy.
+- **Six languages**, picked from the visitor's browser, and an error page that speaks them too.
+- **Data samples** for Postgres, DynamoDB and S3-compatible storage.
+- **AI chat:** any OpenAI- or Anthropic-compatible provider, stop, edit and regenerate, free fallback models, and share links you can revoke. Outside images load only after a click.
+- **More places to run:** Cloudflare Workers, your own server, containers, static hosts, and AWS (not yet tried on a real account). See [Deploy](https://github.com/NamesMT/starter-monorepo/blob/v6.0.0/docs/DEPLOY.md).
+
+### Safer
+
+- Guest chats are protected by random keys that the server creates.
+- Rate limits, a Content-Security-Policy, and separate secrets for general and sign-in cookies.
+- CI tests the sites in a browser, the backend against real databases, and new projects made from the template on Linux and Windows.
+
+### Upgrading from v5
+
+A project made from the template doesn't need to follow. If you do merge these changes:
+
+- **Cookies:** set both `COOKIE_STATE_SECRET` and `AUTH_COOKIE_SECRET`, at least 32 characters and different. Everyone signs in again.
+- **Saved chats:** messages have a new format, and the code that converts them is no longer included. First deploy Convex from commit [`f4c8dfd`](https://github.com/NamesMT/starter-monorepo/tree/f4c8dfd) and run `messages:migrateToParts`, then deploy v6.
+- **Daily chat wipe:** only happens with `DEMO_RESET=true`.
+- **Replaced:** the shadcn toast by sonner, dayjs by `NuxtTime`, the AWS SDK by small clients, `lucide-vue-next` by `@lucide/vue`. Nuxt Image and `nuxt-svgo` are gone.
+- **Moved:** the npm samples are in `packages/`, Markdown and code highlighting in the chat layer.
+- **Major versions:** Hono 5, ArkType 3, VueUse 15, Nuxt SEO 6, nuxt-i18n-micro 4, WorkOS 12.
+
+[All changes](https://github.com/NamesMT/starter-monorepo/compare/v5.0.0...v6.0.0)
+
 ## v5.0.0
 
 [compare changes](https://github.com/NamesMT/starter-monorepo/compare/v4.4.0...v5.0.0)
