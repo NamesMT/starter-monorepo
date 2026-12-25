@@ -19,7 +19,8 @@ Options of the last command: `--no-chat` leaves out the AI chat, `--url https://
 
 ## Docs
 
-- [README](https://raw.githubusercontent.com/NamesMT/starter-monorepo/main/README.md): what is included, options, commands, and how to deploy
+- [README](https://raw.githubusercontent.com/NamesMT/starter-monorepo/main/README.md): what is included, options and commands
+- [Deploy](https://raw.githubusercontent.com/NamesMT/starter-monorepo/main/docs/DEPLOY.md): settings for production, and the steps for each host
 - [AGENTS.md](https://raw.githubusercontent.com/NamesMT/starter-monorepo/main/AGENTS.md): structure, conventions, and recipes for common changes
 - [Architecture](https://raw.githubusercontent.com/NamesMT/starter-monorepo/main/docs/ARCHITECTURE.md): how the sites, the API and the shared code fit together
 - [Workflows](https://raw.githubusercontent.com/NamesMT/starter-monorepo/main/docs/WORKFLOWS.md): local setups, tests, CI, and removing parts

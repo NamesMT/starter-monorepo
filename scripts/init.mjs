@@ -322,15 +322,9 @@ if (preset === 'web' && !chat && spawnSync(process.execPath, ['scripts/remove-ch
   problems.push('remove by hand what [remove-chat] listed above')
 }
 
-// Fits every web project, so it is written only once.
-const [deploySection] = fs.readFileSync(path.join(root, 'README.md'), 'utf8')
-  .replaceAll('\r\n', '\n')
-  .match(/^## Deploy\n[\s\S]*?(?=\n## )/m)
-
 // Before the removals, which include these files.
 fs.cpSync(path.join(root, 'scripts/init', preset), root, { recursive: true })
-edit('README.md', text => text.replace(/^<!-- The Deploy section .*-->$/m, () => deploySection.trimEnd()))
-remove('.github/screenshot.png', '.github/workflows/init.yml', 'CHANGELOG.md', 'branding.svg', 'scripts/init', 'scripts/init.mjs')
+remove('.github/readme', '.github/workflows/init.yml', 'CHANGELOG.md', 'scripts/init', 'scripts/init.mjs')
 if (preset === 'packages')
   keepOnlyPackages()
 else
@@ -412,7 +406,7 @@ const steps = [
           ? []
           : [`your address, in place of ${url} (wrangler.jsonc, apps/frontend/.env.prod)`],
         'your Convex address, if you use it (CONVEX_URL in wrangler.jsonc, NUXT_PUBLIC_CONVEX_URL in apps/frontend/.env.prod)',
-        'the two cookie secrets (README.md, Deploy)',
+        'the two cookie secrets (docs/DEPLOY.md)',
         'your own texts for the home page and search engines (`nuxtSiteConfig.*` and `pages.home.*` in locals/locales/src/sheets/frontend/i18n.csv)',
       ]
     : [],

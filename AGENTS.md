@@ -1,7 +1,7 @@
 # AGENTS.md
 
 A pnpm workspace built by Turborepo: Nuxt sites, a Hono API, an optional Convex backend and npm packages.
-How the parts fit together: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md). Local setups, CI and removing parts: [`docs/WORKFLOWS.md`](./docs/WORKFLOWS.md). Hosting: [`README.md`](./README.md#deploy).
+How the parts fit together: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md). Local setups, CI and removing parts: [`docs/WORKFLOWS.md`](./docs/WORKFLOWS.md). Hosting: [`docs/DEPLOY.md`](./docs/DEPLOY.md).
 AI chat, its tradeoffs and limits: [`docs/CHAT.md`](./docs/CHAT.md).
 
 ## Commands

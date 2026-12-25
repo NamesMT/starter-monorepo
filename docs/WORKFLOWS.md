@@ -15,11 +15,13 @@
 
 - One package: `pnpm -F=<package> lint`, `test:types`, `test`, `test:watch`. With `--filter=<package>`, `pnpm run build` also builds what it needs.
 - Restart the dev server after you change a dependency.
-- `pnpm run deploy` checks and builds, then runs the `deploy` script of each app that has one. None has at first: see [Deploy](../README.md#deploy).
+- `pnpm run deploy` checks and builds, then runs the `deploy` script of each app that has one. None has at first: see [Deploy](./DEPLOY.md).
 
 ## Local development
 
 **Settings.** Copy an app's `.env.dev` to `.env.dev.local`, which git ignores, for your own values. For builds and deployments the files are `.env.prod` and `.env.prod.local`. The frontends don't read `.env`.
+
+**Sign-in** is off until it has your `WORKOS_*` keys: set them in `apps/backend/.env.dev.local`. In the WorkOS dashboard, add `https://127.0.0.1:3300/api/auth/callback` as a redirect URI.
 
 **Editor.** In VS Code, run **TypeScript: Select TypeScript Version** on a `.ts` file and choose the workspace's version.
 

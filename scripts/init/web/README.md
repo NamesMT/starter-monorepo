@@ -28,4 +28,6 @@ The site is at <https://127.0.0.1:3300>, the API reference at <https://127.0.0.1
 
 More: [architecture](./docs/ARCHITECTURE.md), [workflows](./docs/WORKFLOWS.md) and [how to remove parts](./docs/WORKFLOWS.md#removing-parts). [AGENTS.md](./AGENTS.md) guides AI agents.
 
-<!-- The Deploy section of the template's README -->
+## Deploy
+
+See [Deploy](./docs/DEPLOY.md) for Cloudflare, AWS, containers, static hosts and your own server.
