@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, nextTick, onScopeDispose, reactive, ref, shallowRef, Suspense, watch, watchEffect } from 'vue'
 import ChatRootApp from '../app/components/chat/ChatRootApp.vue'
 import ChatSidebar from '../app/components/chat/ChatSidebar.vue'
+import { keyOwner } from '../app/utils/chat/api-keys'
+import { readDraft, removeDrafts, writeDraft } from '../app/utils/chat/drafts'
 import { claimThread } from '../app/utils/chat/thread'
 import { comesFromSomeoneElse, forgetAccountThreads, isThreadClaimable, isThreadForgotten, isThreadRemovable, isThreadVisible, leavingAccount, mergeThreads } from '../app/utils/chat/thread-ownership'
 import { forgetLockerKey, getLockerKey, markThreadReceived, setLockerKey, threadReceiver, withholdLockerKeys } from '../app/utils/chat/utils'
@@ -548,6 +550,8 @@ describe('the end of a session', () => {
     vi.stubGlobal('watchEffect', watchEffect)
     vi.stubGlobal('forgetAccountThreads', forgetAccountThreads)
     vi.stubGlobal('leavingAccount', leavingAccount)
+    vi.stubGlobal('keyOwner', keyOwner)
+    vi.stubGlobal('removeDrafts', removeDrafts)
     const { default: plugin } = await import('../app/plugins/init')
     ;(plugin as any).setup({
       vueApp: { _context: null },
@@ -581,12 +585,11 @@ describe('the end of a session', () => {
     expect(ids(db.threads)).toEqual(['guest', 'ann'])
   })
 
-  it('removes the keys of the account that was asked, also when its session ended meanwhile', async () => {
+  it('removes the keys and drafts of the account that was asked, also when its session ended meanwhile', async () => {
     const removeApiKeys = vi.fn()
     vi.stubGlobal('removeApiKeys', removeApiKeys)
     vi.stubGlobal('removeUnclaimedKeys', vi.fn())
     vi.stubGlobal('hasApiKeys', async () => true)
-    vi.stubGlobal('keyOwner', (id?: string) => id ?? 'guest')
     vi.doMock('../app/components/chat/settings/SignOutKeysDialog.vue', () => ({
       default: defineComponent({
         emits: ['answer'],
@@ -598,6 +601,7 @@ describe('the end of a session', () => {
     }))
     const render = vi.spyOn(document, 'createElement')
     const { $auth, hooks } = await startPlugin({ id: 'ann' })
+    writeDraft('account:ann', 'a', 'unsent')
     const asking = (hooks['auth:beforeSignOut'] as any)({ isCancelled: false })
     const button = await vi.waitFor(() => {
       const found = render.mock.results.map(result => result.value as HTMLElement).find(element => element.id === 'remove')
@@ -608,6 +612,7 @@ describe('the end of a session', () => {
     button.click()
     await asking
     await hooks['auth:signOut']!()
-    expect(removeApiKeys).toHaveBeenCalledWith('ann')
+    expect(removeApiKeys).toHaveBeenCalledWith('account:ann')
+    expect(readDraft('account:ann', 'a')).toBe('')
   })
 })

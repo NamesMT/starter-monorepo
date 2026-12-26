@@ -18,6 +18,10 @@ It is made for a person, a family or a small group who host it themselves:
 
 - The list follows a growing reply only while the reader is at its end. Scrolling up stops that, however little; going
   back to the end, the down button and sending a message start it again.
+- An unsent message stays with its thread, or with the new chat, also after a reload. Its text is in `localStorage`
+  (`chat/draft/<owner>/<thread>`); its files stay with the thread too, but only until the page is left.
+  Drafts are kept per account like threads: those of a guest go to the account that signs in, except in
+  received threads. Signing out removes the account's drafts. If a session ends by itself they stay for that account.
 
 ## Anonymous access
 

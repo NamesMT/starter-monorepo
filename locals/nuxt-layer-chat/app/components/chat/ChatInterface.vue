@@ -3,7 +3,7 @@
 import type { AgentObject, ChatAttachment, ChatPart, ChatReplyError } from '@local/common/src/chat'
 import type { ChatStreamProblem } from '@local/common/src/chatStream'
 import type { Id } from 'backend-convex/convex/_generated/dataModel'
-import type { ChatAttachmentItem } from '#layers/nuxt-layer-chat/app/utils/chat/attachments'
+import type { ChatAttachmentItem, ChatAttachmentManager } from '#layers/nuxt-layer-chat/app/utils/chat/attachments'
 import { chatErrorKey, getMessageText } from '@local/common/src/chat'
 import { applyStreamChunk, readStreamMetadata, readStreamProblem, readStreamVerdict } from '@local/common/src/chatStream'
 import { randomStr } from '@namesmt/utils'
@@ -70,27 +70,41 @@ const canRewriteThread = computed(() => {
     : true
 })
 
-const chatInput = ref('')
-
 const attachments = useChatAttachments()
+const {
+  text: chatInput,
+  add: addToDraft,
+  takeAlong,
+  forget: forgetDraft,
+} = useComposerDraft({ threadIdRef, owner: chatContext.apiKeyOwner, attachments })
+
+// Deleted here or elsewhere, or taken off the list.
+watch(() => chatContext.threads.value.map(thread => thread._id), (ids, oldIds) => {
+  const kept = new Set(ids)
+  oldIds.filter(id => !kept.has(id)).forEach(forgetDraft)
+})
+
 /** Guards against a second submit while a previous one is still uploading/sending. */
 const isSubmitting = ref(false)
 
-/** Refused turns waiting to go back into the composer, by thread. */
-const refusedDrafts: { [threadId: string]: { text: string, files: ChatAttachmentItem[] }[] } = {}
+interface UnsentMessage {
+  threadId: string
+  text: string
+  files: ChatAttachmentItem[]
+}
+/** Messages on their way back to the draft of their thread. */
+const unsent: UnsentMessage[] = []
 
-/** Not while its thread is closed, nor during a submit, which would send or clear them. */
-function returnRefusedDrafts() {
+/** Not during a submit, which would send or clear them. */
+function returnToDraft(...unsentMessages: UnsentMessage[]) {
+  unsent.push(...unsentMessages)
   if (isSubmitting.value)
     return
 
-  for (const draft of refusedDrafts[threadIdRef.value] ?? []) {
-    chatInput.value = restoreDraft(draft.text, chatInput.value)
-    attachments.restore(draft.files)
-  }
-  delete refusedDrafts[threadIdRef.value]
+  for (const { threadId, ...message } of unsent.splice(0))
+    addToDraft(threadId, message)
 }
-watch([threadIdRef, isSubmitting], returnRefusedDrafts)
+watch(isSubmitting, () => returnToDraft())
 
 /** Why no thread could be made. */
 function threadErrorText(error: unknown) {
@@ -102,15 +116,15 @@ function threadErrorText(error: unknown) {
   return getConvexErrorMessage(error as Error)
 }
 
-/** Whether a thread was created and opened. */
-async function startThread(title: string) {
+/** Whether a thread was created, and opened by `open`. */
+async function startThread(title: string, open: (openThread: () => void) => void) {
   try {
     const { threadId, lockerKey } = await createNewThread(convex, { title })
 
     // A guest's key is minted server-side; keep it so this browser can return to the thread.
     if (lockerKey)
       setLockerKey(threadId, lockerKey)
-    openNewThread(threadId)
+    open(() => openNewThread(threadId))
 
     // Asynchronously generates a new initial thread title
     generateThreadTitle(convex, { threadId, lockerKey })
@@ -125,49 +139,67 @@ async function startThread(title: string) {
 
 interface HandleSubmitArgs {
   input: string
+  /** Only for a message that is not in the composer: its own. */
+  files?: ChatAttachmentManager
 }
-async function handleSubmit({ input }: HandleSubmitArgs) {
+async function handleSubmit({ input, files = attachments }: HandleSubmitArgs) {
   const userInput = input.trim()
-  const hasAttachments = attachments.hasAttachments.value
+  const hasAttachments = files.hasAttachments.value
   if (!userInput && !hasAttachments)
     return
 
-  if (isSubmitting.value)
-    return
-
-  const limitError = attachments.getLimitError()
-  if (limitError)
-    return toast.error(limitError)
-
-  if (isAgentRefused(chatContext.activeAgent.value)) {
-    // Sent from elsewhere, it is not in the composer.
-    if (chatInput.value.trim() !== userInput)
-      chatInput.value = restoreDraft(userInput, chatInput.value)
-    return
+  const isFromComposer = files === attachments
+  let threadId = threadIdRef.value
+  /** A message from elsewhere goes to the composer when it cannot be sent. One from there just stays. */
+  function keep() {
+    if (!isFromComposer) {
+      returnToDraft({
+        threadId,
+        text: userInput,
+        files: files.takeAll(),
+      })
+    }
   }
+
+  /** The composer keeps what it is sending when the thread changes for it. */
+  function open<T>(openThread: () => T) {
+    return isFromComposer
+      ? takeAlong(threadId || '', openThread)
+      : openThread()
+  }
+
+  if (isSubmitting.value)
+    return keep()
+
+  const limitError = files.getLimitError()
+  if (limitError) {
+    toast.error(limitError)
+    return keep()
+  }
+
+  if (isAgentRefused(chatContext.activeAgent.value))
+    return keep()
 
   isSubmitting.value = true
 
   try {
     // Only a branch of a frozen thread can take new messages.
     const lastStored = messages.value.findLast(message => message._id)
-    if (isThreadFrozen.value && lastStored && !await _branchThreadFromMessage(lastStored))
-      return
+    if (isThreadFrozen.value && lastStored && !await _branchThreadFromMessage(lastStored, open))
+      return keep()
 
-    if (!threadIdRef.value && !await startThread(userInput || attachments.items.value[0]?.name || 'New chat')) {
-      // It can come from the search dialog, which is closed by now.
-      chatInput.value ||= input
-      return
-    }
+    if (!threadIdRef.value && !await startThread(userInput || files.items.value[0]?.name || 'New chat', open))
+      return keep()
 
     const currentThreadId = threadIdRef.value as Id<'threads'>
+    threadId = currentThreadId
 
     // Upload staged attachments first, so the composer can show real progress and the
     // chat request only carries lightweight storage references.
     let uploadedAttachments: ChatAttachment[] = []
     if (hasAttachments) {
       try {
-        uploadedAttachments = await attachments.uploadAll({
+        uploadedAttachments = await files.uploadAll({
           convex,
           threadId: currentThreadId,
           lockerKey: getLockerKey(currentThreadId),
@@ -176,21 +208,21 @@ async function handleSubmit({ input }: HandleSubmitArgs) {
       catch (error) {
         toast.error(ts('chat.toast.attachmentsUploadFailed'))
         console.error('Failed to upload attachments:', error)
-        return
+        return keep()
       }
     }
 
     // The first fetch of a thread replaces the list, and would take this turn with it.
     await until(isFetching).toBe(false, { timeout: 5000 })
 
-    // Another thread was opened meanwhile. The message stays in the composer, unsent.
+    // Another thread was opened meanwhile. The message stays in the draft of its own, unsent.
     if (threadIdRef.value !== currentThreadId)
-      return
+      return keep()
 
     // Hand the staged items to the optimistic message. `takeAll` deliberately keeps the
     // local preview object URLs alive (they are revoked later, once the server-provided
     // URLs replace them) instead of revoking them here.
-    const takenAttachments = attachments.takeAll()
+    const takenAttachments = files.takeAll()
     const optimisticAttachments = takenAttachments.map(item => ({
       storageId: item.storageId!,
       name: item.name,
@@ -217,7 +249,8 @@ async function handleSubmit({ input }: HandleSubmitArgs) {
     messages.value.push(userMessage)
     messages.value.push(reply)
 
-    chatInput.value = ''
+    if (isFromComposer)
+      chatInput.value = ''
 
     nextTick(() => { scrollToBottom({ tries: 2 }) })
 
@@ -229,10 +262,8 @@ async function handleSubmit({ input }: HandleSubmitArgs) {
       attachments: uploadedAttachments,
       streamId: reply.streamId,
       onRefused: () => {
-        removeMessages(currentThreadId, [userMessage.id, reply.id]);
-
-        (refusedDrafts[currentThreadId] ??= []).push({ text: userInput, files: takenAttachments })
-        returnRefusedDrafts()
+        removeMessages(currentThreadId, [userMessage.id, reply.id])
+        returnToDraft({ threadId: currentThreadId, text: userInput, files: takenAttachments })
       },
     })
   }
@@ -451,8 +482,8 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
   }
 }
 
-/** Whether the branch was made and opened. */
-async function _branchThreadFromMessage(message: CustomMessage) {
+/** Whether the branch was made, and opened by `open`. */
+async function _branchThreadFromMessage(message: CustomMessage, open = (openThread: () => Promise<void>) => openThread()) {
   if (isStreaming.value) {
     toast(ts('chat.toast.busyStreaming'))
     return false
@@ -474,7 +505,7 @@ async function _branchThreadFromMessage(message: CustomMessage) {
     await router.replace({
       query: { ...router.currentRoute.value.query, lockerKey: undefined },
     })
-    await openThreadWith(threadId, shown)
+    await open(() => openThreadWith(threadId, shown))
 
     toast(ts('chat.toast.threadBranched'))
     return true
@@ -587,15 +618,16 @@ async function _editMessage({ messageId, content, setEditing }: { messageId: str
 
 // Last, because `handleSubmit` needs everything above.
 const queuedMessage = useQueuedMessage()
+const queuedFiles = useChatAttachments()
 whenever(queuedMessage, (input) => {
   queuedMessage.value = ''
-  handleSubmit({ input })
+  handleSubmit({ input, files: queuedFiles })
 }, { immediate: true })
 
 // Any site can link here, so the visitor sends it.
 const sendMessageRef = useRouteQuery<string | undefined>('sendMessage')
 whenever(sendMessageRef, (input) => {
-  chatInput.value = String(input)
+  chatInput.value = restoreDraft(String(input), chatInput.value)
   sendMessageRef.value = undefined
 }, { immediate: true })
 </script>

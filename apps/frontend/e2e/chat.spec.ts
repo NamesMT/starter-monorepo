@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
+import { Buffer } from 'node:buffer'
 import process from 'node:process'
 import { expect, test } from '@playwright/test'
 
@@ -157,8 +158,10 @@ test('a share link asks for its thread and opens the chat', async ({ page }) => 
   expect(await asked).toContain('its-key')
   await expect(page.getByText('Something went wrong')).toBeHidden()
 /** The parts of Convex and of the chat endpoint that the page needs, with replies that a test writes itself. */
-async function openChat(page: Page, path: string, { userId, threads = ['a', 'b'], messages = {} }: {
+async function openChat(page: Page, path: string, { userId, takesFiles = false, threads = ['a', 'b'], messages = {} }: {
   userId?: string
+  /** Selects a model that takes files. */
+  takesFiles?: boolean
   threads?: string[]
   /** Stored messages, by thread. */
   messages?: Record<string, object[]>
@@ -222,6 +225,7 @@ async function openChat(page: Page, path: string, { userId, threads = ['a', 'b']
     headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' },
   }))
   await page.routeWebSocket(/convex\.cloud/, (socket) => {
+    let mutations = 0n
     let version = { querySet: 0, identity: 0, ts: 'AAAAAAAAAAA=' }
     function advance(change: Partial<typeof version>, modifications: object[] = []) {
       const startVersion = version
@@ -253,17 +257,53 @@ async function openChat(page: Page, path: string, { userId, threads = ['a', 'b']
           : { type: 'QueryRemoved', queryId: query.queryId }))
       }
       if (type === 'Mutation' || type === 'Action') {
+        const timestamp = Buffer.alloc(8)
+        timestamp.writeBigUInt64LE(++mutations)
+        const ts = timestamp.toString('base64')
         socket.send(JSON.stringify({
           type: `${type}Response`,
           requestId,
           success: true,
           result: answer(udfPath, args),
-          ts: version.ts,
+          ts,
           logLines: [],
         }))
+        // Only then a mutation is done.
+        advance({ ts })
       }
     })
   })
+
+  if (takesFiles) {
+    await page.route('**/blank', route => route.fulfill({ contentType: 'text/html', body: '' }))
+    await page.goto('/blank')
+    await page.evaluate(() => new Promise<void>((resolve) => {
+      const open = indexedDB.open('keyval-store')
+      open.onupgradeneeded = () => open.result.createObjectStore('keyval')
+      open.onsuccess = () => {
+        const transaction = open.result.transaction('keyval', 'readwrite')
+        transaction.objectStore('keyval').put({
+          selectedAgent: 'custom:x/m',
+          providers: {
+            'custom:x': {
+              enabled: true,
+              custom: { type: 'openai', baseURL: 'https://api.example.com' },
+              models: {
+                m: {
+                  enabled: true,
+                  attachments: ['text/plain'],
+                },
+              },
+            },
+          },
+        }, 'chat/agentsSettings')
+        transaction.oncomplete = () => {
+          open.result.close()
+          resolve()
+        }
+      }
+    }))
+  }
 
   const composer = page.getByRole('textbox', { name: 'Type your message here' })
   await page.goto(path)
@@ -277,6 +317,11 @@ async function openChat(page: Page, path: string, { userId, threads = ['a', 'b']
     log: page.getByRole('log'),
     sendButton: page.getByRole('button', { name: 'Send message' }),
     stopButton: page.getByRole('button', { name: 'Stop generating' }),
+    attach: (name: string) => page.locator('input[type=file]').setInputFiles({
+      name,
+      mimeType: 'text/plain',
+      buffer: Buffer.from(name),
+    }),
     openThread: async (id: string) => {
       await page.getByRole('link', { name: `Thread ${id}` }).click()
       await expect(page).toHaveURL(new RegExp(`/chat/${id}$`))
@@ -441,4 +486,121 @@ test('a reply is followed only while the reader is at the bottom', async ({ page
   await settle()
   await grow()
   await expect.poll(gap).toBeLessThan(5)
+})
+
+test.describe('an unsent message', () => {
+  test('stays with its thread, also after a reload, until it is sent', async ({ page }) => {
+    const chat = await openChat(page, '/chat/a', { takesFiles: true })
+    await chat.composer.fill('For a')
+    await chat.attach('a.txt')
+    await chat.openThread('b')
+    await expect(chat.composer).toHaveValue('')
+    await expect(page.getByText('a.txt')).toBeHidden()
+    await chat.composer.fill('For b')
+
+    await chat.openThread('a')
+    await expect(chat.composer).toHaveValue('For a')
+    await expect(page.getByText('a.txt')).toBeVisible()
+
+    await page.reload()
+    await expect(chat.composer).toHaveValue('For a')
+    await chat.composer.press('Enter')
+    await expect.poll(chat.sent).toEqual(['a: For a'])
+    await expect(chat.composer).toHaveValue('')
+
+    await chat.openThread('b')
+    await expect(chat.composer).toHaveValue('For b')
+    await page.reload()
+    await expect(chat.composer).toHaveValue('For b')
+    await chat.openThread('a')
+    await expect(chat.composer).toHaveValue('')
+  })
+
+  test('moves along when it starts a thread, with its files', async ({ page }) => {
+    const chat = await openChat(page, '/chat', { takesFiles: true })
+    let isBroken = true
+    await page.route('**/upload', route => isBroken
+      ? route.abort()
+      : route.fallback())
+    await chat.composer.fill('First')
+    await chat.attach('a.txt')
+    await chat.composer.press('Enter')
+    await expect(page.locator('[data-sonner-toast]')).toBeVisible()
+    await expect(page).toHaveURL(/\/chat\/created$/)
+    await expect(chat.composer).toHaveValue('First')
+
+    isBroken = false
+    await chat.composer.press('Enter')
+    await expect.poll(chat.sent).toEqual(['created: First: a.txt'])
+    await expect(chat.composer).toHaveValue('')
+    await page.getByRole('link', { name: 'New Chat' }).click()
+    await expect(page).toHaveURL(/\/chat$/)
+    await expect(chat.composer).toHaveValue('')
+  })
+
+  test('is not replaced by a link or a search, and a refused one joins it', async ({ page }) => {
+    const chat = await openChat(page, '/chat')
+    await chat.composer.fill('Mine')
+    await page.goto('/chat?sendMessage=From a link')
+    await expect(chat.composer).toHaveValue('From a link\nMine')
+
+    await chat.composer.fill('Mine')
+    await chat.answerWith(400)
+    await page.keyboard.press('Control+k')
+    await page.getByRole('dialog').getByRole('textbox').fill('Searched')
+    await page.getByRole('dialog').getByRole('textbox').press('Enter')
+    await expect.poll(chat.sent).toEqual(['created: Searched'])
+    await expect(page).toHaveURL(/\/chat\/created$/)
+    await expect(chat.composer).toHaveValue('Searched')
+    await page.reload()
+    await expect(chat.composer).toHaveValue('Searched')
+    await page.getByRole('link', { name: 'New Chat' }).click()
+    await expect(chat.composer).toHaveValue('Mine')
+  })
+
+  test('is only for the account that wrote it, and goes when that signs out', async ({ page }) => {
+    const chat = await openChat(page, '/chat')
+    const stored = () => page.evaluate(() => JSON.stringify(localStorage))
+    await chat.composer.fill('Typed before signing in')
+    chat.user.id = 'ann'
+    await page.reload()
+    await expect(chat.composer).toHaveValue('Typed before signing in')
+    await chat.openThread('a')
+    await chat.composer.fill('Secret of Ann')
+
+    // Her session ends by itself.
+    chat.user.id = undefined
+    await page.reload()
+    await expect(page.getByText('Login to enjoy more!')).toBeVisible()
+    await expect(chat.composer).toHaveValue('')
+    await chat.composer.fill('Of a guest')
+
+    await page.goto('/chat')
+    await expect(chat.composer).toHaveValue('')
+    chat.user.id = 'bob'
+    await page.goto('/chat/a')
+    await expect(chat.composer).toHaveValue('Of a guest')
+    expect(await stored()).toContain('Secret of Ann')
+
+    chat.user.id = 'ann'
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Sign-out' }).click()
+    await expect(page.getByText('signed out')).toBeVisible()
+    await page.goto('/blank')
+    expect(await stored()).not.toContain('Secret of Ann')
+    expect(await stored()).not.toContain('Typed before')
+    expect(await stored()).toContain('Of a guest')
+  })
+
+  test('goes with its thread', async ({ page }) => {
+    const chat = await openChat(page, '/chat/a')
+    await chat.composer.fill('For a')
+    await chat.openThread('b')
+    await page.getByRole('link', { name: 'Thread a' }).hover()
+    await page.getByRole('button', { name: 'Delete Thread' }).first().click({
+      modifiers: ['Shift'],
+    })
+    await expect(page.getByRole('link', { name: 'Thread a' })).toBeHidden()
+    expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('For a')
+  })
 })
