@@ -107,6 +107,7 @@ catalog:
   hono-cookie-state: ^0.3.0
   hono-openapi: ^1.7.0
   idb-keyval: ^6.3.0
+  katex: ^0.19.1
   kontroll: ^2.0.1
   lenis: ^1.3.32
   lint-staged: ^17.7.1

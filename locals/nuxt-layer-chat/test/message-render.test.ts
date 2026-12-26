@@ -3,6 +3,7 @@ import MDCRenderer from '@nuxtjs/mdc/runtime/components/MDCRenderer.vue'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import * as vue from 'vue'
+import { FORMULA_TAG, markFormulas } from '../app/utils/chat/formulas'
 import { EMBED_TAG, IMAGE_TAG, safeMessageBody, safeMessageData } from '../app/utils/chat/message-body'
 
 const page = 'https://app.test/chat/1'
@@ -29,6 +30,7 @@ beforeAll(async () => {
 
   components = {
     [EMBED_TAG]: (await import('../app/components/chat/interface/ChatMessageEmbed.vue')).default,
+    [FORMULA_TAG]: (await import('../app/components/chat/interface/ChatMessageFormula.vue')).default,
     [IMAGE_TAG]: (await import('../app/components/chat/interface/ChatMessageImage.vue')).default,
     img: (await import('../app/components/mdc/prose/ProseImg.global.vue')).default,
   }
@@ -37,7 +39,7 @@ beforeAll(async () => {
 
 /** Renders a message as `ChatMessageCard` does. */
 async function render(markdown: string) {
-  const { body, data } = await parseMarkdown(markdown, { toc: false, contentHeading: false })
+  const { body, data } = await parseMarkdown(markFormulas(markdown), { toc: false, contentHeading: false })
   const wrapper = mount({
     render: () => vue.h(vue.Suspense, null, {
       default: () => vue.h(MDCRenderer as any, {
@@ -411,5 +413,78 @@ describe('a link', () => {
     })
 
     expect(wrapper.getComponent('i' as any).props()).toEqual({ target })
+  })
+})
+
+describe('formulas', () => {
+  const tex = (root: Element) => [
+    ...root.querySelectorAll('annotation'),
+  ].map(({ textContent }) => textContent)
+  async function renderFormulas(markdown: string) {
+    const { element } = await render(markdown)
+    await vi.waitFor(() => expect(element.querySelector('.katex')).not.toBeNull())
+    return element as Element
+  }
+
+  it('shows them in a line, on their own, in a table and in a list', async () => {
+    const root = await renderFormulas([
+      'Let $a_1 * b_1$ and **\\(c\\)** be.',
+      '- so\n  $$\n  x < y\n  $$',
+      '| a |\n| - |\n| $|z|$ |',
+    ].join('\n\n'))
+
+    expect(tex(root)).toEqual(['a_1 * b_1', 'c', 'x < y', '|z|'])
+    expect(root.querySelector('strong .katex')).not.toBeNull()
+    expect(root.querySelectorAll('.katex-display')).toHaveLength(1)
+    expect(root.querySelector('li .katex-display')).not.toBeNull()
+    expect(root.querySelector('td .katex')).not.toBeNull()
+  })
+
+  it.each([
+    '$x$ is a **variable**.',
+    '$$\nx\n$$\nwhere it is a variable.',
+  ])('keeps the text after one at the start: %j', async (markdown) => {
+    const root = await renderFormulas(markdown)
+    expect(root.querySelector('p')!.textContent).toMatch(/is a variable\.$/)
+  })
+
+  it('gives code and descriptions their source back', async () => {
+    const { element } = await render('Run\n\n    kill -9 $$; echo $$\n\n![Graph of $y=x^2$](/a.png)')
+    expect(element.querySelector('pre')!.textContent!.trim()).toBe('kill -9 $$; echo $$')
+    expect(element.querySelector('img')!.alt).toBe('Graph of $y=x^2$')
+  })
+
+  it.each([
+    '\\def\\a#1{\\a{#1#1}}\\a{x}',
+    '\\newcommand\\a{x}\\a',
+    'x'.repeat(5001),
+  ])('does not run what could freeze the page (%#)', async (tex) => {
+    const root = await renderFormulas(`$x$ $${tex}$`)
+    expect(root.querySelectorAll('.katex')).toHaveLength(1)
+    expect(root.querySelector('code')!.textContent).toBe(tex)
+  })
+
+  it('shows the source of what is no formula', async () => {
+    const root = await renderFormulas('$x$ and $\\nonsense{$')
+    expect(root.querySelector('code')!.textContent).toBe('\\nonsense{')
+  })
+
+  it('loads and links nothing, and keeps every size small', async () => {
+    const root = await renderFormulas([
+      '$x$',
+      '$\\includegraphics{https://evil.test/x}$',
+      '$\\href{javascript:alert(1)}{y}$',
+      '$\\htmlStyle{position:fixed;background:url(https://evil.test/x)}{y}$',
+      '$\\rule{9999em}{9999em}$',
+      '$\\text{<img src="https://evil.test/x">}$',
+      '<span data-formula="$z$" class="fixed" onclick="alert(1)"></span>',
+    ].join('\n\n'))
+
+    expect(root.querySelector('img, a, [onclick], .fixed')).toBeNull()
+    expect(mentions(root)).toEqual([])
+    expect([
+      ...root.querySelectorAll('[style]'),
+    ].filter(({ outerHTML }) => /style="[^"]*(?:fixed|url)/.test(outerHTML))).toEqual([])
+    expect(root.querySelector('.katex-rule')!.getAttribute('style')).toBe('border-right-width:20em;border-top-width:20em;bottom:0em;')
   })
 })

@@ -164,6 +164,13 @@ chat.waiting.remove,Discards the waiting message,Remove message,Eliminar mensaje
 chat.stopGenerating,,Stop generating,Detener la generación,Arrêter la génération,Остановить генерацию,Dừng tạo phản hồi,停止生成
 chat.message.regenerate,,Regenerate,Regenerar,Régénérer,Сгенерировать заново,Tạo lại,重新生成
 chat.message.thinking,,Thinking,Reflexionando,Réflexion,Размышление,Đang suy nghĩ,思考中
+chat.thinking.title,How long the model thinks before it answers,Thinking level,Nivel de razonamiento,Niveau de réflexion,Уровень размышления,Mức độ suy nghĩ,思考程度
+chat.thinking.hint,,"More thinking can give better answers, but takes longer and costs more. Not every model supports it.","Pensar más puede dar mejores respuestas, pero tarda y cuesta más. No todos los modelos lo admiten.","Plus de réflexion peut donner de meilleures réponses, mais prend plus de temps et coûte plus cher. Tous les modèles ne le permettent pas.","Более долгое размышление может улучшить ответ, но занимает больше времени и стоит дороже. Его поддерживают не все модели.","Suy nghĩ nhiều hơn có thể cho câu trả lời tốt hơn, nhưng lâu hơn và tốn kém hơn. Không phải mô hình nào cũng hỗ trợ.",思考更多可能得到更好的回答，但耗时更长、费用更高。并非所有模型都支持。
+chat.thinking.default,The model decides,Default,Predeterminado,Par défaut,По умолчанию,Mặc định,默认
+chat.thinking.off,,Off,Desactivado,Désactivé,Выкл.,Tắt,关闭
+chat.thinking.low,,Low,Bajo,Faible,Низкий,Thấp,低
+chat.thinking.medium,,Medium,Medio,Moyen,Средний,Trung bình,中
+chat.thinking.high,,High,Alto,Élevé,Высокий,Cao,高
 chat.message.embed,,Embedded page,Página incrustada,Page intégrée,Встроенная страница,Trang nhúng,嵌入页面
 chat.message.image,Placeholder of an image that is only loaded on request,Image from another site,Imagen de otro sitio,Image d'un autre site,Изображение с другого сайта,Hình ảnh từ trang web khác,来自其他网站的图片
 chat.message.loadImage,,Load image,Cargar imagen,Charger l'image,Загрузить изображение,Tải hình ảnh,加载图片

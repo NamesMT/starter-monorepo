@@ -28,6 +28,13 @@ It is made for a person, a family or a small group who host it themselves:
   and when another thread is opened, the page is left or the session ends by itself. Whether it failed is told by
   its `error`, `cutOff` or `stoppedStreamId` (`isReplyCutShort` in `app/utils/chat/chat.ts`).
 
+- **Formulas:** `$x$` and `\(x\)` show in the line, `$$x$$` and `\[x\]` on their own. `app/utils/chat/formulas.ts` finds
+  them before the Markdown is parsed and leaves code and prices alone. KaTeX is only loaded once a message has one.
+  One that defines macros or has over 5000 characters shows its source, as it could freeze the page.
+- **Thinking level:** the button beside the model asks it to think less or more, and the choice is kept for that
+  model. Each provider gets it in its own way (`chat/utils/thinking.ts`); without a choice nothing is sent. Not every
+  model takes one, and some refuse it, which shows as the provider's error. Of the hosted models only OpenRouter's does.
+
 ## Anonymous access
 
 A thread is identified either by a signed-in user (`threads.userId`, from the verified identity) or

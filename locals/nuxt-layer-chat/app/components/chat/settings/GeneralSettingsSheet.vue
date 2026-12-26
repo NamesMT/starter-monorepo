@@ -79,6 +79,10 @@ async function addCustomProvider() {
 
 function removeProvider(id: string) {
   delete agentsSettings.value.providers[id]
+  for (const agent of Object.keys(agentsSettings.value.thinking ?? {})) {
+    if (agent.startsWith(`${id}/`))
+      delete agentsSettings.value.thinking![agent]
+  }
   Promise.all([
     apiKeyOwner.value && removeApiKeys(apiKeyOwner.value, id),
     removeUnclaimedKeys(id),

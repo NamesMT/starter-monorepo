@@ -1,7 +1,11 @@
 import type { MDCElement, MDCNode, MDCRoot } from '@nuxtjs/mdc'
+import { FORMULA_TAG, readFormula, unmarkFormulas } from './formulas'
 
 export const EMBED_TAG = 'chat-embed'
 export const IMAGE_TAG = 'chat-image'
+
+/** `data-formula`, as the parser spells it. */
+const FORMULA_PROP = 'dataFormula'
 
 /** Elements that load another page; shown as `ChatMessageEmbed`. */
 const pageTags = new Set(['iframe', 'frame', 'embed', 'object'])
@@ -204,11 +208,26 @@ export function safeMessageData(data: Record<string, any> = {}) {
 }
 
 function safeNode(node: MDCNode, pageUrl: string): MDCNode {
-  if (node.type === 'text' || node.type === 'comment')
+  if (node.type === 'text') {
+    return {
+      ...node,
+      value: unmarkFormulas(node.value),
+    }
+  }
+  if (node.type === 'comment')
     return node
 
   if (pageTags.has(node.tag))
     return embed(node.props?.src ?? node.props?.data)
+
+  if (typeof node.props?.[FORMULA_PROP] === 'string') {
+    return {
+      type: 'element',
+      tag: FORMULA_TAG,
+      props: readFormula(node.props[FORMULA_PROP]),
+      children: [],
+    }
+  }
 
   if (node.tag === 'video' || node.tag === 'audio') {
     const addresses = [node, ...node.children].flatMap(child => child === node || ('tag' in child && child.tag === 'source')
@@ -224,7 +243,13 @@ function safeNode(node: MDCNode, pageUrl: string): MDCNode {
     return {
       type: 'element',
       tag: IMAGE_TAG,
-      props: { src, alt, title, width, height },
+      props: {
+        src,
+        alt: alt && unmarkFormulas(String(alt)),
+        title,
+        width,
+        height,
+      },
       children: [],
     }
   }
@@ -349,12 +374,17 @@ function safeProps({ tag, props = {} }: MDCElement, pageUrl: string) {
     if (!mayLoad(tag, name, value, pageUrl))
       continue
 
-    if (name === 'class' || name === 'classname')
+    if (name === 'class' || name === 'classname') {
       safe[key] = [value].flat().join(' ').split(/\s+/).filter(token => parserClass.test(token))
-    else if (name === 'style')
+    }
+    else if (name === 'style') {
       safe[key] = String(value).split(';').filter(rule => /^\s*(?:--shiki-[\w-]+|color|background-color)\s*:\s*[#\w-]+\s*$/.test(rule)).join(';')
-    else
-      safe[key] = value
+    }
+    else {
+      safe[key] = typeof value === 'string'
+        ? unmarkFormulas(value)
+        : value
+    }
   }
   return safe
 }

@@ -13,6 +13,7 @@ import { cachingCallProviderOptions, cachingStrategyFor, withAnthropicCacheBreak
 import { buildSystemPrompt } from '../utils/message'
 import { toReplyError } from '../utils/reply-error'
 import { withReplyLimit } from '../utils/reply-limit'
+import { thinkingSettings } from '../utils/thinking'
 import { chatTools } from '../utils/tools'
 
 /** Maximum tool-calling steps per response (issue #42). */
@@ -203,6 +204,7 @@ function respondWithAiStream({
     ? withAnthropicCacheBreakpoints(prompt)
     : prompt
   const cacheProviderOptions = cachingCallProviderOptions(cachingStrategy, threadId)
+  const thinking = thinkingSettings(provider, modelOptions.thinking)
 
   const result = streamText({
     model: withReplyLimit(withProviderErrorInStream(languageModel)),
@@ -210,9 +212,16 @@ function respondWithAiStream({
     maxRetries: 0,
     instructions: cacheable.instructions,
     messages: cacheable.messages,
-    ...(cacheProviderOptions
-      ? { providerOptions: cacheProviderOptions }
-      : {}),
+    reasoning: thinking.reasoning,
+    providerOptions: {
+      ...cacheProviderOptions,
+      ...thinking.providerOptions,
+      // Both have something for OpenAI.
+      openai: {
+        ...cacheProviderOptions?.openai,
+        ...thinking.providerOptions?.openai,
+      },
+    },
     temperature: modelOptions.temperature,
     topP: modelOptions.topP,
     maxOutputTokens: modelOptions.maxOutputTokens,

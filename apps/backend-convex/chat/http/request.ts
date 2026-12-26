@@ -3,7 +3,7 @@ import type { Context, Next } from 'hono'
 import type { Doc, Id } from '../../convex/_generated/dataModel'
 import type { ActionCtx } from '../../convex/_generated/server'
 import type { PromptFiles } from '../utils/message'
-import { attachmentTotalSizeError, CHAT_ATTACHMENT_LIMITS, CHAT_INPUT_LIMITS, isApiKeyText, isCustomProviderId, matchesAttachmentAccept, MAX_API_KEY_LENGTH } from '@local/common/src/chat'
+import { attachmentTotalSizeError, CHAT_ATTACHMENT_LIMITS, CHAT_INPUT_LIMITS, isApiKeyText, isCustomProviderId, matchesAttachmentAccept, MAX_API_KEY_LENGTH, THINKING_LEVELS } from '@local/common/src/chat'
 import { ConvexError } from 'convex/values'
 import { z } from 'zod'
 import { hasOnlyError } from '../utils/message'
@@ -59,6 +59,7 @@ export const chatRequestSchema = z.object({
     maxOutputTokens: z.number().int().positive().max(CHAT_INPUT_LIMITS.maxOutputTokens).optional(),
     traits: contextText,
     tools: z.boolean().optional(),
+    thinking: z.enum(THINKING_LEVELS).optional(),
   }).default({}),
   personalContext: z.object({
     aboutYou: contextText,

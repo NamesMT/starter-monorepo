@@ -980,11 +980,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
       messages: {
         a: [
           message('q', 'user', 'A question?'),
-          message('r', 'assistant', '# A title\n\nSome `code` and a [link](https://example.com).\n\n```ts\nconst answer = 42 // yes\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |'),
+          message('r', 'assistant', '# A title\n\nSome `code` and a [link](https://example.com).\n\n```ts\nconst answer = 42 // yes\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nSo $x^2$ is\n$$\n\\frac{a}{b}\n$$'),
         ],
       },
     })
     await expect(page.locator('pre .line').first()).toContainText('const answer = 42')
+    await expect(page.locator('.katex-display .mfrac')).toBeVisible()
     await expectAccessible(page)
 
     await page.getByRole('button', { name: 'Thread options' }).first().press('Enter')
@@ -1065,4 +1066,26 @@ test('a thread can be downloaded', async ({ page }) => {
   const download = page.waitForEvent('download')
   await page.getByRole('menuitem', { name: 'Download thread' }).click()
   expect((await download).suggestedFilename()).toBe('Thread a.md')
+})
+
+test('a thinking level is sent with each message, and kept for its model', async ({ page }) => {
+  const { composer } = await openChat(page, '/chat/a')
+  const level = page.getByRole('button', { name: 'Thinking level' })
+  const sentLevels = () => page.evaluate(() => (window as any).chat.requests.map(({ modelOptions }: any) => modelOptions.thinking))
+  await level.click()
+  await expect(page.getByRole('menuitemradio', { name: 'Default' })).toBeChecked()
+  await expectAccessible(page, '[role=menu]')
+  await page.getByRole('menuitemradio', { name: 'High' }).click()
+  await expect(level).toHaveAccessibleName('Thinking level: High')
+
+  await composer.fill('Hello')
+  await composer.press('Enter')
+  await expect.poll(sentLevels).toEqual(['high'])
+
+  await page.reload()
+  await expect(level).toHaveAccessibleName('Thinking level: High')
+
+  await page.getByRole('button', { name: 'auto/free' }).click()
+  await page.getByRole('menuitem', { name: 'ovh/llama' }).click()
+  await expect(level).toBeHidden()
 })

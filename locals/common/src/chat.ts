@@ -76,7 +76,13 @@ export interface CommonModelGenerationSettings {
   temperature?: number
   topP?: number
   maxOutputTokens?: number
+  /** How long to think before the answer; without one, the provider decides. */
+  thinking?: ThinkingLevel
 }
+
+export const THINKING_LEVELS = ['off', 'low', 'medium', 'high'] as const
+
+export type ThinkingLevel = typeof THINKING_LEVELS[number]
 
 /**
  * Per-model configuration: what the model can do (capabilities) and how it should
@@ -228,6 +234,8 @@ export interface AgentsSettings {
    * which model is used, bad config will fallback to default hosted model.
    */
   selectedAgent: string
+  /** By `provider/model`. Not in `providers`, which does not have the hosted ones. */
+  thinking?: Record<string, ThinkingLevel>
   /** Personal context shared across all providers/models. */
   personalContext?: PersonalContext
 }
@@ -357,6 +365,8 @@ export interface HostedFreeModel extends CommonModelSettings {
   modelId: string
   /** Environment variable holding this provider's key; omitted means keyless. */
   apiKeyEnv?: string
+  /** Takes a {@link ThinkingLevel}. */
+  canThink?: boolean
 }
 
 /**
@@ -373,6 +383,7 @@ export const HOSTED_FREE_CHAIN: HostedFreeModel[] = [
     baseURL: 'https://openrouter.ai/api/v1',
     modelId: 'openrouter/free',
     apiKeyEnv: 'OPENROUTER_API_KEY',
+    canThink: true,
     enabled: true,
     attachments: ['image/*', 'application/pdf'],
     tools: true,
@@ -425,6 +436,11 @@ for (const entry of HOSTED_FREE_CHAIN) {
 /** Looks up a hosted chain entry by its catalogue id. */
 export function getHostedFreeModel(id: string): HostedFreeModel | undefined {
   return HOSTED_FREE_CHAIN.find(entry => entry.id === id)
+}
+
+/** Whether to offer {@link THINKING_LEVELS}. What a model of the user's own provider can do is not known here. */
+export function canSetThinking({ provider, model }: Pick<AgentObject, 'provider' | 'model'>) {
+  return provider !== 'hosted' || model === HOSTED_AUTO_MODEL || !!getHostedFreeModel(model)?.canThink
 }
 
 /** The model the hosted provider falls back to, and the default selected agent. */

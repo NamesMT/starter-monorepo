@@ -201,6 +201,7 @@ function focusUnlessMobile() {
         <div class="flex gap-2 items-center justify-between">
           <div class="flex gap-2 min-w-0 items-center">
             <AgentSelector />
+            <ThinkingSelector />
 
             <Button
               v-if="canAttach"

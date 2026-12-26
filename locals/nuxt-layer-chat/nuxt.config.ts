@@ -31,6 +31,7 @@ export default defineNuxtConfig({
     optimizeDeps: {
       include: [
         'debug',
+        'katex',
         'shiki',
         '@shikijs/core',
         '@shikijs/engine-javascript',

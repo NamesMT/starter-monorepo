@@ -8,7 +8,7 @@ import { createOpenAI } from '@ai-sdk/openai'
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
 import { getHostedFreeModel, HOSTED_AUTO_MODEL, HOSTED_FREE_CHAIN, HOSTED_MODELS, isCustomProviderId } from '@local/common/src/chat'
 import { createOpenRouter } from '@openrouter/ai-sdk-provider'
-import { createFallback } from 'ai-fallback'
+import { createFallback, defaultShouldRetryThisError } from 'ai-fallback'
 import { ConvexError } from 'convex/values'
 import { getErrorMessage } from '../../utils/error'
 import { getCustomModel } from './custom-provider'
@@ -66,6 +66,8 @@ export function getHostedModel(model: string): LanguageModel {
   return createFallback({
     models,
     retryAfterOutput: false,
+    // Also when a model refuses something that the next one takes, or is not sent, such as a thinking level.
+    shouldRetryThisError: error => defaultShouldRetryThisError(error) || [400, 404, 422].includes((error as { statusCode?: number }).statusCode!),
     onError: (error, modelId) => {
       console.warn(`[chat] hosted model "${modelId}" failed, trying the next in the chain:`, getErrorMessage(error))
     },

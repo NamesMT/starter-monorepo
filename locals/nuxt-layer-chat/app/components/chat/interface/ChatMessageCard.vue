@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { chatErrorKey } from '@local/common/src/chat'
+import { FORMULA_TAG, markFormulas } from '#layers/nuxt-layer-chat/app/utils/chat/formulas'
 import { EMBED_TAG, IMAGE_TAG, safeMessageBody, safeMessageData } from '#layers/nuxt-layer-chat/app/utils/chat/message-body'
 import LiquidGlassDiv from '#layers/nuxt-layer-common/app/components/LiquidGlassDiv.vue'
 import ChatMessageEmbed from './ChatMessageEmbed.vue'
+import ChatMessageFormula from './ChatMessageFormula.vue'
 import ChatMessageImage from './ChatMessageImage.vue'
 
 const {
@@ -30,6 +32,7 @@ const author = computed(() => message.role === 'user'
 
 const messageComponents = {
   [EMBED_TAG]: ChatMessageEmbed,
+  [FORMULA_TAG]: ChatMessageFormula,
   [IMAGE_TAG]: ChatMessageImage,
 }
 
@@ -96,7 +99,7 @@ const isGenerating = computed(() =>
             v-if="part.type === 'text' && part.text"
             :key="`t-${index}-${message.isStreaming}`"
             v-slot="{ body, data }"
-            :value="part.text"
+            :value="markFormulas(part.text)"
           >
             <!-- Confined to the card's full width, as list numbers and focus outlines sit left of the text. -->
             <MDCRenderer

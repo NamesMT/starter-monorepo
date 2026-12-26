@@ -71,15 +71,23 @@ export function resolveAgent(
   hostedProvider: HostedProvider,
   apiKeys: ProviderKeys,
 ): ResolvedAgent {
-  if (provider === 'hosted')
-    return { provider, model, modelSettings: hostedProvider.models[model] }
-
   const settings = agentsSettings.providers[provider]
+  const thinking = agentsSettings.thinking?.[`${provider}/${model}`]
+  const ownSettings = (provider === 'hosted'
+    ? hostedProvider
+    : settings)?.models[model]
+  const modelSettings = ownSettings && thinking
+    ? { ...ownSettings, thinking }
+    : ownSettings
+
+  if (provider === 'hosted')
+    return { provider, model, modelSettings }
+
   const key = usableKey(apiKeys, provider, settings?.custom)
   return {
     provider,
     model,
-    modelSettings: settings?.models[model],
+    modelSettings,
     apiKey: key?.apiKey,
     sealedKey: key?.sealedKey,
     custom: settings?.custom,
@@ -247,6 +255,7 @@ export function buildChatStreamBody(
       maxOutputTokens: modelSettings.maxOutputTokens,
       traits: modelSettings.traits,
       tools: modelSettings.tools,
+      thinking: modelSettings.thinking,
     },
     personalContext: args.personalContext,
     context: { from: nickname },
