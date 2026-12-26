@@ -186,7 +186,8 @@ export async function resolveAttachments(
  * The first file that is too much ends it. A smaller, older one could still fit, but a later file
  * would push it out again, and each such change makes the provider's cached prompt useless.
  *
- * Files of a question that the provider refused are left out, as it would refuse every later one too.
+ * Files of a question that the provider refused, and older ones, are left out: they were all in that
+ * prompt, and any of them could make it refuse every later one too.
  */
 export async function loadPromptFiles(
   ctx: ActionCtx,
@@ -194,16 +195,13 @@ export async function loadPromptFiles(
   accept: readonly string[],
   loaded: readonly ResolvedAttachment[] = [],
 ): Promise<PromptFiles> {
-  const files = new Map<string, Uint8Array>()
+  const files = new Map<ChatAttachment, Uint8Array>()
   let totalSize = 0
 
-  const newestFirst = messages.flatMap((message, index) => {
-    const reply = messages[index + 1]
-    return reply?.error?.code === 'refused' && hasOnlyError(reply)
-      ? []
-      : message.attachments ?? []
-  }).reverse()
-  for (const { storageId, name, type, size } of newestFirst) {
+  const lastRefused = messages.findLastIndex(message => message.error?.code === 'refused' && hasOnlyError(message))
+  const newestFirst = messages.slice(lastRefused + 1).flatMap(({ attachments }) => attachments ?? []).reverse()
+  for (const attachment of newestFirst) {
+    const { storageId, name, type, size } = attachment
     if (!matchesAttachmentAccept(type, name, accept))
       continue
 
@@ -217,7 +215,7 @@ export async function loadPromptFiles(
       ? undefined
       : await getStoredFile(ctx, storageId)
     if (known || blob)
-      files.set(storageId, known?.data ?? new Uint8Array(await blob!.arrayBuffer()))
+      files.set(attachment, known?.data ?? new Uint8Array(await blob!.arrayBuffer()))
   }
 
   return files

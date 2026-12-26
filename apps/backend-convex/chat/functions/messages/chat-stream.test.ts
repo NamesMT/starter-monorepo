@@ -591,8 +591,18 @@ describe('a provider that fails before any output', () => {
     await post({ ...turn, content: 'Q4' })
 
     const { input } = outbound.at(-1)!.body
-    expect(JSON.stringify(input)).toMatch(/Q3.*Q4/)
-    expect(JSON.stringify(input)).not.toMatch(/Incorrect|MID: \\+"new5/)
+    expect(JSON.stringify(input)).toMatch(/Q3.*\[no reply\].*Q4/)
+    expect(JSON.stringify(input)).not.toContain('Incorrect')
+    // Some servers refuse a question that follows another one.
+    expect(input.slice(1).map(({ role }: any) => role)).toEqual([
+      'user',
+      'assistant',
+      'user',
+      'assistant',
+      'user',
+      'assistant',
+      'user',
+    ])
   })
 
   it('replaces the content once something was said before it', async () => {
@@ -1532,6 +1542,41 @@ describe('files sent with earlier messages', () => {
       expect(sent('cat')).toBe(true)
       rows = rows.slice(0, 4)
     }
+  })
+
+  it('of answered questions are not sent again either after a prompt with them was refused', async () => {
+    rows[0]!.attachments = [
+      file('cat'),
+    ]
+    respond = () => sent('cat')
+      ? Response.json({
+          error: { message: 'no images' },
+        }, { status: 400 })
+      : openAiStream('new')
+
+    await post(ask, { storage })
+    const refused = rows.at(-1)!
+    expect(refused.error?.code).toBe('refused')
+
+    await post({ ...agent, content: 'Q4' }, { storage })
+    expect(rows.at(-1)!.error).toBeUndefined()
+    expect(note('cat')).toBe(true)
+
+    await post({ ...agent, regenerateMessageId: refused._id }, { storage })
+    expect(sent('cat')).toBe(true)
+  })
+
+  it('count for each message that has them', async () => {
+    rows[0]!.attachments = [
+      file('cat', 9 * MiB),
+    ]
+    rows[2]!.attachments = [
+      file('cat', 9 * MiB),
+    ]
+    await post(ask, { storage })
+
+    expect(prompt().split(btoa('cat'))).toHaveLength(2)
+    expect(note('cat')).toBe(true)
   })
 
   it('look the same in the turn they are sent with, which reads them once', async () => {

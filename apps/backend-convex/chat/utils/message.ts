@@ -51,8 +51,8 @@ export async function buildMetadataHeader(message: Pick<Doc<'messages'>, '_id' |
   return lines.join('\n')
 }
 
-/** The bytes of the stored files that go into a prompt, by storage id. */
-export type PromptFiles = ReadonlyMap<string, Uint8Array>
+/** The bytes of the files that go into a prompt. By attachment, as several messages can have the same stored file. */
+export type PromptFiles = ReadonlyMap<ChatAttachment, Uint8Array>
 
 /** Tells the model of a file that it does not get. */
 function missingFileNote({ name, type }: ChatAttachment) {
@@ -73,7 +73,7 @@ export function toUiMessage(message: Doc<'messages'>, header?: string, files: Pr
   const attachments = message.attachments ?? []
 
   // In the text itself, as not every endpoint takes a message of several parts.
-  const notes = attachments.filter(({ storageId }) => !files.has(storageId)).map(missingFileNote)
+  const notes = attachments.filter(attachment => !files.has(attachment)).map(missingFileNote)
   if (notes.length)
     appendTextPart(parts as ChatPart[], `\n\n${notes.join('\n')}`)
 
@@ -86,12 +86,12 @@ export function toUiMessage(message: Doc<'messages'>, header?: string, files: Pr
       parts[firstText] = { type: 'text', text: `${header}\n${(parts[firstText] as { text: string }).text}` }
   }
 
-  for (const { storageId, type } of attachments) {
-    const data = files.get(storageId)
+  for (const attachment of attachments) {
+    const data = files.get(attachment)
     if (data) {
       parts.push({
         type: 'data-file',
-        data: { type: 'file', data, mediaType: type } satisfies FilePart,
+        data: { type: 'file', data, mediaType: attachment.type } satisfies FilePart,
       })
     }
   }
@@ -110,9 +110,22 @@ export function hasOnlyError({ error, parts }: Pick<Doc<'messages'>, 'error' | '
  * Uses the SDK's own converter rather than hand-rolling the mapping: it owns the
  * tool-call/tool-result pairing rules, and a call that never produced a result is dropped
  * by `ignoreIncompleteToolCalls` instead of being sent as invalid input.
+ *
+ * A reply that has only an error leaves a placeholder: some servers refuse two user messages in a row.
  */
 export async function buildModelMessages(messages: readonly Doc<'messages'>[], files?: PromptFiles): Promise<ModelMessage[]> {
-  const uiMessages = await Promise.all(messages.filter(message => !hasOnlyError(message)).map(async message => toUiMessage(message, await buildMetadataHeader(message), files)))
+  const uiMessages = await Promise.all(messages.map(async message => toUiMessage(
+    hasOnlyError(message)
+      ? {
+          ...message,
+          parts: [
+            { type: 'text', text: '[no reply]' },
+          ],
+        }
+      : message,
+    await buildMetadataHeader(message),
+    files,
+  )))
 
   return await convertToModelMessages(uiMessages, {
     ignoreIncompleteToolCalls: true,
