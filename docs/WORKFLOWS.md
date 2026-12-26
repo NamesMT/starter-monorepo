@@ -144,6 +144,17 @@ Expect conflicts where you and the template changed the same lines, and in parts
 - Files you deleted: delete them again with `git rm`, then run `node scripts/workspace-yaml.mjs`.
 - `pnpm-lock.yaml`: keep yours with `git checkout --ours pnpm-lock.yaml`. `pnpm install` updates it.
 
+To leave files or folders out of updates, because you deleted them or they are now all yours, add them to `.template.json` before step 2:
+
+```json
+{
+  "skip": [
+    "packages/sample-npm",
+    "Cargo.toml"
+  ]
+}
+```
+
 Push `main` and `template`. Never squash the merge: the next update would repeat its conflicts.
 
 ## Removing parts

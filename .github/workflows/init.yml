@@ -36,11 +36,11 @@ jobs:
     env:
       WEB: ${{ matrix.flags != '--preset packages' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: pnpm
@@ -57,6 +57,17 @@ jobs:
           git diff --cached --exit-code "$first" -- ':!.template.json'
           jq -e --slurpfile first "$RUNNER_TEMP/record.json" 'del(.commit) == ($first[0] | del(.commit))' .template.json
           git reset -q
+      - name: Make it without what a project removed
+        if: runner.os == 'Linux' && env.WEB == 'false'
+        run: |
+          git stash -qu
+          jq '.skip = ["packages/sample-npm", "packages/sample-npm-depends", "Cargo.toml"]' "$RUNNER_TEMP/record.json" > "$RUNNER_TEMP/skip.json"
+          node scripts/init.mjs --from "$RUNNER_TEMP/skip.json"
+          jq -e '.skip | length == 3' .template.json
+          test -z "$(ls -d packages/sample-npm* Cargo.toml 2>/dev/null)"
+          git reset -q --hard && git clean -qfd
+          git stash pop -q
+          pnpm install
       - name: Look for leftovers of the template
         run: |
           # Only the record, and the one command of the update recipe, may name the template or init.mjs.

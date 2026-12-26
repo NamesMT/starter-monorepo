@@ -68,6 +68,15 @@ function parseUrl(input) {
   return url.origin
 }
 
+const normalize = entry => path.posix.normalize(String(entry)).replace(/\/$/, '')
+
+/** Paths of the project that updates leave alone, in the spelling of the project. */
+function parseSkip(paths) {
+  if (!Array.isArray(paths) || !paths.every(entry => /^(?!\.\.?(?:\/|$)|\.git(?:\/|$)|\/)[^\\:]+$/.test(normalize(entry))))
+    throw new Error('skip must list files and folders of the project, like ["packages/sample-npm"]')
+  return paths
+}
+
 async function askAll() {
   const prompt = readline.createInterface({ input: process.stdin, output: process.stdout })
   const ask = async (question, parse) => {
@@ -139,6 +148,7 @@ function readFlags() {
     chat: values.chat ?? true,
     repo: values.repo,
     rateLimitId: values.rateLimitId,
+    skip: values.skip && parseSkip(values.skip),
     isUpdate: flags.from !== undefined,
   }
 }
@@ -209,6 +219,7 @@ const record = {
     chat,
     rateLimitId,
   },
+  skip: answers.skip,
 }
 const problems = []
 
@@ -395,6 +406,7 @@ const replacements = new Map([
   ['"namespace_id": "34501"', `"namespace_id": "${rateLimitId}"`],
   ['@namesmt/starter-monorepo', `${scope}/sample-npm`],
   ['starter-monorepo', name],
+  ['../my-app', `../${name}`],
 ])
 // The names of a crate can't start with a digit, and its identifier has no dashes.
 const crateName = name.replace(/^(?=\d)/, 'app-')
@@ -464,6 +476,13 @@ try {
 }
 catch {
   problems.push('some files have lint errors: see `pnpm run lint`')
+}
+
+// As they were in the last update, so that Git finds nothing to merge there.
+for (const entry of (answers.skip ?? []).map(normalize)) {
+  remove(entry)
+  if (spawnSync('git', ['cat-file', '-e', `template:${entry}`], { cwd: root }).status === 0)
+    run('git', 'checkout', '-q', 'template', '--', entry)
 }
 
 if (problems.length)
