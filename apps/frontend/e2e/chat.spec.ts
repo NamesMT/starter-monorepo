@@ -134,3 +134,25 @@ test('a custom provider\'s key is confirmed for its address, and asked again for
   await page.getByRole('button', { name: 'Remove key' }).click()
   await expect(key).toBeVisible()
 })
+
+test('a share link asks for its thread and opens the chat', async ({ page }) => {
+  const asked = new Promise<string>((resolve) => {
+    page.routeWebSocket(/convex\.cloud/, socket => socket.onMessage((message) => {
+      if (String(message).includes('threads:get'))
+        resolve(String(message))
+    }))
+    page.route(/convex\.cloud\/api\/query/, async (route) => {
+      resolve(route.request().postData()!)
+      await route.fulfill({
+        json: { status: 'error', errorMessage: 'not found' },
+      })
+    })
+  })
+  await page.goto('/chat/shared-thread?lockerKey=its-key')
+  const notConfigured = page.getByText('Chat is not set up on this site yet.')
+  if (!process.env.CI && await notConfigured.waitFor({ timeout: 3000 }).then(() => true, () => false))
+    test.skip(true, 'The site runs without Convex')
+
+  expect(await asked).toContain('its-key')
+  await expect(page.getByText('Something went wrong')).toBeHidden()
+})

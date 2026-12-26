@@ -18,6 +18,8 @@ export default defineNuxtRouteMiddleware(async (to) => {
   if (!threadId || !lockerKey || !useRuntimeConfig().public.convexUrl)
     return
 
+  // Vue only gives it out before the first `await`.
+  const convex = useConvexClient()
   const { $auth, $authReady } = useNuxtApp()
   // Before it is known who opens the link, it would look like a guest's.
   await $authReady
@@ -26,7 +28,6 @@ export default defineNuxtRouteMiddleware(async (to) => {
   if ((receiver === '' || (receiver && receiver === $auth.user?.id)) && getLockerKey(threadId) === lockerKey)
     return
 
-  const convex = useConvexClient()
   const { data: threads, isFinished } = useIDBKeyval<Doc<'threads'>[]>('chat/threads', [])
 
   try {
