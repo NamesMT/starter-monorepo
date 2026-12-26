@@ -27,6 +27,7 @@ const paths = [
   'apps/backend-convex/convex/files.ts',
   'apps/backend-convex/convex/messages.ts',
   'apps/backend-convex/convex/threads.ts',
+  'apps/frontend/e2e/account.prepare.ts',
   'apps/frontend/e2e/account.spec.ts',
   'apps/frontend/e2e/chat.spec.ts',
   'apps/frontend/playwright.account.config.ts',

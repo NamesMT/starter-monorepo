@@ -9,7 +9,7 @@
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
     "test:e2e": "dotenvx run -f ../../.env -- playwright test",
-    "test:e2e:account": "dotenvx run -f ../backend/.env.emulator -f ../../.env -- playwright test -c playwright.account.config.ts",
+    "test:e2e:account": "dotenvx run -f ../backend/.env.emulator -f ../../.env -- tsx e2e/account.prepare.ts && dotenvx run -f ../backend/.env.emulator -f ../../.env -- playwright test -c playwright.account.config.ts",
     "dev": "nuxt dev --strictPort || (echo 'If the port is taken, see Two copies at once in docs/WORKFLOWS.md' && exit 1)",
     "build": "nuxt generate",
     "build:workerdLocal": "export TARGET=workerdLocal && nuxt generate",
