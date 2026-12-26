@@ -51,14 +51,17 @@ export function markFormulas(markdown: string) {
     if (!formula || !readFormula(formula).tex)
       return match
 
-    const lineStart = markdown.lastIndexOf('\n', args.at(-3) as number) + 1
-    const isQuoted = /^[ \t]*>/.test(markdown.slice(lineStart, lineStart + 20))
-    const source = isQuoted
+    const source = formula.includes('\n') && isQuoted(markdown, args.at(-3) as number)
       ? formula.replace(/\n[ \t]*(?:>[ \t]?)+/g, '\n')
       : formula
     // All but letters, digits and spaces, so that nothing is left for the parser.
     return `<span data-formula="${source.replace(/[^a-z\d ]/giu, character => `&#${character.codePointAt(0)};`)}"></span>`
   })
+}
+
+function isQuoted(markdown: string, index: number) {
+  const lineStart = markdown.lastIndexOf('\n', index) + 1
+  return /^[ \t]*>/.test(markdown.slice(lineStart, lineStart + 20))
 }
 
 /** Text that the parser took as it is, such as indented code, with its formulas as they were written. */

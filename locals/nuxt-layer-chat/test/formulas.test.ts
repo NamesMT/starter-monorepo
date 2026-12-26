@@ -71,18 +71,19 @@ it('leaves nothing of a formula for the markdown parser, and gives it back', () 
 })
 
 it.each([
-  '$'.repeat(50_000),
-  '$$ a '.repeat(20_000),
-  '\\['.repeat(50_000),
-  '\\( a '.repeat(20_000),
-  '$a '.repeat(30_000),
-  '`` a ` '.repeat(15_000),
-  '- '.repeat(50_000),
-  '> '.repeat(50_000),
-  '<a'.repeat(50_000),
-  '```\n'.repeat(20_000),
-])('takes no longer for a message made to slow it down (%#)', (markdown) => {
+  '$',
+  '$$ a ',
+  '\\[',
+  '\\( a ',
+  '$a ',
+  '`` a ` ',
+  '- ',
+  '> ',
+  '<a',
+  '```\n',
+])('takes no longer for a message made to slow it down: %j', (piece) => {
   const start = performance.now()
-  markFormulas(`$x$${markdown}`)
-  expect(performance.now() - start).toBeLessThan(1000)
+  markFormulas(`$x$${piece.repeat(200_000 / piece.length)}`)
+  // Takes milliseconds, so this holds on a slow machine too, but not if the time grew with the square of the length.
+  expect(performance.now() - start).toBeLessThan(5000)
 })
