@@ -1,6 +1,35 @@
 # Changelog
 
 
+## v6.2.0
+
+A more dependable AI chat, and Rust that TypeScript can import.
+
+**Share links gave an error in v6.1.0.** This release fixes them.
+
+### New
+
+- **Rust from TypeScript.** `sample-rust` is also built as WebAssembly, and `sample-npm-depends` imports it like any other package. `sample-rust-depends` is the same command written in Rust. See [Use Rust from TypeScript](https://github.com/NamesMT/starter-monorepo/blob/v6.2.0/packages/README.md#use-rust-from-typescript).
+- **Local sign-in without an account:** `pnpm run dev:auth` starts everything with an emulator of WorkOS and test users. CI tests signing in with it.
+- **Threads** can be renamed or removed from your list, and their menu works by keyboard and touch.
+- **Messages:** text you haven't sent stays with its thread, also after a reload. One message can wait while a reply is still running.
+
+### Fixed
+
+- **Privacy:** AI providers no longer get account ids or full names.
+- **Attached files** stay known to the model in later messages, and when you regenerate or edit.
+- **Failed replies** are kept as errors, and a reply that was cut off says so.
+- **Scrolling** follows a reply only while you are at the bottom.
+- **Input methods:** Enter no longer sends a message while you choose Chinese or Japanese characters.
+
+### Upgrading from v6.1.0
+
+- **Chat:** deploy Convex before the site. The new fields are optional, so nothing needs a migration.
+- **Rust scripts:** `scripts/cargo.mjs` is now `scripts/with-rust.mjs`, and takes the whole command: `with-rust.mjs cargo test`.
+- **Without Rust,** `pnpm run check` still passes, but now also skips `sample-npm-depends`. With it, the first build takes a minute longer.
+
+[All changes](https://github.com/NamesMT/starter-monorepo/compare/v6.1.0...v6.2.0)
+
 ## v6.1.0
 
 Safer keys and sign-out, and projects can now take in later versions of the template.

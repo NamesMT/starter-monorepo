@@ -16,4 +16,4 @@ name = "greet"
 path = "src/main.rs"
 
 [dependencies]
-starter-monorepo = { path = "../sample-rust", version = "0.1.1" }
+starter-monorepo = { path = "../sample-rust", version = "0.1.2" }

@@ -117,7 +117,7 @@ All workflows are in `.github/workflows/`.
 
    Then push it. In another clone, start from the pushed one: `git branch -f template origin/template`.
 
-2. Commit your work. Then make the new version in a folder beside the project, with the template's address from `.template.json`. `main` can also be a release, like `v6.1.0`.
+2. Commit your work. Then make the new version in a folder beside the project, with the template's address from `.template.json`. `main` can also be a release, like `v6.2.0`.
 
    ```sh
    git fetch <address> main
