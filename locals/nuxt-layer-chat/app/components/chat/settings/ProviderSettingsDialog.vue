@@ -50,7 +50,7 @@ const emit = defineEmits<{
 }>()
 
 const { ts } = useI18n()
-const { apiKeys } = useChatContext()
+const { apiKeyOwner, apiKeys } = useChatContext()
 const label = computed(() => settings.custom
   ? customProviderName(settings.custom, ts('chat.provider.custom'))
   : ts(`chat.provider.${name}`))
@@ -236,7 +236,8 @@ function renameModel(oldModel: string, event: Event) {
         </template>
         <!-- eslint-enable vue/no-mutating-props -->
 
-        <ProviderKeyField :provider="name" :label :settings />
+        <!-- Keyed: what one person typed is not the next one's. -->
+        <ProviderKeyField :key="apiKeyOwner" :provider="name" :label :settings />
 
         <div class="gap-3 grid">
           <div class="gap-1 grid">

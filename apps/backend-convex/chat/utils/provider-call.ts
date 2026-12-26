@@ -4,6 +4,19 @@ import { APICallError } from '@ai-sdk/provider'
 /** Shorter ones could be ordinary words. */
 const MIN_SECRET_LENGTH = 8
 
+/** The key as it is, and as servers write it in JSON, which can end up in an error unparsed. */
+function spellingsOf(secret: string) {
+  const json = JSON.stringify(secret).slice(1, -1)
+  return [
+    ...new Set([
+      secret,
+      json,
+      json.replaceAll('/', '\\/'),
+      json.replace(/[=&<>']/g, char => `\\u00${char.charCodeAt(0).toString(16)}`),
+    ]),
+  ]
+}
+
 /** For providers with a fixed address. A redirect could take the key to another host. */
 export const providerFetch: typeof fetch = async (input, init) => {
   const response = await fetch(input, { ...init, redirect: 'manual' })
@@ -21,9 +34,38 @@ export const providerFetch: typeof fetch = async (input, init) => {
  */
 export function withCleanErrors(model: LanguageModelV4, key: string | undefined): LanguageModelV4 {
   const secret = key?.trim() ?? ''
-  const redact = <T>(text: T) => typeof text === 'string' && secret.length >= MIN_SECRET_LENGTH
-    ? text.replaceAll(secret, '[key removed]')
-    : text
+  const spellings = secret.length < MIN_SECRET_LENGTH
+    ? []
+    : spellingsOf(secret)
+
+  function redactText(text: string) {
+    return spellings.reduce((redacted, spelling) => redacted.replaceAll(spelling, '[key removed]'), text)
+  }
+
+  /** Every text in a value. JSON is never changed as text: a key in it can be escaped, or be a number. */
+  function redact(value: any): any {
+    if (typeof value === 'string')
+      return redactText(value)
+    if (Array.isArray(value))
+      return value.map(redact)
+    return typeof value === 'object' && value !== null
+      ? Object.fromEntries(Object.entries(value).map(([name, entry]) => [
+          name,
+          redact(entry),
+        ]))
+      : value
+  }
+
+  function redactBody(body: string | undefined) {
+    if (!body)
+      return body
+    try {
+      return JSON.stringify(redact(JSON.parse(body)))
+    }
+    catch {
+      return redactText(body)
+    }
+  }
 
   function clean(error: any): unknown {
     if (error?.name === 'AbortError' || error?.name === 'TimeoutError')
@@ -35,7 +77,7 @@ export function withCleanErrors(model: LanguageModelV4, key: string | undefined)
         url: redact(error.url),
         requestBodyValues: undefined,
         statusCode: error.statusCode,
-        responseBody: redact(error.responseBody),
+        responseBody: redactBody(error.responseBody),
         // Say how long to wait before a retry.
         responseHeaders: Object.fromEntries(Object.entries(error.responseHeaders ?? {}).filter(([name]) => name.startsWith('retry-after'))),
         isRetryable: error.isRetryable,
@@ -43,14 +85,11 @@ export function withCleanErrors(model: LanguageModelV4, key: string | undefined)
     }
 
     // Some providers stream their error as text or as an object.
-    if (!(error instanceof Error)) {
-      return typeof error === 'object' && error !== null
-        ? JSON.parse(redact(JSON.stringify(error)))
-        : redact(error)
-    }
+    if (!(error instanceof Error))
+      return redact(error)
 
     const { name, message, statusCode } = error as Error & { statusCode?: number }
-    return Object.assign(new Error(redact(message)), { name }, statusCode === undefined
+    return Object.assign(new Error(redactText(message)), { name }, statusCode === undefined
       ? {}
       : { statusCode })
   }

@@ -381,6 +381,79 @@ describe('regenerate key ownership', () => {
   })
 })
 
+describe('a sealed key', () => {
+  const ask = { provider: 'openai', model: 'gpt-4o', content: 'Q3' }
+  const edit = { ...ask, editMessageId: 'u2' }
+  const regenerate = { provider: 'openai', model: 'gpt-4o', regenerateMessageId: 'a1' }
+  const ann = {
+    auth: {
+      getUserIdentity: async () => ({ tokenIdentifier: 'i|ann', subject: 'ann', issuer: 'i' }),
+    },
+  }
+
+  async function seal(fields: object, env = {}) {
+    const response = await app.request('/keys/seal', jsonRequest({
+      provider: 'openai',
+      apiKey: 'OPENAI-KEY',
+      remember: true,
+      ...fields,
+    }), {
+      ...ctx,
+      ...env,
+    })
+    return { status: response.status, body: await response.json() as any }
+  }
+
+  beforeEach(() => vi.stubEnv('CHAT_KEY_SECRET', btoa('x'.repeat(32))))
+  afterEach(() => vi.unstubAllEnvs())
+
+  it.each([
+    ['a new turn', ask],
+    ['an edit', edit],
+    ['a regenerated reply', regenerate],
+  ])('reaches the provider opened, for %s', async (_, fields) => {
+    const { body: { sealedKey } } = await seal({})
+    respond = () => openAiStream('Hello')
+    expect((await post({ ...fields, sealedKey })).status).toBe(200)
+
+    expect(outbound.map(request => request.auth)).toEqual(['Bearer OPENAI-KEY'])
+    expect(JSON.stringify([rows, outbound[0]!.body])).not.toMatch(/OPENAI-KEY|v1\.guest/)
+  })
+
+  it.each([
+    ['a new turn', ask],
+    ['an edit', edit],
+    ['a regenerated reply', regenerate],
+  ])('changes nothing when it is refused, for %s', async (_, fields) => {
+    const before = structuredClone(rows)
+    const { body: { sealedKey } } = await seal({}, ann)
+    const { body: { sealedKey: guestKey } } = await seal({})
+
+    expect((await post({ ...fields, sealedKey })).status).toBe(401)
+    expect((await post({ ...fields, sealedKey: guestKey }, ann)).status).toBe(400)
+    vi.stubEnv('CHAT_KEY_SECRET', '')
+    expect(await post({ ...fields, sealedKey }, ann)).toMatchObject({
+      status: 503,
+      text: expect.stringContaining('right now'),
+    })
+    expect(outbound).toEqual([])
+    expect(rows).toEqual(before)
+  })
+
+  it('is not made for an address that is not allowed, nor without the secret', async () => {
+    const custom = { type: 'openai', baseURL: 'https://127.0.0.1' }
+    expect((await seal({ provider: 'custom:a', custom })).status).toBe(400)
+    expect((await seal({ provider: 'custom:a' })).status).toBe(400)
+    expect((await seal({ apiKey: ' ' })).status).toBe(400)
+    const spaced = await seal({ apiKey: 'two words' })
+    expect(spaced.status).toBe(400)
+    expect(JSON.stringify(spaced.body)).not.toContain('two words')
+
+    vi.stubEnv('CHAT_KEY_SECRET', '')
+    expect((await seal({})).status).toBe(503)
+  })
+})
+
 it('edit answers the new text and none of the dropped turns', async () => {
   respond = () => openAiStream('A2 new')
   expect((await post({

@@ -428,10 +428,12 @@ describe('the chat page', () => {
       useHead: () => {},
       useLocalState: () => ref(false),
       resolveAgent: () => ({}),
+      useSealApiKey: () => async () => undefined,
+      sealStoredKeys: async () => {},
       separateOldKeys: async () => {},
       loadApiKeys: async () => {},
       withoutApiKeys: (settings: unknown) => settings,
-      keyOwner: () => 'guest',
+      currentKeyOwner: () => 'guest',
       keysOf: () => ({}),
       provideChatContext: (value: unknown) => { context = value },
       isThreadVisible,
@@ -519,6 +521,7 @@ describe('the end of a session', () => {
     vi.stubGlobal('defineNuxtPlugin', (plugin: unknown) => plugin)
     vi.stubGlobal('useNuxtApp', () => ({ $auth }))
     vi.stubGlobal('watch', watch)
+    vi.stubGlobal('watchEffect', watchEffect)
     vi.stubGlobal('forgetAccountThreads', forgetAccountThreads)
     vi.stubGlobal('leavingAccount', leavingAccount)
     const { default: plugin } = await import('../app/plugins/init')

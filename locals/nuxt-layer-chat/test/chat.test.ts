@@ -64,6 +64,7 @@ describe('resolveAgent', () => {
   const keys = {
     'anthropic': { apiKey: 'ANTHROPIC-KEY' },
     'openai': { apiKey: 'OPENAI-KEY' },
+    'google': { sealedKey: 'SEALED' },
     'custom:gone': { apiKey: 'OLD-KEY', destination: 'openai https://before.example.com/v1' },
   }
   const hosted = {
@@ -79,6 +80,7 @@ describe('resolveAgent', () => {
       provider: 'openai',
       model: 'gpt-4o',
       apiKey: 'OPENAI-KEY',
+      sealedKey: undefined,
       isKeyMissing: false,
       modelSettings: { enabled: true, temperature: 0.2 },
     })
@@ -86,7 +88,7 @@ describe('resolveAgent', () => {
 
   it('has no key to send for the hosted provider or one the user never configured', () => {
     expect(resolveAgent({ provider: 'hosted', model: 'auto/free' }, settings, hosted, keys).apiKey).toBeUndefined()
-    expect(resolveAgent({ provider: 'google', model: 'gemini' }, settings, hosted, keys).apiKey).toBeUndefined()
+    expect(resolveAgent({ provider: 'mistral', model: 'm' }, settings, hosted, keys).apiKey).toBeUndefined()
   })
 
   it('reports what is missing before the chat changes anything', () => {
@@ -94,7 +96,8 @@ describe('resolveAgent', () => {
 
     expect(problem('openai', 'gpt-4o')).toBeUndefined()
     expect(problem('hosted', 'auto/free')).toBeUndefined()
-    expect(problem('google', 'gemini')).toBe('missingApiKey')
+    expect(problem('google', 'gemini')).toBeUndefined()
+    expect(problem('openrouter', 'm')).toBe('missingApiKey')
     expect(problem('groq', 'llama')).toBe('missingApiKey')
     // Its key is optional, but another browser's provider is unknown here.
     expect(problem('custom:abc', 'm')).toBeUndefined()

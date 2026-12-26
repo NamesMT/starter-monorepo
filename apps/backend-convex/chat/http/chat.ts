@@ -16,8 +16,9 @@ import { assertThreadOwner } from '../functions/threads/utils'
 import { getAgentModel, getHostedAttachmentAccept } from '../utils/agent'
 import { buildModelMessages } from '../utils/message'
 import { rateLimiter } from '../utils/rate-limiter'
+import { openApiKey, sealApiKey } from '../utils/sealed-key'
 import { closeFailedStart, startReply } from './reply'
-import { acceptLegacyForm, chatRequestSchema, resolveAttachments } from './request'
+import { acceptLegacyForm, chatRequestSchema, resolveAttachments, sealRequestSchema } from './request'
 
 export const chatApp: HonoWithConvex<ActionCtx> = new Hono()
 chatApp
@@ -42,9 +43,14 @@ chatApp
     if (thread.frozen)
       throw new ConvexError(`Can't write in a frozen thread`)
 
+    // Before anything is written. The hosted models never use the caller's key.
+    const apiKey = request.sealedKey && request.provider !== 'hosted'
+      ? await openApiKey(request.sealedKey, { ...request, userIdentity })
+      : request.apiKey
+
     const args: PrepareArgs = {
       ctx: c.env,
-      request,
+      request: { ...request, apiKey },
       thread,
       userIdentity,
     }
@@ -55,6 +61,18 @@ chatApp
         : await prepareNewTurn(args)
 
     return startReply({ ctx: c.env, threadId: thread._id, ...turn })
+  })
+  .post('/keys/seal', zValidator('json', sealRequestSchema), async (c) => {
+    const { apiKey, remember, ...use } = c.req.valid('json')
+    const userIdentity = await c.env.auth.getUserIdentity().catch(() => null)
+
+    if (userIdentity)
+      await rateLimiter.limit(c.env, 'sealKey', { key: userIdentity.subject, throws: true })
+    else
+      await rateLimiter.limit(c.env, 'sealKeyAsGuest', { throws: true })
+
+    c.header('Cache-Control', 'no-store')
+    return c.json(await sealApiKey(apiKey, { ...use, userIdentity }, remember))
   })
 
 interface PrepareArgs {

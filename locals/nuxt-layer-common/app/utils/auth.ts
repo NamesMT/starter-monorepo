@@ -47,10 +47,14 @@ declare module '#app' {
 
 const SIGN_OUT_HOOK_LIMIT = 2000
 
-/** Runs the two sign-out hooks, then leaves for the backend's sign-out address. */
-export async function signOut() {
-  const nuxtApp = useNuxtApp()
+let signingOut: Promise<void> | undefined
 
+/** Runs the two sign-out hooks, then leaves for the backend's sign-out address. A second click changes nothing. */
+export function signOut() {
+  return signingOut ??= leave(useNuxtApp()).finally(() => { signingOut = undefined })
+}
+
+async function leave(nuxtApp: ReturnType<typeof useNuxtApp>) {
   const event = { isCancelled: false }
   await (async () => nuxtApp.callHook('auth:beforeSignOut', event))().catch(console.error)
   if (event.isCancelled)

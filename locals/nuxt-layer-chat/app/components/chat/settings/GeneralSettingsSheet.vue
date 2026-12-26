@@ -68,7 +68,10 @@ async function addCustomProvider() {
 
 function removeProvider(id: string) {
   delete agentsSettings.value.providers[id]
-  removeApiKeys(apiKeyOwner.value, id).catch(console.error)
+  Promise.all([
+    apiKeyOwner.value && removeApiKeys(apiKeyOwner.value, id),
+    removeUnclaimedKeys(id),
+  ]).catch(console.error)
 }
 
 const nicknameRef = useChatNickname()

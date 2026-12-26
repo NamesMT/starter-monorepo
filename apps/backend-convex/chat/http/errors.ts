@@ -18,7 +18,7 @@ interface ChatErrorBody {
  * missing thread behind the same status as a real outage and never reaches the client's
  * 4xx handling. Anything we can attribute to the request is answered as one.
  */
-function statusFor(error: Error): 400 | 401 | 403 | 404 | 500 {
+function statusFor(error: Error): 400 | 401 | 403 | 404 | 500 | 503 {
   if (error instanceof HTTPException) {
     const { status } = error
     // Only the classes we answer deliberately; anything else is our own fault.
@@ -33,7 +33,7 @@ function statusFor(error: Error): 400 | 401 | 403 | 404 | 500 {
       ? data.status
       : undefined
 
-    if (explicit === 401 || explicit === 403 || explicit === 404 || explicit === 400)
+    if (explicit === 401 || explicit === 403 || explicit === 404 || explicit === 400 || explicit === 503)
       return explicit
 
     const text = typeof data === 'string'
@@ -67,7 +67,7 @@ export function chatErrorHandler(error: Error, c: Context) {
 
   const status = statusFor(error)
 
-  if (status >= 500) {
+  if (status === 500) {
     // Unexpected: keep the detail server-side. Provider errors are streamed to the client by
     // design (`withProviderErrorAsText`), so this path is our own bugs only.
     console.error('[chat] unhandled error:', error)
@@ -75,7 +75,7 @@ export function chatErrorHandler(error: Error, c: Context) {
     return c.json(body, 500)
   }
 
-  // A 4xx is a statement about the request, so its message is safe to return.
+  // Said on purpose, so its message is safe to return.
   const message = error instanceof HTTPException
     ? error.message
     : (error instanceof ConvexError

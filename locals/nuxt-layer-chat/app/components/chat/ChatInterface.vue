@@ -133,8 +133,9 @@ async function handleSubmit({ input }: HandleSubmitArgs) {
     return toast.error(limitError)
 
   if (isAgentRefused(chatContext.activeAgent.value)) {
-    // A queued message is not in the composer yet.
-    chatInput.value ||= userInput
+    // Sent from elsewhere, it is not in the composer.
+    if (chatInput.value.trim() !== userInput)
+      chatInput.value = restoreDraft(userInput, chatInput.value)
     return
   }
 
@@ -341,7 +342,8 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
     if (!response.ok) {
       const errorText = await response.text()
 
-      if (response.status < 500) {
+      // 503: saved keys cannot be used right now, and nothing was written.
+      if (response.status < 500 || response.status === 503) {
         const reason = chatErrorMessage(errorText)
         if (!onRefused)
           throw new Error(reason)
@@ -469,7 +471,10 @@ async function _branchThreadFromMessage(message: CustomMessage) {
 /** Says why the agent cannot be called, if so. */
 function isAgentRefused(agent: ResolvedAgent) {
   const problem = agentProblem(agent)
-  if (problem) {
+  if (problem === 'missingApiKey' && !chatContext.apiKeyOwner.value) {
+    toast.error(ts('chat.keys.unknownAccount'))
+  }
+  else if (problem) {
     toast.error(ts(`chat.toast.${problem}`, {
       provider: agent.custom
         ? customProviderName(agent.custom, ts('chat.provider.custom'))
@@ -517,7 +522,7 @@ async function _regenerateMessage({ messageId }: { messageId: string }) {
  * the old text; the client mirrors that immediately so the thread does not briefly show the
  * new question beside the stale answers.
  */
-async function _editMessage({ messageId, content }: { messageId: string, content: string }) {
+async function _editMessage({ messageId, content, onAccepted }: { messageId: string, content: string, onAccepted: () => void }) {
   if (!canRewriteThread.value)
     return toast.error(ts('chat.toast.notThreadOwner'))
 
@@ -532,6 +537,7 @@ async function _editMessage({ messageId, content }: { messageId: string, content
   if (isAgentRefused(agent))
     return
 
+  onAccepted()
   const previousMessages = messages.value
   const previousParts = message.parts
   const reply = newReply(agent, message.threadId)
@@ -592,7 +598,7 @@ whenever(sendMessageRef, (input) => {
             :can-rewrite="canRewriteThread"
             @branch-off-clicked="_branchThreadFromMessage(message)"
             @regenerate-clicked="_regenerateMessage({ messageId: message._id })"
-            @edit-submit="(content) => _editMessage({ messageId: message._id, content })"
+            @edit-submit="(content, onAccepted) => _editMessage({ messageId: message._id, content, onAccepted })"
           />
 
           <IUIMaybeGlassCard

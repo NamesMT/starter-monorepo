@@ -2,7 +2,7 @@ import type { ChatAttachment } from '@local/common/src/chat'
 import type { Context, Next } from 'hono'
 import type { Id } from '../../convex/_generated/dataModel'
 import type { ActionCtx } from '../../convex/_generated/server'
-import { attachmentTotalSizeError, CHAT_ATTACHMENT_LIMITS, CHAT_INPUT_LIMITS, isApiKeyText, matchesAttachmentAccept, MAX_API_KEY_LENGTH } from '@local/common/src/chat'
+import { attachmentTotalSizeError, CHAT_ATTACHMENT_LIMITS, CHAT_INPUT_LIMITS, isApiKeyText, isCustomProviderId, matchesAttachmentAccept, MAX_API_KEY_LENGTH } from '@local/common/src/chat'
 import { ConvexError } from 'convex/values'
 import { z } from 'zod'
 
@@ -10,7 +10,7 @@ import { z } from 'zod'
 const contextText = z.string().max(CHAT_INPUT_LIMITS.maxContextLength).optional()
 
 /** What an HTTP header takes: an error about any other character would quote the whole key. */
-export const apiKeySchema = z.string().trim().max(MAX_API_KEY_LENGTH).refine(isApiKeyText, 'This is not an API key')
+const apiKeySchema = z.string().trim().max(MAX_API_KEY_LENGTH).refine(isApiKeyText, 'This is not an API key')
 
 /** A file the client uploaded to a URL from `api.files.generateUploadUrl`. */
 const attachmentReferenceSchema = z.object({
@@ -20,6 +20,23 @@ const attachmentReferenceSchema = z.object({
   size: z.number(),
 })
 
+/** The endpoint of a `custom:` provider; ignored for the others, whose keys must only go to them. */
+const customProviderSchema = z.object({
+  type: z.enum(['openai', 'anthropic']),
+  baseURL: z.string().max(500),
+})
+
+/** The JSON body of `POST /api/chat/keys/seal`. */
+export const sealRequestSchema = z.object({
+  provider: z.string().max(100),
+  custom: customProviderSchema.optional(),
+  apiKey: apiKeySchema.min(1),
+  remember: z.boolean(),
+}).refine(
+  ({ provider, custom }) => !isCustomProviderId(provider) || custom,
+  'A custom provider needs its address',
+)
+
 /** The JSON body of `POST /api/chat/stream`. */
 export const chatRequestSchema = z.object({
   threadId: z.string(),
@@ -27,11 +44,9 @@ export const chatRequestSchema = z.object({
   provider: z.string(),
   model: z.string(),
   apiKey: apiKeySchema.optional(),
-  /** The endpoint of a `custom:` provider; ignored for the others, whose keys must only go to them. */
-  custom: z.object({
-    type: z.enum(['openai', 'anthropic']),
-    baseURL: z.string().max(500),
-  }).optional(),
+  /** Instead of `apiKey`: what `POST /api/chat/keys/seal` answered. */
+  sealedKey: z.string().max(8192).optional(),
+  custom: customProviderSchema.optional(),
   content: z.string().max(CHAT_INPUT_LIMITS.maxContentLength).optional(),
   attachments: z.array(attachmentReferenceSchema).default([]),
   /** The files the user says the model takes; empty means none. Ignored for hosted models. */

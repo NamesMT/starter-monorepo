@@ -18,8 +18,8 @@ export interface ChatContext {
 
   hostedProvider: ComputedRef<HostedProvider>
   agentsSettings: Ref<AgentsSettings>
-  /** Whose keys are used and saved: the signed-in account's or the guest's. */
-  apiKeyOwner: ComputedRef<string>
+  /** Whose keys are used and saved, see `currentKeyOwner`. */
+  apiKeyOwner: ComputedRef<string | undefined>
   apiKeys: ComputedRef<ProviderKeys>
   /**
    * The resolved active agent
@@ -53,6 +53,8 @@ export function isProviderUsable({ models, custom }: CommonProviderAgentsSetting
 }
 
 export interface ResolvedAgent extends AgentObject {
+  /** Instead of `apiKey`: the key as only the server can read it. */
+  sealedKey?: string
   /** The user gave this provider a key, which is gone or was for another address. */
   isKeyMissing?: boolean
 }
@@ -79,13 +81,14 @@ export function resolveAgent(
     model,
     modelSettings: settings?.models[model],
     apiKey: key?.apiKey,
+    sealedKey: key?.sealedKey,
     custom: settings?.custom,
     isKeyMissing: !!settings?.needsKey && !key,
   }
 }
 
 /** Why the agent cannot be called from this browser; mirrors the server's rules. */
-export function agentProblem({ provider, apiKey, custom, isKeyMissing }: ResolvedAgent): 'missingApiKey' | 'missingCustomProvider' | undefined {
+export function agentProblem({ provider, apiKey, sealedKey, custom, isKeyMissing }: ResolvedAgent): 'missingApiKey' | 'missingCustomProvider' | undefined {
   if (provider === 'hosted')
     return undefined
 
@@ -93,7 +96,7 @@ export function agentProblem({ provider, apiKey, custom, isKeyMissing }: Resolve
     return 'missingCustomProvider'
 
   // A custom provider's key is optional, as many local servers have none.
-  return isKeyMissing || (!custom && !apiKey)
+  return isKeyMissing || (!custom && !apiKey && !sealedKey)
     ? 'missingApiKey'
     : undefined
 }
@@ -194,6 +197,7 @@ export interface PostChatStreamArgs {
   provider: string
   model: string
   apiKey?: string
+  sealedKey?: string
   custom?: CustomProvider
   content?: string
   attachments?: ChatAttachment[]
@@ -226,6 +230,7 @@ export function buildChatStreamBody(
     provider: args.provider,
     model: args.model,
     apiKey: args.apiKey,
+    sealedKey: args.sealedKey,
     // Without the name, which is only for this browser. The URL goes as typed: the server parses it too.
     custom: custom && { type: custom.type, baseURL: custom.baseURL },
     content: args.content,
@@ -249,9 +254,9 @@ export function buildChatStreamBody(
 export async function postChatStream(args: PostChatStreamArgs) {
   const abortController = new AbortController()
   const { convexApiUrl } = useRuntimeConfig().public
-  const { $auth } = useNuxtApp()
+  const { $auth, $refreshAuth } = useNuxtApp()
 
-  const response = await fetch(`${convexApiUrl}/api/chat/stream`, {
+  const post = () => fetch(`${convexApiUrl}/api/chat/stream`, {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${$auth.token}`,
@@ -263,6 +268,13 @@ export async function postChatStream(args: PostChatStreamArgs) {
     })),
     signal: abortController.signal,
   })
+
+  let response = await post()
+  // Only a saved key is refused so, when the token had just expired. Nothing was written yet.
+  if (response.status === 401 && args.sealedKey) {
+    await $refreshAuth()
+    response = await post()
+  }
 
   return { response, abortController }
 }

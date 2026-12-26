@@ -1,8 +1,9 @@
 import type { AgentObject } from '@local/common/src/chat'
 import { generateText, streamText } from 'ai'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { normalizePossibleSDKError } from '../../utils/error'
 import { getAgentModel, getHostedModel, withProviderErrorAsText } from './agent'
+import { withCleanErrors } from './provider-call'
 
 const KEY = 'sk-user-0123456789'
 const PROVIDERS: Partial<AgentObject>[] = [
@@ -175,4 +176,104 @@ it.each([
     maxRetries: 0,
   })).text).toBe('Hello')
   expect(requests.length).toBeGreaterThan(1)
+})
+
+describe('a key that its provider writes differently', () => {
+  it.each([
+    [
+      'fakeAB/cd+ef/0123456789==',
+      (json: string) => json.replaceAll('/', '\\/'),
+    ],
+    [
+      'fakeABcdef0123456789==',
+      (json: string) => json.replaceAll('=', '\\u003d'),
+    ],
+    [
+      'fake"key\\0123456789',
+      (json: string) => json,
+    ],
+  ])('is removed: %s', async (apiKey, escape) => {
+    const body = escape(JSON.stringify({
+      error: { type: 'x', message: `Bad key ${apiKey} given` },
+    }))
+    for (const agent of PROVIDERS) {
+      logged = []
+      respond = () => new Response(body, { status: 401 })
+      expect(await ask({ ...agent, apiKey }), agent.provider).toContain('Bad key [key removed] given')
+
+      respond = () => new Response(`data: ${body}\n\ndata: broken ${body}\n\n`, {
+        headers: { 'content-type': 'text/event-stream' },
+      })
+      const text = await ask({ ...agent, apiKey })
+      expect(text, agent.provider).toContain('[key removed]')
+      for (const spelling of [
+        apiKey,
+        escape(JSON.stringify(apiKey).slice(1, -1)),
+      ])
+        expect(text, agent.provider).not.toContain(spelling)
+    }
+  })
+
+  it('leaves the rest of an error readable when it equals a number in it', async () => {
+    respond = () => new Response('data: {"error":{"type":"x","message":"Bad thing","code":12345678}}\n\n', {
+      headers: { 'content-type': 'text/event-stream' },
+    })
+    expect(await ask({ ...PROVIDERS[5], apiKey: '12345678' })).toContain('Bad thing')
+  })
+})
+
+describe('what an error and a stream keep', () => {
+  function fakeModel(stream: ReadableStream) {
+    return withCleanErrors({
+      doStream: async () => ({ stream }),
+    } as any, KEY)
+  }
+
+  it('is whether and when to try again', async () => {
+    let calls = 0
+    respond = () => ++calls === 1
+      ? Response.json({
+          error: { message: 'slow down' },
+        }, {
+          status: 429,
+          headers: { 'retry-after-ms': '1' },
+        })
+      : Response.json({
+          id: 'x',
+          created: 0,
+          model: 'm',
+          choices: [
+            {
+              index: 0,
+              finish_reason: 'stop',
+              message: { role: 'assistant', content: 'Hello' },
+            },
+          ],
+        })
+    const start = Date.now()
+    const { text } = await generateText({
+      model: getAgentModel({ ...PROVIDERS[5], model: 'm', apiKey: KEY } as AgentObject),
+      prompt: 'hi',
+    })
+    expect(text).toBe('Hello')
+    expect(Date.now() - start).toBeLessThan(1000)
+  })
+
+  it('is the way to stop it', async () => {
+    const cancel = vi.fn()
+    const { stream } = await fakeModel(new ReadableStream({ cancel })).doStream({} as any)
+    await stream.cancel('stopped')
+    expect(cancel).toHaveBeenCalledWith('stopped')
+  })
+
+  it('is its failure, without the key', async () => {
+    const failing = (error: Error) => new ReadableStream({
+      start: controller => controller.error(error),
+    })
+    const read = async (error: Error) => (await fakeModel(failing(error)).doStream({} as any)).stream.getReader().read()
+    await expect(read(new Error(`broke with ${KEY}`))).rejects.toThrow('broke with [key removed]')
+
+    const abort = new DOMException('stopped', 'AbortError')
+    await expect(read(abort)).rejects.toBe(abort)
+  })
 })

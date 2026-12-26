@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { providerRequestUrl } from '@local/common/src/chat'
+import { isCustomProviderId, providerRequestUrl } from '@local/common/src/chat'
 import { toast } from 'vue-sonner'
 import {
   AlertDialog,
@@ -16,24 +16,33 @@ import Switch from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/switc
 const { ts } = useI18n()
 const { agentsSettings, apiKeyOwner } = useChatContext()
 
+const sealApiKey = useSealApiKey()
+
 const isPostponed = ref(false)
 const mine = ref<Record<string, boolean>>({})
 
-const keys = computed(() => Object.entries(unclaimedKeys.value).map(([provider, { last4 }]) => {
+const keys = computed(() => Object.entries(unclaimedKeys.value).map(([provider, { last4, destination }]) => {
   const custom = agentsSettings.value.providers[provider]?.custom
   return {
     provider,
-    name: custom
-      ? customProviderName(custom, ts('chat.provider.custom'))
+    name: isCustomProviderId(provider)
+      ? customProviderName(custom ?? { type: 'openai', baseURL: '' }, ts('chat.provider.custom'))
       : ts(`chat.provider.${provider}`),
     mask: `••••${last4 ?? ''}`,
-    url: custom && providerRequestUrl(custom),
+    // The provider may be gone from the settings.
+    url: custom
+      ? providerRequestUrl(custom)
+      : destination?.split(' ')[1],
   }
 }))
 
 async function finish() {
+  const owner = apiKeyOwner.value
+  if (!owner)
+    return
   try {
-    await claimApiKeys(apiKeyOwner.value, Object.keys(mine.value).filter(provider => mine.value[provider]))
+    await claimApiKeys(owner, Object.keys(mine.value).filter(provider => mine.value[provider]))
+    await sealStoredKeys(owner, agentsSettings.value, sealApiKey)
   }
   catch (error) {
     console.error('Failed to sort the API keys:', error)

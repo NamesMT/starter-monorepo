@@ -73,6 +73,8 @@ it('lets a layer ask first, for as long as it takes, and stays signed in when th
   }))
 
   const cancelled = signOut()
+  signOut()
+  expect(callHook).toHaveBeenCalledOnce()
   await vi.advanceTimersByTimeAsync(60_000)
   answer(true)
   await cancelled

@@ -163,7 +163,7 @@ const edits = [
   ],
   [
     'apps/backend-convex/README.md',
-    ...dropMentions('`OPENROUTER_API_KEY`', '`CHAT_CUSTOM_PROVIDERS`', '`CHAT_PRIVATE_PROVIDER_ORIGINS`', '`DEMO_RESET`'),
+    ...dropMentions('`OPENROUTER_API_KEY`', '`CHAT_KEY_SECRET`', '`CHAT_CUSTOM_PROVIDERS`', '`CHAT_PRIVATE_PROVIDER_ORIGINS`', '`DEMO_RESET`'),
     [/^Users bring the keys.*\n\n/m, ''],
     [/^Prompt caching needs no variable.*\n(?:.+\n)*\n/m, ''],
     [/^The hosted free chain in.*\n(?:.+\n)*\n/m, ''],

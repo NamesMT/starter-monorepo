@@ -69,8 +69,14 @@ onScopeDispose(nuxtApp.hook('auth:signOut', closeAccount))
 // TODO: load from backend
 const hostedProvider = computed<HostedProvider>(() => getHostedProvider())
 
-const apiKeyOwner = computed(() => keyOwner(nuxtApp.$auth.user?.id))
+const apiKeyOwner = computed(() => currentKeyOwner(nuxtApp.$auth))
 const apiKeys = computed(() => keysOf(apiKeyOwner.value))
+
+const sealApiKey = useSealApiKey()
+watch(apiKeyOwner, (owner) => {
+  if (owner)
+    sealStoredKeys(owner, agentsSettings.value, sealApiKey).catch(console.error)
+}, { immediate: true })
 
 const activeAgent = computed(() => {
   let [provider, model]: [string, string] = agentsSettings.value.selectedAgent?.split(/\/(.*)/) as any

@@ -16,7 +16,8 @@ const {
 const emit = defineEmits<{
   branchOffClicked: []
   regenerateClicked: []
-  editSubmit: [content: string]
+  /** The editor stays open with the text until `onAccepted`. */
+  editSubmit: [content: string, onAccepted: () => void]
 }>()
 
 const chatContext = useChatContext()
@@ -67,7 +68,7 @@ const isGenerating = computed(() =>
         v-if="isEditing"
         v-model:editing="isEditing"
         :message
-        @submit="(content) => { isEditing = false; emit('editSubmit', content) }"
+        @submit="(content) => emit('editSubmit', content, () => { isEditing = false })"
         @cancel="isEditing = false"
       />
 

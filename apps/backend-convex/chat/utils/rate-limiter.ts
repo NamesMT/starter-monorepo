@@ -21,6 +21,19 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
     period: MINUTE,
     capacity: 120,
   },
+  sealKey: {
+    kind: 'token bucket',
+    rate: 10,
+    period: MINUTE,
+    capacity: 10,
+  },
+  // High, as one guest could otherwise keep all others from saving a key.
+  sealKeyAsGuest: {
+    kind: 'fixed window',
+    rate: 600,
+    period: MINUTE,
+    capacity: 600,
+  },
   generateTitle: {
     kind: 'token bucket',
     rate: 10,

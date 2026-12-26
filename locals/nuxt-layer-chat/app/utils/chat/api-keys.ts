@@ -1,11 +1,14 @@
 import type { AgentsSettings, CommonProviderAgentsSettings, CustomProvider } from '@local/common/src/chat'
+import type { SealApiKey } from './seal-api-key'
 import { parseProviderBaseUrl } from '@local/common/src/chat'
 import { get, update } from 'idb-keyval'
 import { computed, shallowRef } from 'vue'
 
 /**
- * The users' own API keys, apart from the settings: tabs write those as a whole, so an old tab would
- * bring a removed key back. Here every change is one step on what is stored.
+ * The users' own API keys, encrypted by the server ("sealed"), so that nothing in the browser can read them.
+ *
+ * Apart from the settings: tabs write those as a whole, so an old tab would bring a removed key back.
+ * Here every change is one step on what is stored.
  */
 
 const RECORD = 'chat/apiKeys'
@@ -13,7 +16,9 @@ const SETTINGS = 'chat/agentsSettings'
 const DAY = 24 * 60 * 60 * 1000
 
 export interface SavedKey {
-  apiKey: string
+  sealedKey?: string
+  /** A key that is not sealed: from an older version, or because the server could not. */
+  apiKey?: string
   /** To recognize it by. Only of a key long enough to stay secret. */
   last4?: string
   /** Not set on a key that is kept until the page is reloaded. */
@@ -33,6 +38,23 @@ export function keyOwner(accountId: string | undefined) {
     : GUEST
 }
 
+const WAS_SIGNED_IN = 'chat/wasSignedIn'
+
+/** To be called when the API says who is signed in, for {@link currentKeyOwner}. */
+export function rememberSignedIn(isSignedIn: boolean) {
+  localStorage.setItem(WAS_SIGNED_IN, String(isSignedIn))
+}
+
+/**
+ * Whose keys to use, or `undefined` while an account cannot be told from a guest: a key it saved now
+ * would be left to the next person.
+ */
+export function currentKeyOwner({ known, user }: { known: boolean, user: { id: string } | null }) {
+  return !known && !user && localStorage.getItem(WAS_SIGNED_IN) === 'true'
+    ? undefined
+    : keyOwner(user?.id)
+}
+
 export function keyLifetime(owner: string) {
   return (owner === GUEST
     ? 7
@@ -50,11 +72,13 @@ const temporary = shallowRef<Record<string, ProviderKeys>>({})
 
 export const unclaimedKeys = computed(() => stored.value[UNCLAIMED] ?? {})
 
-export function keysOf(owner: string): ProviderKeys {
-  return {
-    ...stored.value[owner],
-    ...temporary.value[owner],
-  }
+export function keysOf(owner: string | undefined): ProviderKeys {
+  return !owner
+    ? {}
+    : {
+        ...stored.value[owner],
+        ...temporary.value[owner],
+      }
 }
 
 /** The key to call this provider with, if there is one for where it now points to. */
@@ -62,7 +86,7 @@ export function usableKey(keys: ProviderKeys, provider: string, custom: CustomPr
   const key = Object.hasOwn(keys, provider)
     ? keys[provider]
     : undefined
-  return key && key.destination === keyDestination(custom)
+  return key && key.destination === keyDestination(custom) && !(key.expiresAt! <= Date.now())
     ? key
     : undefined
 }
@@ -75,6 +99,8 @@ function withoutExpired(record: Record<string, ProviderKeys>) {
   ]))
 }
 
+/** Keys on their way to be saved. Removing one meanwhile must win. */
+const pending = new Set<{ owner: string, provider: string, isRemoved: boolean }>()
 let channel: BroadcastChannel | undefined
 
 /** Reads the stored keys, and again when another tab changes them. */
@@ -85,6 +111,11 @@ export async function loadApiKeys() {
       if (data?.forgotten)
         forgetTemporary(data.forgotten)
       loadApiKeys().catch(console.error)
+    })
+    // Some may have expired since the tab was left.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible')
+        loadApiKeys().catch(console.error)
     })
   }
   await change(() => {})
@@ -101,6 +132,9 @@ async function change(edit: (record: Record<string, ProviderKeys>) => void) {
 }
 
 function forgetTemporary({ owner, provider }: { owner: string, provider?: string }) {
+  for (const save of pending)
+    save.isRemoved ||= save.owner === owner && (!provider || save.provider === provider)
+
   const { [owner]: keys, ...others } = temporary.value
   const { [provider ?? '']: _, ...rest } = keys ?? {}
   temporary.value = provider
@@ -108,32 +142,109 @@ function forgetTemporary({ owner, provider }: { owner: string, provider?: string
     : others
 }
 
-/** Keeps a key for its owner, `remember`: also after the page is gone. */
-export async function saveApiKey(owner: string, provider: string, { apiKey, custom, remember }: { apiKey: string, custom?: CustomProvider, remember: boolean }) {
-  const key: SavedKey = {
+function last4Of(apiKey: string) {
+  return apiKey.length >= 12
+    ? apiKey.slice(-4)
+    : undefined
+}
+
+/**
+ * Keeps a key for its owner, `remember`: also after the page is gone, which takes a sealed one.
+ * Answers how long it stays, or `undefined` when it was removed meanwhile.
+ */
+export async function saveApiKey(
+  owner: string,
+  provider: string,
+  { apiKey, custom, remember }: { apiKey: string, custom?: CustomProvider, remember: boolean },
+  seal: SealApiKey,
+): Promise<'saved' | 'page' | undefined> {
+  const save = { owner, provider, isRemoved: false }
+  pending.add(save)
+  const sealed = await seal({
+    owner,
+    provider,
+    custom,
     apiKey,
-    last4: apiKey.length >= 12
-      ? apiKey.slice(-4)
-      : undefined,
+    remember,
+  }).finally(() => pending.delete(save))
+  if (save.isRemoved)
+    return undefined
+
+  const key: SavedKey = {
+    ...(sealed
+      ? { sealedKey: sealed.sealedKey }
+      : { apiKey }),
+    last4: last4Of(apiKey),
     destination: keyDestination(custom),
   }
-  if (!remember) {
-    await removeApiKeys(owner, provider)
-    temporary.value = {
-      ...temporary.value,
-      [owner]: { ...temporary.value[owner], [provider]: key },
-    }
-    return
+  const forgotten = { owner, provider }
+  forgetTemporary(forgotten)
+  temporary.value = {
+    ...temporary.value,
+    [owner]: { ...temporary.value[owner], [provider]: key },
   }
 
-  await change((record) => {
-    record[owner] = {
-      ...record[owner],
-      [provider]: { ...key, expiresAt: Date.now() + keyLifetime(owner) },
+  // Without storage the key still works in the open page.
+  let isStored = false
+  try {
+    await change((record) => {
+      const { [provider]: _, ...others } = record[owner] ?? {}
+      // Removed while this waited.
+      isStored = !!sealed && remember && temporary.value[owner]?.[provider] === key
+      record[owner] = isStored
+        ? {
+            ...others,
+            [provider]: { ...key, expiresAt: sealed!.expiresAt },
+          }
+        : others
+    })
+    channel?.postMessage({ forgotten })
+  }
+  catch (error) {
+    isStored = false
+    console.error('Failed to store an API key:', error)
+  }
+  if (isStored)
+    forgetTemporary(forgotten)
+  return isStored
+    ? 'saved'
+    : 'page'
+}
+
+/** Seals the owner's keys that are stored as plain text. Those stay as they are while the server cannot. */
+export async function sealStoredKeys(owner: string, { providers }: AgentsSettings, seal: SealApiKey) {
+  for (const [provider, { apiKey, destination }] of Object.entries(stored.value[owner] ?? {})) {
+    const custom = providers[provider]?.custom
+    if (!apiKey || destination !== keyDestination(custom))
+      continue
+
+    let sealed
+    try {
+      sealed = await seal({
+        owner,
+        provider,
+        custom,
+        apiKey,
+        remember: true,
+      })
     }
-  })
-  forgetTemporary({ owner, provider })
-  channel?.postMessage({})
+    catch (error) {
+      console.warn(`The API key for "${provider}" was refused:`, error)
+      continue
+    }
+    if (!sealed)
+      return
+
+    await change((record) => {
+      const current = record[owner]?.[provider]
+      // Not if it was removed or replaced meanwhile.
+      if (current?.apiKey !== apiKey)
+        return
+      const { apiKey: _, ...others } = current
+      record[owner]![provider] = { ...others, sealedKey: sealed.sealedKey, expiresAt: sealed.expiresAt }
+    })
+    channel?.postMessage({})
+  }
 }
 
 /** Removes one key of an owner or all, in every tab. */
@@ -169,8 +280,8 @@ export async function claimApiKeys(owner: string, providers: string[]) {
   channel?.postMessage({})
 }
 
-export async function removeUnclaimedKeys() {
-  await removeApiKeys(UNCLAIMED)
+export async function removeUnclaimedKeys(provider?: string) {
+  await removeApiKeys(UNCLAIMED, provider)
 }
 
 /** Whether signing out leaves keys behind that someone else could use. */
@@ -208,19 +319,20 @@ export async function separateOldKeys() {
 
   // First the copy: nothing is lost if the browser closes in between.
   await change((record) => {
-    const known = new Set(Object.values(record).flatMap(keys => Object.values(keys).map(key => key.apiKey)))
+    const known = Object.values(record)
     for (const [provider, { apiKey: text, custom }] of old) {
       const apiKey = text?.trim()
-      if (!apiKey || known.has(apiKey))
+      const last4 = apiKey && last4Of(apiKey)
+      const destination = keyDestination(custom)
+      // A sealed one can only be recognized by its end.
+      if (!apiKey || known.some(({ [provider]: key }) => key && key.last4 === last4 && key.destination === destination))
         continue
       record[UNCLAIMED] = {
         ...record[UNCLAIMED],
         [provider]: {
           apiKey,
-          last4: apiKey.length >= 12
-            ? apiKey.slice(-4)
-            : undefined,
-          destination: keyDestination(custom),
+          last4,
+          destination,
         },
       }
     }

@@ -32,6 +32,10 @@ export default defineNuxtPlugin({
           removesKeys && removeUnclaimedKeys(),
         ])
       })
+      watchEffect(() => {
+        if ($auth.known)
+          rememberSignedIn($auth.loggedIn)
+      })
       // A session can also end by itself or in another tab. `$auth` only changes when the API said so.
       watch(() => $auth.user?.id, (_, accountId) => {
         leavingAccount.value = undefined

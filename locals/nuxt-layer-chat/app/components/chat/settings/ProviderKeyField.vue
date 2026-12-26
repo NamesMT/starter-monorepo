@@ -25,6 +25,7 @@ const { provider, label, settings } = defineProps<{
 const { $auth } = useNuxtApp()
 const { ts } = useI18n()
 const { apiKeyOwner, apiKeys } = useChatContext()
+const sealApiKey = useSealApiKey()
 
 const saved = computed(() => apiKeys.value[provider])
 const usable = computed(() => usableKey(apiKeys.value, provider, settings.custom))
@@ -50,20 +51,27 @@ function requestSave() {
 
 async function save() {
   isAskingAddress.value = false
+  const owner = apiKeyOwner.value
+  if (!owner)
+    return
   isSaving.value = true
   try {
-    await saveApiKey(apiKeyOwner.value, provider, {
+    const kept = await saveApiKey(owner, provider, {
       apiKey: draft.value.trim(),
-      custom: settings.custom,
+      custom: settings.custom && { ...settings.custom },
       remember: remember.value,
-    })
+    }, sealApiKey)
+    if (!kept)
+      return
+    if (remember.value && kept === 'page')
+      toast.warning(ts('chat.keys.notRemembered'))
     setNeedsKey(true)
     draft.value = ''
     isReplacing.value = false
   }
   catch (error) {
     console.error('Failed to save an API key:', error)
-    toast.error(ts('chat.keys.saveFailed'))
+    toast.error(ts('chat.keys.saveFailed'), { description: (error as Error).message })
   }
   finally {
     isSaving.value = false
@@ -71,8 +79,11 @@ async function save() {
 }
 
 async function remove() {
+  const owner = apiKeyOwner.value
+  if (!owner)
+    return
   try {
-    await removeApiKeys(apiKeyOwner.value, provider)
+    await removeApiKeys(owner, provider)
     setNeedsKey(false)
   }
   catch (error) {
@@ -102,7 +113,11 @@ function savedText({ last4, expiresAt }: SavedKey) {
   <div class="gap-1.5 grid items-center">
     <Label for="provider-settings-dialog_apiKey">{{ $t('chat.settings.providerDialog.form.apiKey') }}</Label>
 
-    <template v-if="usable && !isReplacing">
+    <p v-if="!apiKeyOwner" class="text-xs text-destructive">
+      {{ $t('chat.keys.unknownAccount') }}
+    </p>
+
+    <template v-else-if="usable && !isReplacing">
       <p class="text-sm">
         {{ savedText(usable) }}
       </p>
@@ -139,7 +154,7 @@ function savedText({ last4, expiresAt }: SavedKey) {
         <Button v-if="isReplacing" type="button" variant="ghost" size="sm" class="ml-auto" @click="isReplacing = false; draft = ''">
           {{ $t('cancel') }}
         </Button>
-        <Button v-else-if="settings.needsKey" type="button" variant="ghost" size="sm" class="ml-auto" @click="remove()">
+        <Button v-else-if="settings.needsKey" type="button" variant="ghost" size="sm" class="ml-auto" :disabled="isSaving" @click="remove()">
           {{ $t('chat.keys.useWithout') }}
         </Button>
         <Button type="submit" size="sm" :class="!isReplacing && !settings.needsKey && 'ml-auto'" :disabled="!canSave">

@@ -27,6 +27,7 @@ Set these on the deployment with `pnpm -F=backend-convex exec convex env set <NA
 | Variable | Purpose |
 | --- | --- |
 | `OPENROUTER_API_KEY` | Keyed member of the hosted free chain (`openrouter/free`), also writes the titles of new threads. |
+| `CHAT_KEY_SECRET` | Lets browsers keep the API keys that users enter, encrypted. Without it, new ones are gone when the page is reloaded. How to make one: [`docs/CHAT.md`](../../docs/CHAT.md#users-own-api-keys). |
 | `CHAT_CUSTOM_PROVIDERS` | `off` refuses providers that users add by URL. Default: `on`. |
 | `CHAT_PRIVATE_PROVIDER_ORIGINS` | Origins those may have although they are not public `https://` ones, comma-separated, like `http://127.0.0.1:11434` for Ollama. See [`docs/CHAT.md`](../../docs/CHAT.md#custom-providers). |
 | `CUSTOM_JWT_*` | Auth, see above. |

@@ -45,16 +45,31 @@ Consequences:
 
 ## Users' own API keys
 
-A user's key for a provider goes with each message to `POST /api/chat/stream`, which calls the provider
-and stores no key. Between messages it is in the browser (`app/utils/chat/api-keys.ts`):
+The server encrypts ("seals") a key that a user enters, and the browser keeps the result, which it cannot
+read. Each message sends it along; the server opens it in memory, calls the provider and stores nothing.
 
-- Each account has its own keys, and so have guests. "Remember on this device" keeps one for 90 days, or
-  7 for a guest, where it is off at first. Otherwise a key is gone when the page is reloaded.
-- Signing out asks whether to remove them. If a session ends by itself they stay, but nobody else is shown them.
-- The key of a custom provider is only used for the address and type it was entered for.
-- Errors are logged, streamed and stored in the thread, so `withCleanErrors` takes the key out of them.
+This takes a secret of your own, another one for development than for production (`--prod`):
+
+```sh
+node -e "process.stdout.write(crypto.randomBytes(32).toString('base64'))" | pnpm -F=backend-convex exec convex env set CHAT_KEY_SECRET
+```
+
+Without the secret, a new key stays in the open page only and is gone when that is reloaded.
+
+- **What a sealed key is good for:** the account, provider, address and type it was entered for, until it
+  expires: after 90 days, or 7 for a guest. Guests have to switch on "Remember on this device".
+- **What this does not stop:** a script in the page can use a key through this server and can read one while it is
+  typed. Whoever has a guest's sealed key can use it, also on another computer. Whoever runs the
+  server can read all keys that are used. A spending limit at the provider helps with all of these.
+- **Signing out** asks whether to remove the keys. If a session ends by itself they stay, but only work for
+  that account.
+- **If you lose or change the secret,** users have to enter their keys again. **If it leaks,** change it and have them make
+  *new* keys at their providers: a copied sealed key can then be read.
+- **Errors** are logged, streamed and stored in the thread, so `withCleanErrors` takes the key out of them.
   Wrap every model with it that you add. It cannot stop a custom provider from repeating the key in an answer.
-- Redirects of any provider are refused, as they could take the key to another host.
+- **Redirects** of any provider are refused, as they could take the key to another host.
+
+The code is in `chat/utils/sealed-key.ts` and `app/utils/chat/api-keys.ts`.
 
 ## Custom providers
 
@@ -212,4 +227,4 @@ with their shape, so `ai` is not in the browser bundle.
 
 `node scripts/remove-chat.mjs`, then `pnpm install` and `pnpm run check`. Convex stays, with the task list demo. Commit first: the script edits files in place, and lists any edit it could not make because you changed that part.
 
-On a deployment that already holds chats, Convex keeps the old `threads` and `messages` data until you delete those tables in its dashboard.
+Remove `CHAT_KEY_SECRET` from the deployment too. If it already holds chats, Convex keeps the old `threads` and `messages` data until you delete those tables in its dashboard.
