@@ -1,6 +1,6 @@
 [package]
 name = "starter-monorepo-depends"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2024"
 description = "A sample command that uses another crate of the starter-monorepo repository"
 license = "MIT"
