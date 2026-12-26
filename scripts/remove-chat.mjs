@@ -132,14 +132,6 @@ const edits = [
     'locals/locales/README.md',
     ...dropMentions('`chat/i18n.csv`'),
   ],
-  [
-    '.lingo/config.json',
-    ...dropLines('"locals/locales/src/sheets/chat/i18n.csv",'),
-  ],
-  [
-    '.lingo/lock.json',
-    [/^ {4}"locals\/locales\/src\/sheets\/chat\/i18n\.csv": \{\n[^}]*\},\n/m, ''],
-  ],
 
   [
     'sst.config.ts',
@@ -183,12 +175,8 @@ const missed = []
 /** Checked out by Git for Windows, files usually have CRLF line endings. */
 function edit(file, change) {
   const target = path.join(root, file)
-  if (!fs.existsSync(target)) {
-    // Not there until a project translates for the first time.
-    if (file !== '.lingo/lock.json')
-      missed.push(file)
-    return
-  }
+  if (!fs.existsSync(target))
+    return missed.push(file)
   const raw = fs.readFileSync(target, 'utf8')
   const text = change(raw.replaceAll('\r\n', '\n'))
   fs.writeFileSync(target, raw.includes('\r\n')

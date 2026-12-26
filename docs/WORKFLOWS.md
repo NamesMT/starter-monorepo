@@ -11,7 +11,6 @@
 | `pnpm run check` | Lint, types and tests, and reports every package that fails. CI and releases run it |
 | `pnpm run lint:fix` | Fixes what ESLint can fix, everywhere |
 | `pnpm run build` | Builds every app and package |
-| `pnpm run i18n` | Translates new and changed texts with [lingo.dev](https://lingo.dev/). Once per computer, sign in with `pnpm dlx @lingo.dev/cli login`; CI uses `LINGO_API_KEY`. In a new project, first run `pnpm dlx @lingo.dev/cli link` |
 
 - One package: `pnpm -F=<package> lint`, `test:types`, `test`, `test:watch`. With `--filter=<package>`, `pnpm run build` also builds what it needs.
 - Restart the dev server after you change a dependency.
@@ -154,4 +153,3 @@ Delete the folder, then what refers to it. Then run `node scripts/workspace-yaml
 - **`apps/frontend`**: the root `uno.config.ts`, the `.nuxt/eslint.config.mjs` import in `eslint.config.js` (use another Nuxt app's, or drop the wrapper), `assets` in `wrangler.jsonc`, `frontend-to-gh-pages.yml`, the `browser` job in `quickcheck.yml`, and its parts of `Dockerfile`, `docker.yml`, `sst.config.ts`, `apps/backend/scripts/server-version.mjs` and the `build:server` and `devSST` scripts. Without any frontend, also `locals/nuxt-layer-common` and `locals/common-vue`.
 - **AWS**: `sst.config.ts`, `.env.sst` and the `devSST` and `deploy:aws` scripts. If nothing else runs on Lambda, also `apps/backend/src/aws.ts` with its entry in `tsdown.config.ts`, and `hono-adapter-aws-lambda` with its uses in `src/`.
 - **Container image**: `Dockerfile`, `.dockerignore` and `docker.yml`.
-- **lingo.dev**: `.lingo/` and the `i18n` script. Translations keep working from the sheets.

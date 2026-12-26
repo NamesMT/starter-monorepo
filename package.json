@@ -26,7 +26,6 @@
     "deploy:worker": "wrangler deploy",
     "deploy:aws": "pnpm dlx sst@^4.17.2 deploy --stage production",
     "deploy:convex": "pnpm -F=backend-convex run _deploy",
-    "i18n": "pnpm dlx @lingo.dev/cli push --wait",
     "repo-release": "pnpm exec repo-release --release --bump --push --pkg=",
     "release:check": "node scripts/release-target.mjs",
     "rust:install": "node scripts/cargo.mjs --version",

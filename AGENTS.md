@@ -73,7 +73,7 @@ Validate input with `customArktypeValidator`, require sign-in with `checkAuth()`
 **A page**
 
 1. Create `apps/frontend/app/pages/about.vue` with `definePageMeta({ title: 'pages.about.title' })`. An optional `description` key is for search engines and link previews.
-2. Add that key to `locals/locales/src/sheets/frontend/i18n.csv`. Languages you leave empty show English.
+2. Add that key to `locals/locales/src/sheets/frontend/i18n.csv`, in [every language](#translations).
 3. For a link in the header, add `{ to: '/about', label: 'pages.about.title', needsConvex: false }` to `navLinks` in `apps/frontend/app/app.config.ts`.
 4. If it needs sign-in, add `middleware: 'signed-in'` to its `definePageMeta`, and `'/about': { ssr: false }` to `routeRules` in `apps/frontend/nuxt.config.ts`. This only decides what is shown: check the data with `checkAuth()` or in Convex.
 
@@ -85,6 +85,15 @@ Validate input with `customArktypeValidator`, require sign-in with `checkAuth()`
 **An npm package:** see [`packages/README.md`](./packages/README.md#add-a-package). **Rust or another programming language:** see [Another language](./packages/README.md#another-language). **A language of the sites:** see [`locals/locales/README.md`](./locals/locales/README.md).
 
 **A UI component:** `pnpm -F=@local/nuxt-layer-common shad-add <name>`, never from an app.
+
+## Translations
+
+Write them directly in the sheets in `locals/locales/src/sheets/`:
+
+- Fill every language when you add a text. An empty cell shows English.
+- When you change the English, update the other languages or empty them, so that no outdated translation stays.
+- Keep `{placeholders}` and product names unchanged.
+- Read the `Description` column and nearby texts for context and tone.
 
 ## Conventions
 

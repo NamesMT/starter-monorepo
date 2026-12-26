@@ -5,8 +5,8 @@ components.convexIntegrationTest.authenticated,,Convex Authenticated,Convex aute
 components.convexIntegrationTest.configuredUrl,,Convex URL,URL de Convex,URL Convex,URL Convex,URL Convex,Convex URL
 components.convexIntegrationTest.tasksList.add,Label of the text field and its button,Add a task,Añadir una tarea,Ajouter une tâche,Добавить задачу,Thêm công việc,添加任务
 components.convexIntegrationTest.tasksList.empty,,No tasks yet.,Aún no hay tareas.,Aucune tâche pour le moment.,Задач пока нет.,Chưa có công việc nào.,暂无任务。
-components.convexIntegrationTest.tasksList.failed,,The tasks could not be loaded.,,,,,
-components.convexIntegrationTest.tasksList.loading,,Loading tasks...,,,,,
+components.convexIntegrationTest.tasksList.failed,,The tasks could not be loaded.,No se pudieron cargar las tareas.,Les tâches n'ont pas pu être chargées.,Не удалось загрузить задачи.,Không thể tải công việc.,无法加载任务。
+components.convexIntegrationTest.tasksList.loading,,Loading tasks...,Cargando tareas...,Chargement des tâches...,Загрузка задач...,Đang tải công việc...,正在加载任务...
 components.convexIntegrationTest.tasksList.title,,Tasks,Tareas,Tâches,Задачи,Công việc,任务列表
 components.convexIntegrationTest.testBackendButton.fetchTasks,,Test Convex integration with `backend` (fetch convex tasks via main `backend`),Probar integración de Convex con `backend` (obtener tareas de Convex a través del `backend` principal),Tester l'intégration de Convex avec `backend` (récupérer les tâches Convex via le `backend` principal),Тестировать интеграцию Convex с `backend` (получить задачи Convex через основной `backend`),Kiểm tra tích hợp Convex với `backend` (lấy công việc Convex qua `backend` chính),测试Convex与`backend`的集成（通过主`backend`获取Convex任务）
 confirm,,Confirm,Confirmar,Confirmer,Подтвердить,Xác nhận,确认
@@ -55,7 +55,7 @@ pages.home.tanstackQuery.loading,,Loading...,Cargando...,Chargement...,Загр�
 pages.home.tanstackQuery.staleButton,,Make stale (refetch),Marcar como obsoleto (recargar),Rendre obsolète (recharger),Сделать устаревшим (обновить),Đánh dấu là cũ (tải lại),标记为过时 (重新获取)
 pages.home.themeSwitcher.label,,Theme,Tema,Thème,Тема,Chủ đề,主题
 pages.home.title,,Home,Inicio,Accueil,Главная,Trang chủ,首页
-pages.showcase.description,Description of the page for search engines,"The buttons, fields, dialogs and other parts that all sites of this repository share.",,,,,
+pages.showcase.description,Description of the page for search engines,"The buttons, fields, dialogs and other parts that all sites of this repository share.","Los botones, campos, diálogos y demás elementos que comparten todos los sitios de este repositorio.","Les boutons, champs, boîtes de dialogue et autres éléments communs à tous les sites de ce dépôt.","Кнопки, поля, диалоговые окна и другие элементы, общие для всех сайтов этого репозитория.","Các nút, ô nhập, hộp thoại và những thành phần khác dùng chung cho mọi trang web trong kho mã nguồn này.",本仓库所有网站共用的按钮、输入框、对话框及其他组件。
 pages.showcase.title,,Showcase,Muestrario,Vitrine,Витрина,Trưng bày,组件展示
 pages.test.section.convex.status.notFound,,Convex integration: not found,Integración de Convex: no encontrada,Intégration Convex : non trouvée,Интеграция Convex: не найдена,Tích hợp Convex: không tìm thấy,Convex 集成：未找到
 pages.test.section.convex.title,,Convex Integration Test,Prueba de Integración de Convex,Test d'Intégration Convex,Тест интеграции Convex,Kiểm tra Tích hợp Convex,Convex 集成测试

@@ -9,8 +9,6 @@ export interface LocaleMeta {
 
 /**
  * Single source of truth for the supported locales.
- *
- * Keep `targetLocales` in the root `.lingo/config.json` in sync with this list.
  */
 export const locales: LocaleMeta[] = [
   { code: 'en', languageISO: 'en-US', name: 'English' },
