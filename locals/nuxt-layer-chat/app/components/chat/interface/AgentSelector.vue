@@ -19,7 +19,7 @@ const activeAgentDisplay = computed(() => displayActiveAgent(chatContext.activeA
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
-      <Button variant="ghost" size="sm" class="px-2.5 max-w-48 justify-between">
+      <Button variant="ghost" size="sm" class="px-2.5 max-w-48 min-w-0 justify-between">
         <div class="truncate">
           {{ activeAgentDisplay }}
         </div>

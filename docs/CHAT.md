@@ -5,7 +5,7 @@ The AI chat lives in `apps/backend-convex/chat` (model calls, persistence) and t
 It is made for a person, a family or a small group who host it themselves:
 
 - Guests can chat without an account. Threads can be shared by link, and several people can write in one at the same time.
-- Threads can be renamed, branched, pinned and frozen. A reply goes on after a reload, and the next question doesn't have to wait for it.
+- Threads can be renamed, branched, pinned and frozen. A reply goes on after a reload, and the next question can be sent while it runs.
 - It answers without an AI key through a [free chain](#the-hosted-free-tier). Users can add their own keys for the built-in providers, and [any compatible one](#custom-providers).
 
 ## Shape
@@ -22,6 +22,11 @@ It is made for a person, a family or a small group who host it themselves:
   (`chat/draft/<owner>/<thread>`); its files stay with the thread too, but only until the page is left.
   Drafts are kept per account like threads: those of a guest go to the account that signs in, except in
   received threads. Signing out removes the account's drafts. If a session ends by itself they stay for that account.
+- A message sent while a reply runs waits above the composer and goes when that ends, or at once with **Send now**. There
+  is one: another message is added to it. It is kept in the page only and belongs to the open thread, so it goes back
+  to the composer, or to that thread's draft, when the reply is stopped or fails, when it is refused itself,
+  and when another thread is opened or the page is left. A provider's failure is recognized by the text the server
+  writes for it (`isReplyCutShort` in `app/utils/chat/chat.ts`).
 
 ## Anonymous access
 

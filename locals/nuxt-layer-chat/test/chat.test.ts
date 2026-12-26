@@ -1,7 +1,7 @@
 import type { AgentsSettings } from '@local/common/src/chat'
 import type { PostChatStreamArgs } from '../app/utils/chat/chat'
 import { describe, expect, it } from 'vitest'
-import { adoptStoredTurn, agentProblem, buildChatStreamBody, chatErrorMessage, customMessageTransform, displayActiveAgent, isProviderUsable, resolveAgent, restoreDraft, settledIds, withoutMissing } from '../app/utils/chat/chat'
+import { adoptStoredTurn, agentProblem, buildChatStreamBody, chatErrorMessage, customMessageTransform, displayActiveAgent, isProviderUsable, isReplyCutShort, resolveAgent, restoreDraft, settledIds, withoutMissing } from '../app/utils/chat/chat'
 
 it('a message from the server takes away the failure that its regenerated reply no longer has', () => {
   const shown = {
@@ -230,6 +230,13 @@ describe('restoreDraft', () => {
     expect(restoreDraft('refused', 'typed since')).toBe('refused\ntyped since')
     expect(restoreDraft('', 'typed since')).toBe('typed since')
   })
+})
+
+it('knows a reply that was stopped, failed or was cut off', () => {
+  expect(isReplyCutShort({ stoppedStreamId: 'stream-1' })).toBe(true)
+  expect(isReplyCutShort({ error: { code: 'unknown' } })).toBe(true)
+  expect(isReplyCutShort({ cutOff: true })).toBe(true)
+  expect(isReplyCutShort({})).toBe(false)
 })
 
 describe('buildChatStreamBody', () => {

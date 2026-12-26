@@ -106,6 +106,84 @@ function returnToDraft(...unsentMessages: UnsentMessage[]) {
 }
 watch(isSubmitting, () => returnToDraft())
 
+/** Whether a reply of the open thread is being written. One of a thread that was just left can still be live too. */
+const isReplying = computed(() => [...liveStreams].some(({ message }) => message.threadId === threadIdRef.value))
+
+/** The text of a message sent while a reply runs. It is of the open thread, and goes when the reply ends. */
+const waitingText = ref<string>()
+const waitingFiles = useChatAttachments()
+/** From here on `handleSubmit` has it, and gives it back if it cannot be sent. */
+let isSendingWaiting = false
+const waiting = computed(() => waitingText.value === undefined
+  ? undefined
+  : { text: waitingText.value, files: waitingFiles.items.value })
+
+/** There is only one, so another message is added to it. */
+function waitForReply(input: string) {
+  // The files of the last one are still on their way.
+  if (isSubmitting.value)
+    return
+
+  waitingText.value = restoreDraft(waitingText.value ?? '', input.trim())
+  waitingFiles.restore(attachments.takeAll())
+  chatInput.value = ''
+}
+
+async function sendWaiting({ isAutomatic = false } = {}) {
+  if (isSendingWaiting)
+    return
+
+  isSendingWaiting = true
+  try {
+    // Shown until it is in the list, as its files can take a while.
+    await handleSubmit({ input: waitingText.value ?? '', files: waitingFiles, isAutomatic })
+  }
+  finally {
+    waitingText.value = undefined
+    isSendingWaiting = false
+  }
+}
+
+function returnWaiting(threadId = threadIdRef.value) {
+  if (!waiting.value || isSendingWaiting)
+    return
+
+  const text = waitingText.value!
+  waitingText.value = undefined
+  returnToDraft({
+    threadId,
+    text,
+    files: waitingFiles.takeAll(),
+  })
+}
+
+function removeWaiting() {
+  waitingText.value = undefined
+  waitingFiles.clear()
+}
+
+watch(() => waiting.value && !isReplying.value && !isSubmitting.value, (isDue) => {
+  if (!isDue)
+    return
+
+  const reply = messages.value.findLast(message => message.role === 'assistant')
+  if (reply && isReplyCutShort(reply))
+    returnWaiting()
+  else
+    sendWaiting({ isAutomatic: true })
+})
+
+// At once, before it could go to another thread or person.
+watch([chatContext.apiKeyOwner, threadIdRef], ([owner], [oldOwner, oldThreadId]) => {
+  if (owner !== oldOwner && oldOwner?.startsWith('account:'))
+    removeWaiting()
+  else if (isSendingWaiting)
+    waitingText.value = undefined
+  else
+    returnWaiting(oldThreadId)
+}, { flush: 'sync' })
+useEventListener('pagehide', () => returnWaiting())
+
 /** Why no thread could be made. */
 function threadErrorText(error: unknown) {
   if (error instanceof ConvexError && error.data?.kind === 'RateLimited') {
@@ -141,8 +219,10 @@ interface HandleSubmitArgs {
   input: string
   /** Only for a message that is not in the composer: its own. */
   files?: ChatAttachmentManager
+  /** Sent without the person doing something now, so what they read stays in place. */
+  isAutomatic?: boolean
 }
-async function handleSubmit({ input, files = attachments }: HandleSubmitArgs) {
+async function handleSubmit({ input, files = attachments, isAutomatic = false }: HandleSubmitArgs) {
   const userInput = input.trim()
   const hasAttachments = files.hasAttachments.value
   if (!userInput && !hasAttachments)
@@ -252,7 +332,7 @@ async function handleSubmit({ input, files = attachments }: HandleSubmitArgs) {
     if (isFromComposer)
       chatInput.value = ''
 
-    nextTick(() => { scrollToBottom({ tries: 2 }) })
+    nextTick(() => { scrollToBottom({ tries: 2, maybe: isAutomatic }) })
 
     streamToMessage({
       message: reply,
@@ -304,6 +384,7 @@ function resolveStreamingMessage(message: CustomMessage) {
 }
 
 async function stopStreaming() {
+  returnWaiting()
   await Promise.all([...liveStreams].map(stream => stream.stop?.()))
 }
 
@@ -388,6 +469,8 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
           throw new Error(reason)
 
         toast.error(reason)
+        // First, as the refused one was written before it.
+        returnWaiting()
         onRefused()
         return
       }
@@ -459,6 +542,7 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
       refetchOnceSettled()
   }
   catch (error) {
+    problem.error ??= { code: 'unknown' }
     console.error('Failed to send message:', error)
     flusher.cancel()
 
@@ -478,6 +562,9 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
       refetchOnceSettled()
   }
   finally {
+    // The waiting message may depend on this reply, so its writer decides.
+    if ((problem.error || problem.cutOff || !isFinished || verdict === 'discarded') && currentThreadId === threadIdRef.value)
+      returnWaiting()
     liveStreams.delete(live)
   }
 }
@@ -589,7 +676,7 @@ async function _editMessage({ messageId, content, setEditing }: { messageId: str
   setEditing(false)
   const previousMessages = messages.value
   const previousParts = message.parts
-  const reply = newReply(agent, message.threadId)
+  const reply = newReply(agent, threadIdRef.value)
 
   // Drop the replies after the edited message and append the new streaming one.
   messages.value = [
@@ -666,9 +753,13 @@ whenever(sendMessageRef, (input) => {
     </VueLenis>
 
     <PrompterArea
-      v-bind="{ nearTopBottom, lenisRef, isStreaming, attachments }"
+      v-bind="{ nearTopBottom, lenisRef, attachments, waiting, isSubmitting }"
       v-model:chat-input="chatInput"
-      @submit="(payload) => handleSubmit(payload)"
+      :is-streaming="isReplying"
+      @submit="(payload) => isReplying ? waitForReply(payload.input) : handleSubmit(payload)"
+      @edit-waiting="returnWaiting()"
+      @remove-waiting="removeWaiting"
+      @send-waiting="sendWaiting()"
       @stop="stopStreaming"
       @scroll-to-bottom="scrollToBottom()"
     />

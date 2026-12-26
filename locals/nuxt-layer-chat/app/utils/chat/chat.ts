@@ -2,7 +2,7 @@ import type { AgentObject, AgentsSettings, ChatAttachment, CommonModelSettings, 
 import type { UIMessage } from 'ai'
 import type { Doc, Id } from 'backend-convex/convex/_generated/dataModel'
 import type { ProviderKeys } from './api-keys'
-import { isCustomProviderId, parseProviderBaseUrl } from '@local/common/src/chat'
+import { getMessageText, isCustomProviderId, parseProviderBaseUrl } from '@local/common/src/chat'
 import { randomStr } from '@namesmt/utils'
 import { createContext } from 'reka-ui'
 import { reactive } from 'vue'
@@ -165,6 +165,11 @@ export function chatErrorMessage(body: string): string {
   catch {
     return body
   }
+}
+
+/** Whether a reply ended before it was complete. */
+export function isReplyCutShort({ stoppedStreamId, error, cutOff }: Pick<CustomMessage, 'stoppedStreamId' | 'error' | 'cutOff'>) {
+  return !!(stoppedStreamId || error || cutOff)
 }
 
 /** The composer text after a refused message returns to it, ahead of anything typed meanwhile. */

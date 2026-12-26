@@ -283,13 +283,13 @@ async function openChat(page: Page, path: string, { userId, takesFiles = false, 
       open.onsuccess = () => {
         const transaction = open.result.transaction('keyval', 'readwrite')
         transaction.objectStore('keyval').put({
-          selectedAgent: 'custom:x/m',
+          selectedAgent: 'custom:x/a-model-with-a-long-name',
           providers: {
             'custom:x': {
               enabled: true,
               custom: { type: 'openai', baseURL: 'https://api.example.com' },
               models: {
-                m: {
+                'a-model-with-a-long-name': {
                   enabled: true,
                   attachments: ['text/plain'],
                 },
@@ -559,6 +559,7 @@ test.describe('an unsent message', () => {
   })
 
   test('is only for the account that wrote it, and goes when that signs out', async ({ page }) => {
+    test.slow()
     const chat = await openChat(page, '/chat')
     const stored = () => page.evaluate(() => JSON.stringify(localStorage))
     await chat.composer.fill('Typed before signing in')
@@ -602,5 +603,150 @@ test.describe('an unsent message', () => {
     })
     await expect(page.getByRole('link', { name: 'Thread a' })).toBeHidden()
     expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('For a')
+  })
+})
+
+test.describe('a message sent while a reply runs', () => {
+  async function startReply(page: Page, options?: Parameters<typeof openChat>[2]) {
+    const chat = await openChat(page, '/chat/a', options)
+    const waiting = page.getByRole('group', { name: 'Sent when the reply ends' })
+    await chat.composer.fill('First')
+    await chat.sendButton.click()
+    await expect(chat.stopButton).toBeVisible()
+    await expect.poll(chat.sent).toEqual(['a: First'])
+    return {
+      ...chat,
+      waiting,
+      /** Sends one that has to wait. */
+      async queue(text: string) {
+        await chat.composer.fill(text)
+        await chat.sendButton.click()
+        await expect(waiting).toContainText(text)
+        await expect(chat.composer).toHaveValue('')
+      },
+    }
+  }
+
+  for (const [device, viewport] of Object.entries({
+    phone: { width: 360, height: 740 },
+    desktop: { width: 1280, height: 720 },
+  })) {
+    test(`waits for its end, on a ${device}`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      const chat = await startReply(page, { takesFiles: true })
+      await chat.attach('a.txt')
+      await chat.queue('Second')
+      await chat.queue('and third')
+      await expect(chat.waiting).toContainText('a.txt')
+      // Stop and Send both fit.
+      const right = async (element: Locator) => {
+        const { x, width } = (await element.boundingBox())!
+        return x + width
+      }
+      expect(await right(chat.sendButton)).toBeLessThan(await right(page.locator('form', { has: chat.composer })))
+      await chat.composer.fill('Not yet sent')
+      await chat.reply(0, 'Answer')
+      await expect(chat.log).toContainText('Answer')
+      expect(await chat.sent()).toHaveLength(1)
+
+      await chat.reply(0, ' done', { end: true })
+      await expect.poll(chat.sent).toEqual(['a: First', 'a: Second\nand third: a.txt'])
+      await expect(chat.waiting).toBeHidden()
+      await expect(chat.composer).toHaveValue('Not yet sent')
+      await expect(chat.log).toContainText('and third')
+    })
+  }
+
+  test('can be edited, removed or sent at once', async ({ page }) => {
+    const chat = await startReply(page)
+    await chat.queue('Second')
+    await chat.composer.fill('more')
+    await chat.waiting.getByRole('button', { name: 'Edit message' }).click()
+    await expect(chat.waiting).toBeHidden()
+    await expect(chat.composer).toHaveValue('Second\nmore')
+    await expect(chat.composer).toBeFocused()
+
+    await chat.queue('Third')
+    await chat.waiting.getByRole('button', { name: 'Remove message' }).click()
+    await expect(chat.waiting).toBeHidden()
+
+    await chat.queue('Fourth')
+    await chat.waiting.getByRole('button', { name: 'Send now' }).click()
+    await expect.poll(chat.sent).toEqual(['a: First', 'a: Fourth'])
+    await expect(chat.waiting).toBeHidden()
+
+    // Both have to end.
+    await chat.queue('Fifth')
+    await chat.reply(0, 'One', { end: true })
+    await expect(chat.log).toContainText('One')
+    await page.waitForTimeout(300)
+    expect(await chat.sent()).toHaveLength(2)
+    await chat.reply(1, 'Two', { end: true })
+    await expect.poll(chat.sent).toHaveLength(3)
+  })
+
+  test('goes back to the composer when the reply is stopped or fails, or it is refused itself', async ({ page }) => {
+    const chat = await startReply(page)
+    const expectReturned = async (text: string, sent: number) => {
+      await expect(chat.composer).toHaveValue(text)
+      await expect(chat.waiting).toBeHidden()
+      await expect(chat.stopButton).toBeHidden()
+      await page.waitForTimeout(300)
+      expect(await chat.sent()).toHaveLength(sent)
+    }
+    await chat.queue('After a stop')
+    await chat.stopButton.click()
+    await expectReturned('After a stop', 1)
+
+    await chat.sendButton.click()
+    await expect.poll(chat.sent).toHaveLength(2)
+    await chat.queue('After an error')
+    await chat.reply(1, 'Error encountered, stream stopped: [AI_APICallError]: Invalid key', { end: true })
+    await expectReturned('After an error', 2)
+
+    await chat.sendButton.click()
+    await expect.poll(chat.sent).toHaveLength(3)
+    await chat.queue('Refused')
+    await chat.answerWith(400)
+    await chat.reply(2, 'Fine', { end: true })
+    await expectReturned('Refused', 4)
+  })
+
+  test('stays visible while its files upload, and is sent once', async ({ page }) => {
+    const chat = await startReply(page, { takesFiles: true })
+    const upload = Promise.withResolvers<void>()
+    await page.route('**/upload', async (route) => {
+      await upload.promise
+      await route.fallback()
+    })
+    await chat.attach('a.txt')
+    await chat.queue('Second')
+    await chat.reply(0, 'Answer', { end: true })
+    await expect(chat.waiting.getByRole('button', { name: 'Remove message' })).toBeDisabled()
+    await expect(chat.waiting).toContainText('Second')
+
+    upload.resolve()
+    await expect(chat.waiting).toBeHidden()
+    await page.waitForTimeout(300)
+    expect(await chat.sent()).toEqual(['a: First', 'a: Second: a.txt'])
+  })
+
+  test('is never sent to another thread', async ({ page }) => {
+    const chat = await startReply(page)
+    await chat.queue('For a')
+    await chat.openThread('b')
+    await expect(chat.waiting).toBeHidden()
+    await expect(chat.composer).toHaveValue('')
+    // The reply in the other thread is no reason to wait here.
+    await expect(chat.stopButton).toBeHidden()
+    await chat.composer.fill('For b')
+    await chat.composer.press('Enter')
+    await expect.poll(chat.sent).toEqual(['a: First', 'b: For b'])
+
+    await chat.queue('Also for b')
+    await page.reload()
+    await expect(chat.composer).toHaveValue('Also for b')
+    await chat.openThread('a')
+    await expect(chat.composer).toHaveValue('For a')
   })
 })

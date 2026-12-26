@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type Lenis from 'lenis'
-import type { ChatAttachmentManager } from '#layers/nuxt-layer-chat/app/utils/chat/attachments'
+import type { ChatAttachmentItem, ChatAttachmentManager } from '#layers/nuxt-layer-chat/app/utils/chat/attachments'
 import { toast } from 'vue-sonner'
 import LiquidGlassDiv from '#layers/nuxt-layer-common/app/components/LiquidGlassDiv.vue'
 import { useSidebar } from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/sidebar'
@@ -8,14 +8,22 @@ import { useSidebar } from '#layers/nuxt-layer-common/app/lib/shadcn/components/
 const props = defineProps<{
   nearTopBottom: Array<null | boolean | number>
   lenisRef: undefined | { $el: HTMLElement, lenis: Lenis }
-  /** True while the thread's reply is still streaming, which swaps send for stop. */
+  /** True while a reply of the thread is still being written: a message then waits for its end. */
   isStreaming: boolean
   attachments: ChatAttachmentManager
+  /** The message that waits for the reply to end. */
+  waiting?: { text: string, files: ChatAttachmentItem[] }
+  /** True while a message is on its way, which can be the waiting one. */
+  isSubmitting: boolean
 }>()
 
 const emit = defineEmits<{
   submit: [payload: { input: string }]
   stop: []
+  /** The waiting message goes back to the composer. */
+  editWaiting: []
+  removeWaiting: []
+  sendWaiting: []
   scrollToBottom: []
 }>()
 
@@ -27,7 +35,6 @@ const chatContext = useChatContext()
 const { ts } = useI18n()
 const isImeKey = useImeGuard()
 
-const multiStreamConfirmDialogOpen = ref(false)
 const { textarea: chatTextarea, input: chatInputTA } = useTextareaAutosize()
 const chatPlaceholder = computedWithControl(chatContext.interfaceSRK, () =>
   `${ts('chat.typeYourMessageHere')}\n${getRandomThoughtPlaceholder()}`)
@@ -74,7 +81,7 @@ function onPaste(event: ClipboardEvent) {
   stageFiles(files)
 }
 
-function handleSubmit({ confirmMultiStream = false } = {}) {
+function handleSubmit() {
   const userInput = chatInputTA.value.trim()
   if (!userInput && !hasAttachments.value)
     return
@@ -82,12 +89,12 @@ function handleSubmit({ confirmMultiStream = false } = {}) {
   if (isUploading.value)
     return
 
-  if (!confirmMultiStream && props.isStreaming) {
-    multiStreamConfirmDialogOpen.value = true
-    return
-  }
-
   emit('submit', { input: chatInputTA.value })
+}
+
+function editWaiting() {
+  emit('editWaiting')
+  chatTextarea.value?.focus()
 }
 </script>
 
@@ -112,6 +119,42 @@ function handleSubmit({ confirmMultiStream = false } = {}) {
       </Button>
     </div>
 
+    <div aria-live="polite" class="mx-auto max-w-3xl">
+      <div
+        v-if="props.waiting"
+        role="group" :aria-label="$ts('chat.waiting.title')"
+        class="text-sm text-card-foreground mb-2 py-2 pl-3 pr-2 border rounded-xl bg-card flex flex-wrap gap-1 items-center justify-end elevate-float sm:flex-nowrap"
+      >
+        <div class="basis-full min-w-0 sm:flex-1">
+          <div class="text-xs text-muted-foreground flex gap-1.5 items-center">
+            <div class="i-hugeicons:clock-01 shrink-0" />
+            {{ $t('chat.waiting.title') }}
+          </div>
+          <div class="whitespace-pre-line break-words line-clamp-2">
+            {{ props.waiting.text }}
+          </div>
+          <div v-if="props.waiting.files.length" class="text-xs text-muted-foreground truncate">
+            {{ props.waiting.files.map(file => file.name).join(', ') }}
+          </div>
+        </div>
+        <Button variant="ghost" size="sm" :disabled="props.isSubmitting" @click="emit('sendWaiting')">
+          {{ $t('chat.waiting.sendNow') }}
+        </Button>
+        <Button
+          variant="ghost" size="icon" class="shrink-0 size-9" :title="$t('chat.message.edit')" :aria-label="$ts('chat.message.edit')"
+          :disabled="props.isSubmitting" @click="editWaiting"
+        >
+          <div class="i-hugeicons:pencil-edit-02 size-4" />
+        </Button>
+        <Button
+          variant="ghost" size="icon" class="shrink-0 size-9" :title="$t('chat.waiting.remove')" :aria-label="$ts('chat.waiting.remove')"
+          :disabled="props.isSubmitting" @click="emit('removeWaiting')"
+        >
+          <div class="i-hugeicons:cancel-01 size-4" />
+        </Button>
+      </div>
+    </div>
+
     <component :is="chatContext.insaneUI.value ? LiquidGlassDiv : 'div'" class="mx-auto max-w-3xl [--c-radius:20px]">
       <form
         class="p-3 rounded-xl flex flex-col gap-2 transition-colors"
@@ -134,10 +177,10 @@ function handleSubmit({ confirmMultiStream = false } = {}) {
           @keydown.enter.exact="(e) => {
             if (!sidebarContext.isMobile.value && !isImeKey(e)) {
               e.preventDefault()
-              handleSubmit({})
+              handleSubmit()
             }
           }"
-          @keydown.enter.ctrl.exact="(e) => isImeKey(e) || handleSubmit({})"
+          @keydown.enter.ctrl.exact="(e) => isImeKey(e) || handleSubmit()"
           @paste="onPaste"
         />
 
@@ -146,13 +189,13 @@ function handleSubmit({ confirmMultiStream = false } = {}) {
           @remove="(id) => props.attachments.remove(id)"
         />
 
-        <div class="flex items-center justify-between">
-          <div class="flex gap-2 items-center">
+        <div class="flex gap-2 items-center justify-between">
+          <div class="flex gap-2 min-w-0 items-center">
             <AgentSelector />
 
             <Button
               v-if="canAttach"
-              variant="ghost" size="icon" class="size-9"
+              variant="ghost" size="icon" class="shrink-0 size-9"
               :disabled="!props.attachments.canAddMore.value"
               :aria-label="$ts('chat.attachFiles')"
               @click="() => fileInput?.click()"
@@ -165,34 +208,31 @@ function handleSubmit({ confirmMultiStream = false } = {}) {
               @change="onFileInputChange"
             >
           </div>
-          <Button
-            v-if="isStreaming"
-            variant="destructive"
-            size="icon"
-            :title="$t('chat.stopGenerating')"
-            :aria-label="$ts('chat.stopGenerating')"
-            @click="emit('stop')"
-          >
-            <div class="i-hugeicons:stop size-5" />
-          </Button>
-          <Button
-            v-else
-            variant="default"
-            size="icon"
-            :class="chatContext.insaneUI.value && 'motion-safe:enabled:animate-spin'"
-            :disabled="(!chatInputTA && !hasAttachments) || isUploading || hasErrors"
-            :aria-label="$ts('chat.send')"
-            @click="handleSubmit({})"
-          >
-            <div class="i-hugeicons:arrow-up-02 size-5" />
-          </Button>
+          <div class="flex shrink-0 gap-2 items-center">
+            <Button
+              v-if="isStreaming"
+              variant="destructive"
+              size="icon"
+              :title="$t('chat.stopGenerating')"
+              :aria-label="$ts('chat.stopGenerating')"
+              @click="emit('stop')"
+            >
+              <div class="i-hugeicons:stop size-5" />
+            </Button>
+            <!-- Always here, so that Stop is never where Send was just pressed. -->
+            <Button
+              variant="default"
+              size="icon"
+              :class="chatContext.insaneUI.value && 'motion-safe:enabled:animate-spin'"
+              :disabled="(!chatInputTA && !hasAttachments) || isUploading || hasErrors"
+              :aria-label="$ts('chat.send')"
+              @click="handleSubmit()"
+            >
+              <div class="i-hugeicons:arrow-up-02 size-5" />
+            </Button>
+          </div>
         </div>
       </form>
     </component>
   </div>
-
-  <MultiStreamConfirmDialog
-    v-model:open="multiStreamConfirmDialogOpen"
-    @confirm="handleSubmit({ confirmMultiStream: true })"
-  />
 </template>
