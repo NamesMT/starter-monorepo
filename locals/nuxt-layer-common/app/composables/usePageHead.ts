@@ -13,14 +13,19 @@ export function usePageHead() {
   const text = (key: unknown) => key
     ? ts(key as string)
     : undefined
-  const description = () => text(route.meta.description)
 
   useHead({
     htmlAttrs: { class: 'font-sans' },
     title: () => text(route.meta.title),
-  })
-  useSeoMeta({
-    description,
-    ogDescription: description,
+    // Not `useSeoMeta`: there, a page without a description removes the site's.
+    meta: () => {
+      const content = text(route.meta.description)
+      return content
+        ? [
+            { name: 'description', content },
+            { property: 'og:description', content },
+          ]
+        : []
+    },
   })
 }

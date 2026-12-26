@@ -15,6 +15,8 @@ test.describe('home page', () => {
 
     await expect(page).toHaveTitle(/starter-monorepo/)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    // The site's own, as this page has none.
+    await expect(page.locator('meta[name=description]')).toHaveAttribute('content', /\w+/)
     await context.close()
   })
 
