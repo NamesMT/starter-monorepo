@@ -1,4 +1,7 @@
 [workspace]
 resolver = "3"
 # Every crate by name: other packages have no Cargo.toml.
-members = [ "packages/sample-rust" ]
+members = [
+  "packages/sample-rust",
+  "packages/sample-rust-depends"
+]

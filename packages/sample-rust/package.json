@@ -1,10 +1,14 @@
 {
   "name": "sample-rust",
+  "type": "module",
   "version": "0.1.1",
   "private": true,
+  "exports": {
+    ".": "./dist/index.js"
+  },
   "scripts": {
-    "build": "node ../../scripts/cargo.mjs build --release --locked",
-    "lint": "node ../../scripts/cargo.mjs fmt --check && node ../../scripts/cargo.mjs clippy --all-targets --locked -- -D warnings",
-    "test": "node ../../scripts/cargo.mjs test --locked"
+    "build": "node ../../scripts/with-rust.mjs node build-wasm.mjs",
+    "lint": "eslint . && node ../../scripts/with-rust.mjs cargo fmt --check && node ../../scripts/with-rust.mjs cargo clippy --all-targets --all-features --locked -- -D warnings",
+    "test": "node ../../scripts/with-rust.mjs cargo test --locked"
   }
 }

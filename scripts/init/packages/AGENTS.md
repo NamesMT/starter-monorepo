@@ -23,7 +23,7 @@ pnpm exec turbo run test --filter=<name>   # one package; also build, lint, test
 - Versions of dependencies are in the catalog in `pnpm-workspace.yaml`; packages use `"catalog:"`.
 - What a package imports at runtime belongs in its `dependencies`. tsdown bundles `devDependencies` that the source imports.
 - `exports` in `package.json` names the files that tsdown writes to `dist`. publint checks them after each build.
-- Rust packages run cargo through `scripts/cargo.mjs`, which skips it where Rust is not installed.
+- Scripts that need Rust, also those of npm packages that import a crate, run through `scripts/with-rust.mjs`, which skips them where Rust is not installed.
 - Tests are Vitest, next to the source. Assert public types with `expectTypeOf`: `test:types` checks them.
 - Releases are manual, through the `release` workflow: never add a `push` trigger to it.
 - Conventional commits: `type(scope): subject`. Changelogs and versions are derived from them.

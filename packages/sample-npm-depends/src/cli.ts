@@ -2,6 +2,7 @@
 import process from 'node:process'
 import { parseArgs } from 'node:util'
 import { greet } from '@namesmt/starter-monorepo'
+import { frame } from 'sample-rust'
 
 const usage = 'Usage: greet [--help] [name]'
 
@@ -17,7 +18,7 @@ try {
 
   console.log(values.help
     ? usage
-    : greet(positionals[0]))
+    : frame(greet(positionals[0])))
 }
 catch (error) {
   console.error(error instanceof Error

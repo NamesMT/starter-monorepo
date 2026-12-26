@@ -294,7 +294,7 @@ function keepOnlyPackages() {
   keepOnly('.vscode', 'extensions.json', 'settings.json')
   keepOnly('locals', 'tsconfig')
   keepOnly('locals/tsconfig', 'base.tsconfig.json', 'package.json')
-  keepOnly('scripts', 'cargo.mjs', 'release-target.mjs', 'verify-release.mjs', 'workspace-yaml.mjs')
+  keepOnly('scripts', 'release-target.mjs', 'verify-release.mjs', 'with-rust.mjs', 'workspace-yaml.mjs')
 
   editJson('locals/tsconfig/package.json', manifest => delete manifest.devDependencies)
   editJson('package.json', (manifest) => {
@@ -372,8 +372,11 @@ for (const folder of fs.readdirSync(path.join(root, 'packages')).map(name => `pa
     manifest.version = '0.0.0'
   })
 }
-for (const file of ['packages/sample-rust/Cargo.toml', 'Cargo.lock'])
-  edit(file, text => text.replace(/(name = "starter-monorepo"\nversion = )"[^"]*"/, '$1"0.0.0"'))
+for (const file of ['packages/sample-rust/Cargo.toml', 'packages/sample-rust-depends/Cargo.toml', 'Cargo.lock']) {
+  edit(file, text => text
+    .replace(/(name = "starter-monorepo(?:-depends)?"\nversion = )"[^"]*"/g, '$1"0.0.0"')
+    .replace(/(starter-monorepo = .*version = )"[^"]*"/, '$1"0"'))
+}
 if (preset === 'packages')
   keepOnlyPackages()
 else
@@ -397,7 +400,8 @@ const replacements = new Map([
 // The names of a crate can't start with a digit, and its identifier has no dashes.
 const crateName = name.replace(/^(?=\d)/, 'app-')
 replacements.set('starter_monorepo', crateName.replaceAll('-', '_'))
-replacements.set('`starter-monorepo` on crates.io', `\`${crateName}\` on crates.io`)
+for (const suffix of ['', '-depends'])
+  replacements.set(`\`starter-monorepo${suffix}\` on crates.io`, `\`${crateName}${suffix}\` on crates.io`)
 // One pass, so that inserted text is not replaced again.
 const templateText = new RegExp([
   ...replacements.keys(),
@@ -409,12 +413,21 @@ for (const file of run('git', 'ls-files', '-z').split('\0')) {
   if (!file || !fs.existsSync(target))
     continue
   const text = fs.readFileSync(target, 'utf8')
-  const next = text.replace(initLines, '').replace(templateText, match => match === 'starter-monorepo' && (file === 'Cargo.lock' || file.startsWith('packages/sample-rust/'))
+  const next = text.replace(initLines, '').replace(templateText, match => match === 'starter-monorepo' && (file === 'Cargo.lock' || file.startsWith('packages/sample-rust'))
     ? crateName
     : replacements.get(match))
   if (next !== text)
     fs.writeFileSync(target, next)
 }
+// Cargo refuses a lockfile that is not sorted by name.
+edit('Cargo.lock', (text) => {
+  const [head, ...packages] = text.trimEnd().split('\n\n')
+  const nameOf = entry => entry.match(/name = "(.*)"/)[1]
+  packages.sort((a, b) => nameOf(a) < nameOf(b)
+    ? -1
+    : 1)
+  return `${[head, ...packages].join('\n\n')}\n`
+})
 
 // After the replacements, because it names the template.
 fs.writeFileSync(path.join(root, '.template.json'), `${JSON.stringify(record, null, 2)}\n`)

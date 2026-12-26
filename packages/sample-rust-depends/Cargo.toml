@@ -1,0 +1,19 @@
+[package]
+name = "starter-monorepo-depends"
+version = "0.0.0"
+edition = "2024"
+description = "A sample command that uses another crate of the starter-monorepo repository"
+license = "MIT"
+repository = "https://github.com/NamesMT/starter-monorepo"
+include = [
+  "/src",
+  "/LICENSE",
+  "/README.md"
+]
+
+[[bin]]
+name = "greet"
+path = "src/main.rs"
+
+[dependencies]
+starter-monorepo = { path = "../sample-rust", version = "0.1.1" }

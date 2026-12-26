@@ -1,0 +1,13 @@
+{
+  "name": "sample-rust-depends",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node ../../scripts/with-rust.mjs cargo build --release --locked",
+    "lint": "node ../../scripts/with-rust.mjs cargo fmt --check && node ../../scripts/with-rust.mjs cargo clippy --all-targets --locked -- -D warnings",
+    "test": "node ../../scripts/with-rust.mjs cargo test --locked"
+  },
+  "dependencies": {
+    "sample-rust": "workspace:*"
+  }
+}

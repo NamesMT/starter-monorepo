@@ -13,7 +13,7 @@
 | `pnpm run lint:fix` | Fixes what ESLint can fix, everywhere |
 | `pnpm run build` | Builds every app and package |
 
-- One package: `pnpm -F=<package> lint`, `test:types`, `test`, `test:watch`. With `--filter=<package>`, `pnpm run build` also builds what it needs.
+- One package: `pnpm -F=<package> lint`, `test:types`, `test`, `test:watch`. With `--filter=<package>`, `pnpm run build` also builds what it needs, and so does `pnpm exec turbo run test`. `sample-npm-depends` needs that.
 - Restart the dev server after you change a dependency.
 - `pnpm run deploy` checks and builds, then runs the `deploy` script of each app that has one. None has at first: see [Deploy](./DEPLOY.md).
 

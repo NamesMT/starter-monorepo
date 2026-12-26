@@ -3,7 +3,7 @@
 > An open-source (MIT), multi-purpose monorepo starter, built on pnpm and Turborepo. Take the full web stack, or strip it down to what you need: Nuxt 4 sites, a typed Hono API with OpenAPI, optional Convex, sign-in, translations, npm packages and a removable AI chat.
 
 - Good fit: a Vue web app with its own API, several apps that share code, or a repository of npm packages.
-- Other languages: a sample Rust crate is checked and released with the npm packages. More can be added as workspace packages: see Packages below.
+- Other languages: sample Rust crates are checked and released with the npm packages, and a TypeScript sample imports one as WebAssembly. More can be added as workspace packages: see Packages below.
 - Not included: React, payments, e-mail, an admin panel. Pages are static files, not rendered per request.
 - Setups for hosting: Cloudflare Workers, your own server, containers, static hosts, and AWS (not yet tried on a real account).
 

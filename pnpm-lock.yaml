@@ -1141,6 +1141,9 @@ importers:
       publint:
         specifier: 'catalog:'
         version: 0.3.25
+      sample-rust:
+        specifier: workspace:*
+        version: link:../sample-rust
       tsdown:
         specifier: 'catalog:'
         version: 0.23.11(@volar/typescript@2.4.35(typescript@6.0.3))(@vue/language-core@3.4.4)(publint@0.3.25)(tsx@4.23.16)(typescript@6.0.3)(vue-tsc@3.4.4(typescript@6.0.3))
@@ -1152,6 +1155,12 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.9.0)(@types/node@26.6.12)(happy-dom@21.0.4)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
 
   packages/sample-rust: {}
+
+  packages/sample-rust-depends:
+    dependencies:
+      sample-rust:
+        specifier: workspace:*
+        version: link:../sample-rust
 
 packages:
 

@@ -46,7 +46,7 @@ Without any options, it asks you instead. You can also press **Use this template
 
 - **Scales down:** only packages, or no chat, [from the start](#quick-start). Everything else goes [part by part](./docs/WORKFLOWS.md#removing-parts).
 - **Keeps up:** a project can [merge later versions](./docs/WORKFLOWS.md#update-from-the-template) of the template.
-- **Takes other languages:** the [sample Rust crate](./packages/sample-rust/README.md) is checked and released by the same commands as the npm packages. [Add yours](./packages/README.md#another-language).
+- **Takes other languages:** TypeScript [imports a Rust crate](./packages/README.md#use-rust-from-typescript) like any other package, and the same commands check and release both. [Add yours](./packages/README.md#another-language).
 
 <p>
 <picture>

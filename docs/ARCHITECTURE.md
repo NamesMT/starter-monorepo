@@ -7,7 +7,7 @@
 - `apps/backend` is the Hono API: sign-in, validation, OpenAPI, and samples for databases and storage.
 - `apps/backend-convex` is an optional Convex backend. Only `pnpm run deploy:convex` deploys it.
   - Everything for AI chat is in its `chat/`.
-- `packages/sample-npm` and `packages/sample-npm-depends` are a sample library and a command that uses it. `packages/sample-rust` is a Rust crate.
+- `packages/sample-npm` and `packages/sample-rust` are sample libraries in TypeScript and Rust. The command in `packages/sample-npm-depends` uses both, the Rust one as WebAssembly. The one in `packages/sample-rust-depends` is a Rust program.
 - `locals/common` holds plain TypeScript helpers and types, and `dev/` the local certificate. `locals/common-vue` holds Vue components, `locals/locales` the translations, `locals/tsconfig` the TypeScript settings.
 - `locals/nuxt-layer-common` is the [Nuxt layer](../locals/nuxt-layer-common/README.md) that every frontend extends.
 - `locals/nuxt-layer-chat` is AI chat as a second layer, extended by `apps/frontend`: see [Chat](./CHAT.md).

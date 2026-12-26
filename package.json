@@ -29,7 +29,7 @@
     "deploy:convex": "pnpm -F=backend-convex run _deploy",
     "repo-release": "pnpm exec repo-release --release --bump --push --pkg=",
     "release:check": "node scripts/release-target.mjs",
-    "rust:install": "node scripts/cargo.mjs --version",
+    "rust:install": "node scripts/with-rust.mjs cargo --version",
     "prepare": "simple-git-hooks"
   },
   "devDependencies": {

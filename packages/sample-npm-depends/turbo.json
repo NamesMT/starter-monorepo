@@ -1,9 +1,9 @@
 {
   "extends": ["//"],
   "tasks": {
-    // The test runs the built command, which loads the built library.
-    "test": {
-      "dependsOn": ["transit", "^build"]
-    }
+    // They all use what `sample-rust` built, which nothing remembers either: see its turbo.json.
+    "build": { "cache": false, "passThroughEnv": ["*"] },
+    "test": { "cache": false, "dependsOn": ["^build"], "passThroughEnv": ["*"] },
+    "test:types": { "cache": false, "dependsOn": ["^build"], "passThroughEnv": ["*"] }
   }
 }

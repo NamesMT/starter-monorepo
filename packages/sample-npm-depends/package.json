@@ -22,12 +22,12 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "tsdown",
+    "build": "node ../../scripts/with-rust.mjs tsdown",
     "lint": "eslint .",
-    "test": "vitest run",
+    "test": "node ../../scripts/with-rust.mjs vitest run",
     "test:watch": "vitest",
-    "test:types": "tsc --noEmit",
-    "prepack": "pnpm run build"
+    "test:types": "node ../../scripts/with-rust.mjs tsc --noEmit",
+    "prepack": "pnpm -F sample-rust run build && tsdown"
   },
   "dependencies": {
     "@namesmt/starter-monorepo": "workspace:^"
@@ -36,6 +36,7 @@
     "@local/tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "publint": "catalog:",
+    "sample-rust": "workspace:*",
     "tsdown": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

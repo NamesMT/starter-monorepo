@@ -10,3 +10,11 @@ include = [
   "/LICENSE",
   "/README.md"
 ]
+
+[features]
+# For JavaScript: see build-wasm.mjs
+wasm = [ "dep:wasm-bindgen" ]
+
+[dependencies]
+unicode-width = "0.2.3"
+wasm-bindgen = { version = "0.2.131", optional = true }

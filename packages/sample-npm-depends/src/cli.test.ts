@@ -12,8 +12,16 @@ function run(...args: string[]) {
   return spawnSync(process.execPath, [`${outDir}/cli.mjs`, ...args], { encoding: 'utf8' })
 }
 
-it.each(['Ada Lovelace', '-h'])('greets %j, given after `--`', (name) => {
-  expect(run('--', name)).toMatchObject({ status: 0, stdout: `Hello, ${name}!\n`, stderr: '' })
+it('greets in a frame', () => {
+  expect(run('Ada')).toMatchObject({
+    status: 0,
+    stdout: '╭─────────────╮\n│ Hello, Ada! │\n╰─────────────╯\n',
+    stderr: '',
+  })
+})
+
+it('takes any name after `--`', () => {
+  expect(run('--', '-h').stdout).toContain('Hello, -h!')
 })
 
 it('prints its usage for --help', () => {
