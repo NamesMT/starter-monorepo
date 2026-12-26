@@ -1,4 +1,4 @@
-# @namesmt/starter-sample-npm-depends
+# @namesmt/starter-monorepo-depends
 
 A sample command for Node.js 22 and newer that uses two other packages of the same repository: [`sample-npm`](../sample-npm/README.md) in TypeScript, and [`sample-rust`](../sample-rust/README.md) in Rust, as WebAssembly.
 

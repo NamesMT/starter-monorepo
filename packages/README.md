@@ -5,7 +5,7 @@ Packages published to npm or crates.io. Each has its own version, changelog and 
 | Directory | Published as | |
 | --- | --- | --- |
 | [sample-npm](./sample-npm/README.md) | `@namesmt/starter-monorepo` on npm | ESM library with TypeScript declarations |
-| [sample-npm-depends](./sample-npm-depends/README.md) | `@namesmt/starter-sample-npm-depends` on npm | A command that uses `sample-npm` and `sample-rust` |
+| [sample-npm-depends](./sample-npm-depends/README.md) | `@namesmt/starter-monorepo-depends` on npm | A command that uses `sample-npm` and `sample-rust` |
 | [sample-rust](./sample-rust/README.md) | `starter-monorepo` on crates.io | Rust library, also for TypeScript |
 | [sample-rust-depends](./sample-rust-depends/README.md) | `starter-monorepo-depends` on crates.io | The same command in Rust |
 

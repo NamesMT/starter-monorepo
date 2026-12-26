@@ -394,7 +394,6 @@ const replacements = new Map([
   ['client_01JW6JMTP3CCKVBR5V7K8BT6R4', 'YOUR_WORKOS_CLIENT_ID'],
   ['"namespace_id": "34501"', `"namespace_id": "${rateLimitId}"`],
   ['@namesmt/starter-monorepo', `${scope}/sample-npm`],
-  ['@namesmt/starter-', `${scope}/`],
   ['starter-monorepo', name],
 ])
 // The names of a crate can't start with a digit, and its identifier has no dashes.
