@@ -157,6 +157,8 @@ test('a share link asks for its thread and opens the chat', async ({ page }) => 
 
   expect(await asked).toContain('its-key')
   await expect(page.getByText('Something went wrong')).toBeHidden()
+})
+
 /** The parts of Convex and of the chat endpoint that the page needs, with replies that a test writes itself. */
 async function openChat(page: Page, path: string, { userId, takesFiles = false, threads = ['a', 'b'], messages = {} }: {
   userId?: string
