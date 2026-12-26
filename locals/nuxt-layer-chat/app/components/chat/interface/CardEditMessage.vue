@@ -3,8 +3,10 @@ import { getMessageText } from '@local/common/src/chat'
 import { toast } from 'vue-sonner'
 import Textarea from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/textarea/Textarea.vue'
 
-const { message } = defineProps<{
+const { message, text } = defineProps<{
   message: CustomMessage
+  /** To start with instead of the message's. */
+  text?: string
 }>()
 
 const emit = defineEmits<{
@@ -23,7 +25,7 @@ const draft = ref('')
 // with `editing` already true, which a plain watcher would never observe.
 watch(editing, (isOpen) => {
   if (isOpen)
-    draft.value = getMessageText(message.parts)
+    draft.value = text ?? getMessageText(message.parts)
 }, { immediate: true })
 
 function submit() {

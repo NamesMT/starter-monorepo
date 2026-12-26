@@ -16,8 +16,8 @@ const {
 const emit = defineEmits<{
   branchOffClicked: []
   regenerateClicked: []
-  /** The editor stays open with the text until `onAccepted`. */
-  editSubmit: [content: string, onAccepted: () => void]
+  /** `setEditing` closes the editor, or opens it again with the text when that was refused. */
+  editSubmit: [content: string, setEditing: (isEditing: boolean) => void]
 }>()
 
 const chatContext = useChatContext()
@@ -39,6 +39,16 @@ provide('openEmbeds', reactive(new Set<string>()))
 
 /** The inline editor for this card, started by the edit button. */
 const isEditing = ref(false)
+const refusedEdit = ref<string>()
+
+function submitEdit(content: string) {
+  emit('editSubmit', content, (isOpen) => {
+    refusedEdit.value = isOpen
+      ? content
+      : undefined
+    isEditing.value = isOpen
+  })
+}
 
 /** Streaming with nothing to show yet. */
 const isGenerating = computed(() =>
@@ -68,8 +78,9 @@ const isGenerating = computed(() =>
         v-if="isEditing"
         v-model:editing="isEditing"
         :message
-        @submit="(content) => emit('editSubmit', content, () => { isEditing = false })"
-        @cancel="isEditing = false"
+        :text="refusedEdit"
+        @submit="submitEdit"
+        @cancel="isEditing = false; refusedEdit = undefined"
       />
 
       <template v-else>

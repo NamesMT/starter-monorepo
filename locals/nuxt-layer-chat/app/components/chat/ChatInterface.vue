@@ -522,7 +522,7 @@ async function _regenerateMessage({ messageId }: { messageId: string }) {
  * the old text; the client mirrors that immediately so the thread does not briefly show the
  * new question beside the stale answers.
  */
-async function _editMessage({ messageId, content, onAccepted }: { messageId: string, content: string, onAccepted: () => void }) {
+async function _editMessage({ messageId, content, setEditing }: { messageId: string, content: string, setEditing: (isEditing: boolean) => void }) {
   if (!canRewriteThread.value)
     return toast.error(ts('chat.toast.notThreadOwner'))
 
@@ -537,7 +537,7 @@ async function _editMessage({ messageId, content, onAccepted }: { messageId: str
   if (isAgentRefused(agent))
     return
 
-  onAccepted()
+  setEditing(false)
   const previousMessages = messages.value
   const previousParts = message.parts
   const reply = newReply(agent, message.threadId)
@@ -562,6 +562,7 @@ async function _editMessage({ messageId, content, onAccepted }: { messageId: str
     onDiscarded: () => {
       message.parts = previousParts
       messages.value = previousMessages
+      setEditing(true)
     },
   })
 }
@@ -598,7 +599,7 @@ whenever(sendMessageRef, (input) => {
             :can-rewrite="canRewriteThread"
             @branch-off-clicked="_branchThreadFromMessage(message)"
             @regenerate-clicked="_regenerateMessage({ messageId: message._id })"
-            @edit-submit="(content, onAccepted) => _editMessage({ messageId: message._id, content, onAccepted })"
+            @edit-submit="(content, setEditing) => _editMessage({ messageId: message._id, content, setEditing })"
           />
 
           <IUIMaybeGlassCard

@@ -526,6 +526,7 @@ describe('the end of a session', () => {
     vi.stubGlobal('leavingAccount', leavingAccount)
     const { default: plugin } = await import('../app/plugins/init')
     ;(plugin as any).setup({
+      vueApp: { _context: null },
       hook: (name: string, run: () => Promise<void>) => { hooks[name] = run },
     })
     db.threads = [
@@ -554,5 +555,35 @@ describe('the end of a session', () => {
     $auth.user = { id: 'bob' }
     await new Promise(resolve => setTimeout(resolve, 20))
     expect(ids(db.threads)).toEqual(['guest', 'ann'])
+  })
+
+  it('removes the keys of the account that was asked, also when its session ended meanwhile', async () => {
+    const removeApiKeys = vi.fn()
+    vi.stubGlobal('removeApiKeys', removeApiKeys)
+    vi.stubGlobal('removeUnclaimedKeys', vi.fn())
+    vi.stubGlobal('hasApiKeys', async () => true)
+    vi.stubGlobal('keyOwner', (id?: string) => id ?? 'guest')
+    vi.doMock('../app/components/chat/settings/SignOutKeysDialog.vue', () => ({
+      default: defineComponent({
+        emits: ['answer'],
+        setup: (_, { emit }) => () => h('button', {
+          id: 'remove',
+          onClick: () => emit('answer', 'remove'),
+        }),
+      }),
+    }))
+    const render = vi.spyOn(document, 'createElement')
+    const { $auth, hooks } = await startPlugin({ id: 'ann' })
+    const asking = (hooks['auth:beforeSignOut'] as any)({ isCancelled: false })
+    const button = await vi.waitFor(() => {
+      const found = render.mock.results.map(result => result.value as HTMLElement).find(element => element.id === 'remove')
+      expect(found).toBeDefined()
+      return found!
+    })
+    $auth.user = null
+    button.click()
+    await asking
+    await hooks['auth:signOut']!()
+    expect(removeApiKeys).toHaveBeenCalledWith('ann')
   })
 })

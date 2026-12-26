@@ -8,12 +8,15 @@ export default defineNuxtPlugin({
   setup(nuxtApp) {
     if (!import.meta.server) {
       const { $auth } = useNuxtApp()
-      let removesKeys = false
+      /** Fixed when asked: the session can end while the question is open. */
+      let keysToRemove: string | undefined
 
       nuxtApp.hook('auth:beforeSignOut', async (event) => {
+        keysToRemove = undefined
+        const owner = keyOwner($auth.user?.id)
         // A browser that cannot read its storage must not keep anyone signed in.
         const hasKeys = await Promise.race([
-          hasApiKeys(keyOwner($auth.user?.id)),
+          hasApiKeys(owner),
           new Promise<false>(resolve => setTimeout(resolve, 2000, false)),
         ])
         if (!hasKeys)
@@ -21,15 +24,16 @@ export default defineNuxtPlugin({
 
         const answer = await askAboutKeys()
         event.isCancelled ||= answer === 'cancel'
-        removesKeys = answer === 'remove'
+        if (answer === 'remove')
+          keysToRemove = owner
       })
       nuxtApp.hook('auth:signOut', async () => {
         const accountId = $auth.user?.id
         leavingAccount.value = accountId
         await Promise.all([
           forgetAccountThreads(accountId),
-          removesKeys && removeApiKeys(keyOwner(accountId)),
-          removesKeys && removeUnclaimedKeys(),
+          keysToRemove && removeApiKeys(keysToRemove),
+          keysToRemove && removeUnclaimedKeys(),
         ])
       })
       watchEffect(() => {

@@ -253,6 +253,19 @@ it('replaces a key also in a tab that had one for its page only', async () => {
   expect(other.keysOf('guest').openai!.sealedKey).toBe('sealed(sk-01)')
 })
 
+it('keeps a newer key that is still being saved when another tab saves one', async () => {
+  const tab = await openTab()
+  const other = await openTab()
+  const slow: SealApiKey = async (request) => {
+    await new Promise(resolve => setTimeout(resolve, 60))
+    return await answerSealed(request)
+  }
+  const saving = tab.saveApiKey('guest', 'openai', { apiKey: 'right-0123456789', remember: true }, slow)
+  await other.saveApiKey('guest', 'openai', { apiKey: 'wrong-0123456789', remember: true }, seal)
+  expect(await saving).toBe('saved')
+  expect(tab.keysOf('guest').openai!.sealedKey).toBe('sealed(right)')
+})
+
 it('works without storage, for the open page', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   const tab = await openTab()
@@ -278,7 +291,7 @@ it('does not use a key past its date in a tab that stays open', async () => {
 it('does not take someone for a guest who was signed in here, while the API cannot tell', async () => {
   const { currentKeyOwner, rememberSignedIn } = await openTab()
   const unknown = { known: false, user: null }
-  expect(currentKeyOwner(unknown)).toBe('guest')
+  expect(currentKeyOwner(unknown)).toBeUndefined()
   rememberSignedIn(true)
   expect(currentKeyOwner(unknown)).toBeUndefined()
   expect(currentKeyOwner({
@@ -288,4 +301,31 @@ it('does not take someone for a guest who was signed in here, while the API cann
   expect(currentKeyOwner({ known: true, user: null })).toBe('guest')
   rememberSignedIn(false)
   expect(currentKeyOwner(unknown)).toBe('guest')
+})
+
+it.each(['the same tab', 'another tab'])('keeps the newer of two keys when the older one takes longer or shorter, in %s', async (where) => {
+  const tab = await openTab()
+  const other = where === 'another tab'
+    ? await openTab()
+    : tab
+  for (const [first, second] of [
+    [40, 10],
+    [10, 40],
+  ]) {
+    const after = (ms: number): SealApiKey => async (request) => {
+      await new Promise(resolve => setTimeout(resolve, ms))
+      return await answerSealed(request)
+    }
+    const old = tab.saveApiKey('guest', 'openai', { apiKey: 'wrong-0123456789', remember: true }, after(first!))
+    // Tabs don't know in which order the other one began.
+    if (where === 'another tab')
+      await old
+    const answers = [
+      await other.saveApiKey('guest', 'openai', { apiKey: 'right-0123456789', remember: true }, after(second!)),
+      await old,
+    ]
+    await settle()
+    expect(answers[0]).toBe('saved')
+    expect(tab.keysOf('guest').openai!.sealedKey).toBe('sealed(right)')
+  }
 })

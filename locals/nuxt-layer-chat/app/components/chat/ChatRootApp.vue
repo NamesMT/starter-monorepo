@@ -119,7 +119,7 @@ provideChatContext({
       <ChatSidebar :key="$auth.user?.id ?? 'guest'" class="z-5" />
       <ChatInterface :key="accountsLeft" class="h-full w-full" />
       <ChatFloatingMenu class="left-2 top-2 absolute z-10" />
-      <UnclaimedKeysDialog v-if="$auth.known" />
+      <UnclaimedKeysDialog v-if="$auth.known" :key="apiKeyOwner" />
     </ChatGlobalsProvider>
   </SidebarProvider>
 </template>

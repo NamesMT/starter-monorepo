@@ -50,7 +50,7 @@ export function rememberSignedIn(isSignedIn: boolean) {
  * would be left to the next person.
  */
 export function currentKeyOwner({ known, user }: { known: boolean, user: { id: string } | null }) {
-  return !known && !user && localStorage.getItem(WAS_SIGNED_IN) === 'true'
+  return !known && !user && localStorage.getItem(WAS_SIGNED_IN) !== 'false'
     ? undefined
     : keyOwner(user?.id)
 }
@@ -99,8 +99,9 @@ function withoutExpired(record: Record<string, ProviderKeys>) {
   ]))
 }
 
-/** Keys on their way to be saved. Removing one meanwhile must win. */
-const pending = new Set<{ owner: string, provider: string, isRemoved: boolean }>()
+/** Keys on their way to be saved, oldest first. Removing one meanwhile must win, and so must a newer one. */
+const pending = new Set<{ owner: string, provider: string, order: number, isRemoved: boolean }>()
+let saves = 0
 let channel: BroadcastChannel | undefined
 
 /** Reads the stored keys, and again when another tab changes them. */
@@ -109,7 +110,9 @@ export async function loadApiKeys() {
     channel = new BroadcastChannel(RECORD)
     channel.addEventListener('message', ({ data }) => {
       if (data?.forgotten)
-        forgetTemporary(data.forgotten)
+        cancelPending(data.forgotten)
+      if (data?.forgotten ?? data?.replaced)
+        forgetTemporary(data.forgotten ?? data.replaced)
       loadApiKeys().catch(console.error)
     })
     // Some may have expired since the tab was left.
@@ -131,10 +134,13 @@ async function change(edit: (record: Record<string, ProviderKeys>) => void) {
   stored.value = changed
 }
 
-function forgetTemporary({ owner, provider }: { owner: string, provider?: string }) {
+/** `before`: only what began before that save. */
+function cancelPending({ owner, provider }: { owner: string, provider?: string }, before = Infinity) {
   for (const save of pending)
-    save.isRemoved ||= save.owner === owner && (!provider || save.provider === provider)
+    save.isRemoved ||= save.owner === owner && (!provider || save.provider === provider) && save.order < before
+}
 
+function forgetTemporary({ owner, provider }: { owner: string, provider?: string }) {
   const { [owner]: keys, ...others } = temporary.value
   const { [provider ?? '']: _, ...rest } = keys ?? {}
   temporary.value = provider
@@ -158,7 +164,12 @@ export async function saveApiKey(
   { apiKey, custom, remember }: { apiKey: string, custom?: CustomProvider, remember: boolean },
   seal: SealApiKey,
 ): Promise<'saved' | 'page' | undefined> {
-  const save = { owner, provider, isRemoved: false }
+  const save = {
+    owner,
+    provider,
+    order: saves++,
+    isRemoved: false,
+  }
   pending.add(save)
   const sealed = await seal({
     owner,
@@ -177,8 +188,9 @@ export async function saveApiKey(
     last4: last4Of(apiKey),
     destination: keyDestination(custom),
   }
-  const forgotten = { owner, provider }
-  forgetTemporary(forgotten)
+  const replaced = { owner, provider }
+  cancelPending(replaced, save.order)
+  forgetTemporary(replaced)
   temporary.value = {
     ...temporary.value,
     [owner]: { ...temporary.value[owner], [provider]: key },
@@ -198,14 +210,14 @@ export async function saveApiKey(
           }
         : others
     })
-    channel?.postMessage({ forgotten })
+    channel?.postMessage({ replaced })
   }
   catch (error) {
     isStored = false
     console.error('Failed to store an API key:', error)
   }
   if (isStored)
-    forgetTemporary(forgotten)
+    forgetTemporary(replaced)
   return isStored
     ? 'saved'
     : 'page'
@@ -250,6 +262,7 @@ export async function sealStoredKeys(owner: string, { providers }: AgentsSetting
 /** Removes one key of an owner or all, in every tab. */
 export async function removeApiKeys(owner: string, provider?: string) {
   const forgotten = { owner, provider }
+  cancelPending(forgotten)
   forgetTemporary(forgotten)
   await change((record) => {
     if (provider)
