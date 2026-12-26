@@ -2,11 +2,13 @@ import { DetailedError } from '@namesmt/utils'
 import { createCookieState } from 'hono-cookie-state'
 import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
-import { logger as loggerMiddleware } from 'hono/logger'
+import { requestId } from 'hono/request-id'
 import { secureHeaders } from 'hono/secure-headers'
-import { env, isWorkerd } from 'std-env'
+import { isWorkerd } from 'std-env'
 import { errorHandler } from '#src/helpers/error.js'
 import { appFactory } from '#src/helpers/factory.js'
+import { requestLog } from '#src/helpers/log.js'
+import { siteOrigin } from '#src/helpers/site.js'
 import { apiApp } from './api/$'
 import { setupOpenAPI } from './openAPI'
 import { reportPartialWorkOSConfig } from './providers/auth/workos-main'
@@ -42,13 +44,15 @@ export const app = appFactory.createApp()
   // Register global error handler
   .onError(errorHandler)
 
-  // Request logging middleware
-  .use(loggerMiddleware())
+  // Names each request in the log and in its answer, as `X-Request-Id`
+  .use(requestId())
+  .use(requestLog)
 
   // CORS middleware
   .use(cors({
-    origin: env.FRONTEND_URL ?? [],
+    origin: siteOrigin ?? [],
     credentials: true,
+    exposeHeaders: ['X-Request-Id'],
   }))
 
   // Answers depend on cookies, which a CDN in front may leave out of its cache key

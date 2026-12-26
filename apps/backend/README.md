@@ -15,7 +15,7 @@ How it works inside: [Architecture](../../docs/ARCHITECTURE.md#backend).
 All settings are listed in [`.env`](./.env). For development, put yours in `.env.dev.local`, which git ignores. A route whose service is not set up answers 503 with a code such as `CONVEX_NOT_CONFIGURED`, and names what is missing.
 
 - **Cookie secrets:** `COOKIE_STATE_SECRET` signs general sessions, `AUTH_COOKIE_SECRET` those of signed-in users. The development server makes up both at each start; set them to stay signed in across restarts. For production, see [Deploy](../../docs/DEPLOY.md).
-- **Sign-in** needs `WORKOS_CLIENT_ID`, `WORKOS_API_KEY`, `WORKOS_REDIRECT_URI` and `FRONTEND_URL`. Without one of them its routes answer 503 `AUTH_NOT_CONFIGURED`, and the site's sign-in buttons are disabled and say so.
+- **Sign-in** needs `WORKOS_CLIENT_ID`, `WORKOS_API_KEY`, `WORKOS_REDIRECT_URI` and `FRONTEND_URL`. Without one of them its routes answer 503 `AUTH_NOT_CONFIGURED`, and the site's sign-in buttons are disabled and say so. `FRONTEND_URL` is only the origin, like `https://app.example.com`.
 - **The Telegram samples** ([grammY](https://grammy.dev/)) need `GRAMMY_MAIN_TOKEN` and `GRAMMY_MAIN_WEBHOOK_SECRET_TOKEN`, and the one that sends messages also `DUMMY_GRAMMY_API_KEY`. Set `GRAMMY_MAIN_BOT_INFO` in production, or each update first asks Telegram for it.
 
 ## Where code goes

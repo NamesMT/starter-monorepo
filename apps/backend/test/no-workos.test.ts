@@ -75,7 +75,24 @@ describe('startup report', () => {
       WORKOS_CLIENT_ID: 'c',
       WORKOS_API_KEY: 'k',
       WORKOS_REDIRECT_URI: 'u',
-      FRONTEND_URL: 'f',
+      FRONTEND_URL: 'https://app.example.com/',
     })).toEqual([])
+  })
+
+  // The last two parse as an address, whose origin is "null".
+  it.each([
+    'f',
+    'app.example.com:8443',
+    'localhost:3300',
+  ])('names a FRONTEND_URL that is no address: %s', async (FRONTEND_URL) => {
+    expect(await startWith({ FRONTEND_URL })).toEqual([
+      expect.stringContaining('FRONTEND_URL is not an address'),
+    ])
+  })
+
+  it('says that the path of FRONTEND_URL is not used', async () => {
+    expect(await startWith({ FRONTEND_URL: 'https://app.example.com/base' })).toEqual([
+      expect.stringMatching(/FRONTEND_URL .* https:\/\/app\.example\.com$/),
+    ])
   })
 })

@@ -1,5 +1,6 @@
 import type { UserAuthState } from '@local/common/src/types/user'
-import type { MiddlewareHandler } from 'hono'
+import type { AuthenticationResponse } from '@workos-inc/node'
+import type { Context, MiddlewareHandler } from 'hono'
 import type { HonoEnv } from '#src/types.js'
 import { tokenRefreshAt } from '@local/common/src/utils/authToken'
 import { DetailedError } from '@namesmt/utils'
@@ -7,6 +8,7 @@ import { describeRoute } from 'hono-openapi'
 import { decode, verifyWithJwks } from 'hono/jwt'
 import { env } from 'std-env'
 import { appFactory } from '#src/helpers/factory.js'
+import { logError } from '#src/helpers/log.js'
 import { BACKEND_AUTH_SCHEME, errorResponse } from '#src/helpers/openapi.js'
 import { getRefreshWorkOS, getWorkOSJwks } from '#src/providers/auth/workos-main.js'
 
@@ -59,12 +61,26 @@ async function requestRefresh(refreshToken: string) {
   })
 }
 
+/** What the session keeps of WorkOS's answer. Only these fields: the cookie holds at most 4 KB. */
+export function toUserAuth({ user, accessToken, refreshToken }: AuthenticationResponse, sessionId: string): UserAuthState {
+  return {
+    id: user.id,
+    avatar: user.profilePictureUrl || undefined,
+    email: user.email,
+    firstName: user.firstName || 'N/A',
+    fullName: `${user.firstName || 'N/A'} ${user.lastName || 'N/A'}`,
+
+    private: { accessToken, refreshToken, sessionId },
+  }
+}
+
 /**
- * Refreshes the session's token when it is due, ending the session only when WorkOS refuses it.
+ * Refreshes the session's token and profile when it is due, ending the session only when WorkOS refuses it.
  *
  * Runs from `checkAuth`, not on every route, so public routes never wait on WorkOS.
  */
-async function refreshSession(auth: HonoEnv['Variables']['backend-auth'], userAuth: UserAuthState) {
+async function refreshSession(c: Context<HonoEnv>, userAuth: UserAuthState) {
+  const auth = c.get('backend-auth')
   // A token we cannot decode is a session we cannot use.
   const times = tokenTimes(userAuth.private.accessToken)
   if (times === undefined) {
@@ -85,23 +101,20 @@ async function refreshSession(auth: HonoEnv['Variables']['backend-auth'], userAu
 
   if (!isPaused) {
     try {
-      const { accessToken, refreshToken } = await requestRefresh(userAuth.private.refreshToken)
+      const answer = await requestRefresh(userAuth.private.refreshToken)
       refreshFailedAt.delete(sessionId)
 
-      const newSessionId = tokenSessionId(accessToken)
+      const newSessionId = tokenSessionId(answer.accessToken)
       if (!newSessionId)
-        console.error('refreshed token carries no session id')
+        logError(c, 'refreshed token carries no session id')
 
       auth.data.userAuth = newSessionId
-        ? {
-            ...userAuth,
-            private: { accessToken, refreshToken, sessionId: newSessionId },
-          }
+        ? toUserAuth(answer, newSessionId)
         : undefined
       return
     }
     catch (e) {
-      console.error(e)
+      logError(c, e)
 
       if (!isTransientRefreshError(e)) {
         auth.data.userAuth = undefined
@@ -187,7 +200,7 @@ export function checkAuth({ throwOnUnauthenticated = true, throwOnBadToken = tru
   const middleware = appFactory.createMiddleware(async (c, next) => {
     const auth = c.get('backend-auth')
     if (auth.data.userAuth)
-      await refreshSession(auth, auth.data.userAuth)
+      await refreshSession(c, auth.data.userAuth)
 
     const userAuth = auth.data.userAuth
     if (!userAuth) {
@@ -203,7 +216,7 @@ export function checkAuth({ throwOnUnauthenticated = true, throwOnBadToken = tru
           throw e
 
         // Without the keys, the token is neither good nor bad.
-        console.error(e)
+        logError(c, e)
         throw authUnavailable()
       })
 
@@ -220,7 +233,7 @@ export function checkAuth({ throwOnUnauthenticated = true, throwOnBadToken = tru
 
         // Clears `userAuth` if token is bad
         // Not the error itself: its message holds the token.
-        console.error(`session ended: its token failed to verify (${e?.name})`)
+        logError(c, `session ended: its token failed to verify (${e?.name})`)
         auth.data.userAuth = undefined
 
         if (throwOnBadToken)
@@ -236,7 +249,7 @@ export function checkAuth({ throwOnUnauthenticated = true, throwOnBadToken = tru
     // environment that issued the token.
     const mismatch = sessionTokenMismatch(payload, userAuth)
     if (mismatch) {
-      console.error(`session ended: ${mismatch}`)
+      logError(c, `session ended: ${mismatch}`)
       auth.data.userAuth = undefined
 
       if (throwOnBadToken)

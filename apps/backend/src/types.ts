@@ -1,6 +1,7 @@
 import type { UserAuthState } from '@local/common/src/types/user'
 import type { LambdaContext, LambdaEvent } from 'hono-adapter-aws-lambda'
 import type { CookieState } from 'hono-cookie-state'
+import type { RequestIdVariables } from 'hono/request-id'
 
 export interface HonoEnv {
   Bindings: {
@@ -18,7 +19,7 @@ export interface HonoEnv {
     /** Only on Cloudflare, see `ratelimits` in wrangler.jsonc */
     RATE_LIMITER?: { limit: (options: { key: string }) => Promise<{ success: boolean }> }
   }
-  Variables: {
+  Variables: RequestIdVariables & {
     'session': CookieState<any>
     'backend-auth': CookieState<{ userAuth?: UserAuthState, signIns?: { state: string, path: string }[] } & Record<string, any>>
   }

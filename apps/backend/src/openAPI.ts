@@ -65,6 +65,8 @@ anonymous callers. When scopes are added they will show up on the operations tha
 
 ## Errors
 
+Every answer names its request in \`X-Request-Id\`, which finds it in the server's log.
+
 Failures return a JSON body matching \`#/components/schemas/Error\`:
 
 \`\`\`json

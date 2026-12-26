@@ -1,21 +1,10 @@
-/* eslint-disable no-console */
-import type { DetailedError } from '@namesmt/utils'
 import type { ErrorHandler } from 'hono'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import type { HonoEnv } from '#src/types.js'
+import { DetailedError } from '@namesmt/utils'
 import { HTTPException } from 'hono/http-exception'
 import { isDevelopment } from 'std-env'
-
-/** A failed query of Drizzle's: its message and its cause hold the values, such as a user's text. */
-function withoutValues(err: Error) {
-  if (!('query' in err && 'params' in err))
-    return err
-  const cause = err.cause as { code?: string, message?: string } | undefined
-  return `Failed query (${cause?.code ?? cause?.message}): ${err.query}`
-}
-
-/** Hono's JWT errors: they carry no status, and their message holds the token. */
-const isJwtError = (err: Error) => /^Jwt[A-Z]/.test(err.name)
+import { isJwtError, logError } from './log.js'
 
 function toAnswer(err: Error): { status: ContentfulStatusCode, body: { message: string, code: string, detail?: unknown } } {
   // Handling of default Hono's HTTPException
@@ -29,10 +18,9 @@ function toAnswer(err: Error): { status: ContentfulStatusCode, body: { message: 
     }
   }
 
-  // Handling of custom DetailedError (DetailedError can comes from multiple sources (hono's parseResponse, @namesmt/utils))
-  // So we're using a `.name` check here.
-  if (err.name === 'DetailedError') {
-    const { message, code, name, detail, statusCode } = err as DetailedError
+  // Only this app's own. Hono's `parseResponse` throws a class of the same name, which holds another service's answer.
+  if (err instanceof DetailedError) {
+    const { message, code, name, detail, statusCode } = err
     return {
       status: (statusCode ?? 500) as ContentfulStatusCode,
       body: { message, code: code ?? name, detail },
@@ -63,12 +51,9 @@ export const errorHandler: ErrorHandler<HonoEnv> = (err, c) => {
   const { status, body } = toAnswer(err)
 
   // By the status we answer: an error's own may be that of another service.
-  const log = status >= 500
-    ? console.error
-    : console.debug
-  log(isJwtError(err)
-    ? err.name
-    : withoutValues(err))
+  logError(c, err, status >= 500
+    ? 'error'
+    : 'debug')
 
   return c.json(body, status)
 }

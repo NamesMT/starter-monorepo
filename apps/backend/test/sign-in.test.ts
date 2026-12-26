@@ -136,6 +136,9 @@ describe('several sign-ins at once', () => {
     const tooLong = await browser.startSignIn(`/${'a'.repeat(5000)}`)
     expect(browser.cookies.get('backend-auth')!.length).toBeLessThan(3000)
     expect(await browser.finish({ code: 'user_1', state: tooLong })).toBe(`${SITE}/`)
+
+    const longQuery = await browser.startSignIn(`/orders?click=${'a'.repeat(700)}#list`)
+    expect(await browser.finish({ code: 'user_1', state: longQuery })).toBe(`${SITE}/orders`)
   })
 })
 
@@ -202,4 +205,36 @@ it('goes to the site when the finished callback is loaded again', async () => {
 
   expect(await browser.finish({ code: 'user_2', state })).toBe(`${SITE}/`)
   expect(await browser.user()).toBe('user_1')
+})
+
+describe('the address of the site', () => {
+  it.each([
+    'https://app.example.com',
+    'https://app.example.com/',
+    'https://APP.example.com:443/base',
+  ])('works when written as %s', async (FRONTEND_URL) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { app } = await startApp({ FRONTEND_URL })
+    const locationOf = async (path: string) => (await app.request(path)).headers.get('location')
+
+    expect(await locationOf('/api/auth/callback')).toBe('https://app.example.com/?signIn=failed')
+    expect(await locationOf('/api/auth/logout')).toBe('https://app.example.com/')
+
+    const res = await app.request('/api', {
+      headers: { origin: 'https://app.example.com' },
+    })
+    expect(res.headers.get('access-control-allow-origin')).toBe('https://app.example.com')
+  })
+
+  it('opens the API to no site when it is unusable', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { app } = await startApp({ FRONTEND_URL: 'app.example.com:443' })
+    // What a browser sends for a sandboxed frame.
+    const res = await app.request('/api', {
+      headers: { origin: 'null' },
+    })
+
+    expect(res.status).toBe(200)
+    expect(res.headers.get('access-control-allow-origin')).toBeNull()
+  })
 })

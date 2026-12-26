@@ -35,8 +35,11 @@ export const getS3 = lazy(() => {
       ...init,
       signal: AbortSignal.timeout(30_000),
     })
-    if (!res.ok && res.status !== 404)
-      throw new Error(`Storage answered ${res.status}: ${await res.text()}`)
+    if (!res.ok && res.status !== 404) {
+      // Not the whole answer: it may repeat the session token.
+      const [, code = 'no code'] = /<Code>(\w+)<\/Code>/.exec(await res.text()) ?? []
+      throw new Error(`Storage answered ${res.status}: ${code}`)
+    }
     return res
   }
 })

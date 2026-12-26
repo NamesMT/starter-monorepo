@@ -48,6 +48,16 @@ describe('/api/dummy/storage', () => {
     })
   })
 
+  it('logs why the storage refused, without the token it repeats', async () => {
+    const { signIn } = await startApp(lambda, async () => new Response('<Error><Code>InvalidToken</Code><Token-0>private_token</Token-0></Error>', { status: 400 }))
+    const api = await signIn('user_1')
+
+    expect((await api.storage.$get()).status).toBe(500)
+    const log = String(vi.mocked(console.error).mock.calls)
+    expect(log).toContain('Storage answered 400: InvalidToken')
+    expect(log).not.toContain('private_token')
+  })
+
   it('needs a session, and refuses bad files and places before asking the storage', async () => {
     const storage = vi.fn<typeof fetch>()
     const { app, signIn } = await startApp(lambda, storage)

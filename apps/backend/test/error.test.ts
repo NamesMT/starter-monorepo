@@ -2,6 +2,7 @@
 import type { HonoEnv } from '#src/types.js'
 import { DetailedError } from '@namesmt/utils'
 import { Hono } from 'hono'
+import { parseResponse } from 'hono/client'
 import { HTTPException } from 'hono/http-exception'
 import { JwtTokenInvalid } from 'hono/utils/jwt/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -15,6 +16,10 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+/** What Hono's client throws for the answer of another service. */
+const upstreamError = await parseResponse(Response.json({ internal: 'upstream-detail' }, { status: 401 }) as any)
+  .catch((e: Error) => e) as Error
+
 function answerTo(err: Error) {
   return new Hono<HonoEnv>()
     .onError(errorHandler)
@@ -27,6 +32,12 @@ describe('the error handler', () => {
     [
       'another service\'s 404',
       Object.assign(new Error('x'), { status: 404 }),
+      500,
+      { message: 'Internal server error', code: 'INTERNAL_ERROR' },
+    ],
+    [
+      'another service\'s answer, read with Hono\'s client',
+      upstreamError,
       500,
       { message: 'Internal server error', code: 'INTERNAL_ERROR' },
     ],
@@ -62,7 +73,7 @@ describe('the error handler', () => {
     const [used, unused] = status >= 500
       ? [console.error, console.debug]
       : [console.debug, console.error]
-    expect(used).toHaveBeenCalledExactlyOnceWith(err)
+    expect(used).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(err.stack!.split('\n')[0]!.replace(/^\w+: /, '')))
     expect(unused).not.toHaveBeenCalled()
   })
 
@@ -71,7 +82,8 @@ describe('the error handler', () => {
 
     expect(res.status).toBe(401)
     await expect(res.json()).resolves.toEqual({ message: 'invalid or expired session token', code: 'JwtTokenInvalid' })
-    expect(console.debug).toHaveBeenCalledExactlyOnceWith('JwtTokenInvalid')
+    expect(console.debug).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('"error":"JwtTokenInvalid"'))
+    expect(vi.mocked(console.debug).mock.calls[0]![0]).not.toContain('secret')
     expect(console.error).not.toHaveBeenCalled()
   })
 })

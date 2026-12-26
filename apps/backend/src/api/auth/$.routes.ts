@@ -4,9 +4,11 @@ import { describeRoute, resolver } from 'hono-openapi'
 import { decode } from 'hono/jwt'
 import { env } from 'std-env'
 import { appFactory } from '#src/helpers/factory.js'
+import { logError } from '#src/helpers/log.js'
 import { errorResponse } from '#src/helpers/openapi.js'
+import { siteUrl } from '#src/helpers/site.js'
 import { getWorkOS, isWorkOSConfigured } from '#src/providers/auth/workos-main.js'
-import { checkAuth } from './$.middleware'
+import { checkAuth, toUserAuth } from './$.middleware'
 
 interface PendingSignIn {
   /**
@@ -27,21 +29,15 @@ const byteLength = (value: unknown) => new TextEncoder().encode(JSON.stringify(v
 
 /** Adds a sign-in and forgets the oldest ones that no longer fit. */
 function withSignIn(pending: PendingSignIn[] = [], { state, path }: PendingSignIn) {
-  const signIn = { state, path }
-  if (byteLength([signIn]) > MAX_PENDING_BYTES)
-    signIn.path = '/'
+  // Without its query, a page is still the right one.
+  const signIn = [path, path.split(/[?#]/)[0]!, '/']
+    .map(path => ({ state, path }))
+    .find(signIn => byteLength([signIn]) <= MAX_PENDING_BYTES)!
 
   const kept = [...pending, signIn].slice(-MAX_PENDING_SIGN_INS)
   while (byteLength(kept) > MAX_PENDING_BYTES)
     kept.shift()
   return kept
-}
-
-/** Appended, not resolved, so that no path can leave the site. */
-function siteUrl(path = '/') {
-  return new URL(`${env.FRONTEND_URL!}${path.startsWith('/')
-    ? ''
-    : '/'}${path}`)
 }
 
 const notConfiguredResponse = errorResponse('WorkOS is not configured (`AUTH_NOT_CONFIGURED`).')
@@ -104,7 +100,7 @@ export const authRoutesApp = appFactory.createApp()
     '/login',
     describeRoute({
       summary: 'Start WorkOS sign-in and redirect',
-      description: `Redirects to the WorkOS AuthKit sign-in page. Public, no session needed. Records the \`path\` query in the sealed \`backend-auth\` cookie so the callback knows where to return, then answers 302 to AuthKit. \`path\` is appended to \`FRONTEND_URL\` rather than resolved, so it cannot leave the frontend origin; one of more than about 600 bytes is replaced by \`/\`. The last ${MAX_PENDING_SIGN_INS} unfinished sign-ins of a browser are remembered, fewer when their paths are long.`,
+      description: `Redirects to the WorkOS AuthKit sign-in page. Public, no session needed. Records the \`path\` query in the sealed \`backend-auth\` cookie so the callback knows where to return, then answers 302 to AuthKit. \`path\` is appended to \`FRONTEND_URL\` rather than resolved, so it cannot leave the frontend origin; one of more than about 600 bytes loses its query and hash, and is replaced by \`/\` if that is not enough. The last ${MAX_PENDING_SIGN_INS} unfinished sign-ins of a browser are remembered, fewer when their paths are long.`,
       responses: {
         302: {
           description: 'Redirect to the AuthKit authorize URL.',
@@ -187,28 +183,14 @@ export const authRoutesApp = appFactory.createApp()
             clientId: workos.clientId!,
             code,
             session: { sealSession: false }, // We will manage the session ourselves via `hono-cookie-state`, no need to seal here.
-          }).catch(e => console.error(e))
+          }).catch(e => logError(c, e))
         : undefined
       if (!session) {
         // The site says so and offers to try again. Never start over from here: it could go round in circles.
         backTo.searchParams.set('signIn', 'failed')
         return c.redirect(backTo.href)
       }
-      const { user, accessToken, refreshToken } = session
-
-      auth.data.userAuth = {
-        id: user.id,
-        avatar: user.profilePictureUrl || undefined,
-        email: user.email,
-        firstName: user.firstName || 'N/A',
-        fullName: `${user.firstName || 'N/A'} ${user.lastName || 'N/A'}`,
-
-        private: {
-          accessToken,
-          refreshToken,
-          sessionId: decode(accessToken).payload.sid as string,
-        },
-      }
+      auth.data.userAuth = toUserAuth(session, decode(session.accessToken).payload.sid as string)
 
       return c.redirect(backTo.href)
     },
@@ -218,13 +200,13 @@ export const authRoutesApp = appFactory.createApp()
     '/logout',
     describeRoute({
       summary: 'End the session and sign out',
-      description: `Drops the \`backend-auth\` cookie and redirects to the WorkOS logout URL for the stored session, which revokes it. Anyone may call it; without a session it just answers 302 to \`/\` on the API origin. State-changing GET, so a cross-site top-level navigation can force a sign-out.`,
+      description: `Drops the \`backend-auth\` cookie and redirects to the WorkOS logout URL for the stored session, which revokes it. Anyone may call it; without a session it just answers 302 to \`FRONTEND_URL\`. State-changing GET, so a cross-site top-level navigation can force a sign-out.`,
       responses: {
         302: {
-          description: 'Redirect to the WorkOS logout URL, or to `/` when already signed out.',
+          description: 'Redirect to the WorkOS logout URL, or to `FRONTEND_URL` when already signed out.',
           headers: {
             'location': {
-              description: 'WorkOS logout URL, or `/`.',
+              description: 'WorkOS logout URL, or `FRONTEND_URL`.',
               schema: { type: 'string' },
             },
             'set-cookie': {
@@ -240,7 +222,7 @@ export const authRoutesApp = appFactory.createApp()
       const workos = getWorkOS()
       const auth = c.get('backend-auth')
       if (!auth.data.userAuth)
-        return c.redirect('/')
+        return c.redirect(siteUrl().href)
 
       const url = workos.userManagement.getLogoutUrl({
         sessionId: auth.data.userAuth.private.sessionId,

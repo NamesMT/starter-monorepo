@@ -313,6 +313,41 @@ describe('session refresh', () => {
     expect(session.data.userAuth?.private.accessToken).toBe(fresh)
   })
 
+  it('takes over the changed profile, and only what a sign-in stores', async () => {
+    const fresh = await token({ age: 0, lifetime: 5 * MINUTE })
+    refresh = () => Response.json({
+      user: {
+        object: 'user',
+        id: 'user_1',
+        email: 'new@example.com',
+        first_name: 'New',
+        last_name: 'Name',
+        profile_picture_url: 'https://example.com/new.png',
+        // Would not fit into the cookie.
+        metadata: {
+          notes: 'x'.repeat(4000),
+        },
+      },
+      access_token: fresh,
+      refresh_token: 'refresh_2',
+    })
+    const { app, session } = await setup(await token({ age: 6 * MINUTE, lifetime: 5 * MINUTE }))
+
+    const profile = {
+      id: 'user_1',
+      avatar: 'https://example.com/new.png',
+      email: 'new@example.com',
+      firstName: 'New',
+      fullName: 'New Name',
+    }
+    const { userAuth } = await (await app.request('/authState')).json() as { userAuth: unknown }
+    expect(userAuth).toEqual(profile)
+    expect(session.data.userAuth).toEqual({
+      ...profile,
+      private: { accessToken: fresh, refreshToken: 'refresh_2', sessionId: 'session_1' },
+    })
+  })
+
   it('serves public routes when a session outlives the WorkOS configuration', async () => {
     vi.stubEnv('WORKOS_API_KEY', '')
     try {
@@ -367,7 +402,7 @@ describe('signing keys', () => {
     expect(res.status).toBe(503)
     await expect(res.json()).resolves.toMatchObject({ code: 'AUTH_REFRESH_UNAVAILABLE' })
     expect(session.data.userAuth).toBeDefined()
-    expect(console.error).toHaveBeenCalledWith(expect.objectContaining({ message: 'fetch failed' }))
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('fetch failed'))
   })
 
   it('name the missing settings when WorkOS is not configured', async () => {

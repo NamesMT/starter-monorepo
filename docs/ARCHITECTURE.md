@@ -29,12 +29,13 @@ What runs where:
 
 ## Backend
 
-- `src/app.ts` is the whole app, for every host. A request passes the log, CORS and, under `/api`, cache and security headers and the two cookie sessions, and then reaches its route. Pages load without the cookie secrets.
+- `src/app.ts` is the whole app, for every host. A request gets an id, then passes the log, CORS and, under `/api`, cache and security headers and the two cookie sessions, and then reaches its route. Pages load without the cookie secrets.
 - Each host has its own entry: `src/dev.ts` (local HTTPS), `src/node.ts` (plain HTTP, also serves the built frontend), `src/aws.ts` (Lambda, and handlers for other AWS events). Workers use `src/app.ts` directly.
-- **Sessions** are sealed cookies, so there is no session database. `checkAuth` refreshes a session's token when it is due, so routes without it never wait for WorkOS. The cookie also remembers a few unfinished sign-ins, each with its page: when one can't finish, `/api/auth/callback` sends the person back there with `?signIn=failed`, and the site offers to try again.
+- **Sessions** are sealed cookies, so there is no session database. `checkAuth` refreshes a session's token and profile when it is due, so routes without it never wait for WorkOS. The cookie also remembers a few unfinished sign-ins, each with its page: when one can't finish, `/api/auth/callback` sends the person back there with `?signIn=failed`, and the site offers to try again.
 - **Providers** are functions that create their client when a route needs it. `lazy()` keeps clients that hold no request state (WorkOS, DynamoDB, storage). Convex and grammY get a new one per call, because requests must not share them. `requireEnv` answers 503 and names the missing settings. Postgres keeps its pool, except on Workers, where a connection belongs to one request.
 - **Validation** is ArkType through `customArktypeValidator`. The build and the tests precompile it with `@ark/aot`, so the parser is not shipped; `pnpm run dev` and SST don't. A Type built from runtime values fails the build unless it is marked `// @ark-runtime`.
-- **Errors** thrown as `HTTPException` or `DetailedError` keep their status and code. Any other answers `INTERNAL_ERROR` outside development, and only the server's log names the cause.
+- **Errors** thrown as `HTTPException` or as the `DetailedError` of `@namesmt/utils` keep their status and code. Any other answers `INTERNAL_ERROR` outside development, and only the server's log names the cause. That includes the error of another service read with Hono's `parseResponse`, whose class is also called `DetailedError`.
+- **The log** has one line per request: its id, method, path, status and the time until the answer started. Errors have a line with the same id, which the caller gets as `X-Request-Id`; an id that comes with the request is kept, so anyone can choose it. The lines are JSON, and text in development. Queries and tokens are left out, but the host may log whole addresses itself. In a route, log with `logError(c, error)` instead of `console.error`.
 - **OpenAPI:** `describeRoute` documents a route. The spec is at `/api/openapi/spec.json`, its viewer at `/api/openapi/ui`.
 
 ## Frontend
