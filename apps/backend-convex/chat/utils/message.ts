@@ -15,15 +15,29 @@ function headerValue(value: string) {
   return value.replace(/["\r\n]+/g, ' ').trim()
 }
 
+/**
+ * Tells the authors of a thread apart, without giving the provider an account id or a way to link
+ * the threads of one person. The same on every turn, so that prompts stay cacheable.
+ */
+async function authorId({ threadId, context }: Pick<Doc<'messages'>, 'threadId' | 'context'>) {
+  if (!context?.uid || context.uid === 'N/A')
+    return context?.uid
+
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${threadId}/${context.uid}`))
+  return Array.from(new Uint8Array(digest, 0, 6), byte => byte.toString(16).padStart(2, '0')).join('')
+}
+
 /** The `MM` header the system prompt documents, so the model can attribute each message. */
-export function buildMetadataHeader(message: Pick<Doc<'messages'>, '_id' | 'role' | 'provider' | 'model' | 'isStreaming' | 'context'>) {
+export async function buildMetadataHeader(message: Pick<Doc<'messages'>, '_id' | 'threadId' | 'role' | 'provider' | 'model' | 'isStreaming' | 'context'>) {
   const lines = [`<!-- MM START`, `MID: "${headerValue(message._id)}"`]
 
   if (message.role === 'user') {
     if (message.context?.from)
       lines.push(`Nickname: "${headerValue(message.context.from)}"`)
-    if (message.context?.uid)
-      lines.push(`UID: "${headerValue(message.context.uid)}"`)
+
+    const uid = await authorId(message)
+    if (uid)
+      lines.push(`UID: "${uid}"`)
   }
   else {
     lines.push(`From: "${headerValue(message.provider)}/${headerValue(message.model)}"`)
@@ -67,7 +81,7 @@ export function toUiMessage(message: Doc<'messages'>, header?: string): UIMessag
  * by `ignoreIncompleteToolCalls` instead of being sent as invalid input.
  */
 export async function buildModelMessages(messages: readonly Doc<'messages'>[]): Promise<ModelMessage[]> {
-  const uiMessages = messages.map(message => toUiMessage(message, buildMetadataHeader(message)))
+  const uiMessages = await Promise.all(messages.map(async message => toUiMessage(message, await buildMetadataHeader(message))))
 
   return await convertToModelMessages(uiMessages, { ignoreIncompleteToolCalls: true })
 }
@@ -84,7 +98,7 @@ export function buildSystemPrompt(
     `You are "${model}", a distinct AI assistant in a multi-model, multi-user chat room.`,
     `Key rules:`,
     `1. Treat the latest user message as directed specifically to you`,
-    `2. Previous messages contexts (if present), will have a \`MM\` (Message Metadata) header (automatically added to all messages), which contains metadata info of each message, for example: \`MID\` (Message ID), \`UID\` (User ID), \`AID\` (Agent ID), \`Nickname\` (the user's preferred nickname).`,
+    `2. Previous messages contexts (if present), will have a \`MM\` (Message Metadata) header (automatically added to all messages), which contains metadata info of each message, for example: \`MID\` (Message ID), \`UID\` (tells the authors in this chat apart), \`AID\` (Agent ID), \`Nickname\` (the user's preferred nickname).`,
     `3. The \`MM\` header contains metadata only for context - you are not required to respond to it`,
     `4. IMPORTANT: NEVER respond / add / include the \`MM\` header yourself, it will be automatically added later.`,
     `5. Other models in the chat will have their own identities and responses will be clearly attributed`,

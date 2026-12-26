@@ -67,14 +67,18 @@ export function useChatNickname() {
 }
 
 export function getChatNickname() {
-  const { $auth } = useNuxtApp()
-
   const lSNickname = destr<string>(localStorage.getItem('chat/user-nickname') ?? '').trim()
 
-  return lSNickname || $auth?.user?.fullName || 'Anonymous'
+  return lSNickname || getChatFallbackNickname()
 }
 
+/** Never the full name: it is sent to the AI provider and shown to everyone in the thread. */
 export function getChatFallbackNickname() {
   const { $auth } = useNuxtApp()
-  return $auth?.user?.fullName || 'Anonymous'
+  const firstName = $auth?.user?.firstName
+
+  // `N/A` is what the API says for an account without one.
+  return firstName && firstName !== 'N/A'
+    ? firstName
+    : 'Anonymous'
 }

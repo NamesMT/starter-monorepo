@@ -1,7 +1,7 @@
 import { ConvexError, v } from 'convex/values'
 import { query } from '../../../convex/_generated/server'
 import { assertThreadAccess } from '../threads/utils'
-import { countMessages, resolveMessageAttachments } from './utils'
+import { countMessages, toClientMessage } from './utils'
 
 export const listByThread = query({
   args: {
@@ -23,7 +23,7 @@ export const listByThread = query({
 
     return await Promise.all(messages
       .filter(message => !message.awaitingOutput?.edit)
-      .map(message => resolveMessageAttachments(ctx, message)))
+      .map(message => toClientMessage(ctx, message)))
   },
 })
 
@@ -86,6 +86,6 @@ export const get = query({
 
     await assertThreadAccess(ctx, { thread, lockerKey: args.lockerKey })
 
-    return await resolveMessageAttachments(ctx, message)
+    return await toClientMessage(ctx, message)
   },
 })

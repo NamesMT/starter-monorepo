@@ -454,6 +454,32 @@ describe('a sealed key', () => {
   })
 })
 
+it('neither providers nor people with the share link get an account id', async () => {
+  const ann = {
+    auth: {
+      getUserIdentity: async () => ({ tokenIdentifier: 'i|ann', subject: 'user_ann', issuer: 'i' }),
+    },
+  }
+  respond = () => openAiStream('A3')
+  await post({
+    provider: 'openai',
+    model: 'gpt-4o',
+    apiKey: 'K',
+    content: 'Q3',
+    context: { from: 'Ann' },
+  }, ann)
+
+  // Stored, as only the server may know it.
+  expect(rows.at(-2)!.context).toEqual({ from: 'Ann', uid: 'user_ann' })
+  expect(JSON.stringify(outbound[0]!.body)).toContain('Ann')
+  expect(JSON.stringify(outbound[0]!.body)).not.toContain('user_ann')
+
+  const listed = await (messageFunctions as any).listByThread._handler(ctx, { threadId: 't1', lockerKey: 'k' })
+  const got = await (messageFunctions as any).get._handler(ctx, { messageId: rows.at(-2)!._id, lockerKey: 'k' })
+  expect(listed.at(-2).context).toEqual({ from: 'Ann' })
+  expect(got.context).toEqual({ from: 'Ann' })
+})
+
 it('edit answers the new text and none of the dropped turns', async () => {
   respond = () => openAiStream('A2 new')
   expect((await post({

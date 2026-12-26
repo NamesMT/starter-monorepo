@@ -22,22 +22,25 @@ export type ResolvedAttachment = NonNullable<Doc<'messages'>['attachments']>[num
   url: string | null
 }
 
-export type MessageWithResolvedAttachments = Omit<Doc<'messages'>, 'attachments'> & {
+export type ClientMessage = Omit<Doc<'messages'>, 'attachments'> & {
   attachments?: ResolvedAttachment[]
 }
 
 /**
- * Resolves the Convex storage URL for every attachment on a message so clients can
- * render them without extra round-trips.
+ * A message as everyone with access to its thread may see it, so without its author's account id.
+ * The URLs of attachments are resolved, so clients can render them without extra round-trips.
  */
-export async function resolveMessageAttachments(ctx: GenericQueryCtx<any>, message: Doc<'messages'>): Promise<MessageWithResolvedAttachments> {
-  if (!message.attachments?.length)
-    return message as MessageWithResolvedAttachments
-
-  const attachments = await Promise.all(message.attachments.map(async attachment => ({
-    ...attachment,
-    url: await ctx.storage.getUrl(attachment.storageId),
-  })))
-
-  return { ...message, attachments }
+export async function toClientMessage(ctx: GenericQueryCtx<any>, { attachments, ...message }: Doc<'messages'>): Promise<ClientMessage> {
+  return {
+    ...message,
+    ...(message.context && {
+      context: { from: message.context.from },
+    }),
+    ...(attachments && {
+      attachments: await Promise.all(attachments.map(async attachment => ({
+        ...attachment,
+        url: await ctx.storage.getUrl(attachment.storageId),
+      }))),
+    }),
+  }
 }
