@@ -22,19 +22,38 @@ export function authRefreshDelay(token: string | null, now = Date.now()) {
 }
 
 export interface getSignInUrlParams {
+  /** Where to return to on this site, like `/orders?page=3`. The current page by default. */
+  path?: string
   query?: Record<string, string>
 }
-export function getSignInUrl({ query }: getSignInUrlParams = {}) {
+export function getSignInUrl({ path, query }: getSignInUrlParams = {}) {
   const { $apiUrl } = useNuxtApp()
+  const { pathname, search, hash } = useRequestURL()
 
   return withQuery(`${$apiUrl}/api/auth/login`, {
-    path: useRequestURL().pathname,
+    path: path ?? pathname + search + hash,
     ...query,
   })
 }
 
-export function getSignOutUrl() {
-  const { $apiUrl } = useNuxtApp()
+declare module '#app' {
+  interface RuntimeNuxtHooks {
+    /** Runs before a person is sent to sign out, to clear what their browser keeps. Limited to 2 seconds. */
+    'auth:signOut': () => Promise<void> | void
+  }
+}
 
-  return `${$apiUrl}/api/auth/logout`
+const SIGN_OUT_HOOK_LIMIT = 2000
+
+/** Runs the `auth:signOut` hook, then leaves for the backend's sign-out address. */
+export async function signOut() {
+  const nuxtApp = useNuxtApp()
+
+  // Neither a slow nor a failing hook may keep anyone signed in.
+  await Promise.race([
+    (async () => nuxtApp.callHook('auth:signOut'))().catch(console.error),
+    new Promise(resolve => setTimeout(resolve, SIGN_OUT_HOOK_LIMIT)),
+  ])
+
+  await navigateTo(`${nuxtApp.$apiUrl}/api/auth/logout`, { external: true })
 }

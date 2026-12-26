@@ -13,5 +13,5 @@ test('a failed sign-in is said in the saved language, once, and can be tried aga
 
   const request = page.waitForRequest(/\/api\/auth\/login/)
   await notice.getByRole('button', { name: 'Réessayer' }).click()
-  expect(new URL((await request).url()).searchParams.get('path')).toBe('/test')
+  expect(new URL((await request).url()).searchParams.get('path')).toBe('/test?a=1#app-body')
 })

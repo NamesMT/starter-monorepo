@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { Doc } from 'backend-convex/convex/_generated/dataModel'
-import { keyBy } from '@namesmt/utils'
 import { api } from 'backend-convex/convex/_generated/api'
 import { useConvexQuery } from 'convex-vue'
 import { computed, ref } from 'vue'
@@ -24,13 +23,15 @@ const chatGlobalsContext = useChatGlobalsContext()
 const sidebarContext = useSidebar()
 
 const threads = chatContext.threads
+const visibleThreads = chatContext.visibleThreads
 const pinnedThreadIds = chatContext.pinnedThreadIds
 const isFetching = ref(false)
 
 // Subscribe to Convex to sync threads
 if ($auth.loggedIn) {
+  const userId = $auth.user.id
   const { data: threadsFromConvex, isPending: fetchingFromConvex } = useConvexQuery(api.threads.listByUser)
-  watch(threadsFromConvex, tFC => tFC && _mergeToLocalThreads(tFC))
+  watch(threadsFromConvex, tFC => tFC && leavingAccount.value !== userId && _mergeToLocalThreads(tFC, userId))
   watch(fetchingFromConvex, (fFC) => {
     isFetching.value = fFC
   })
@@ -38,18 +39,21 @@ if ($auth.loggedIn) {
   // Migrate anonymous threads to user account
   until(fetchingFromConvex).not.toBeTruthy({ timeout: 5000 }).then(() => {
     for (const thread of threads.value) {
-      if (thread && !thread.userId) {
-        // eslint-disable-next-line no-console
-        console.info(`Migrating thread: ${thread._id} to user account`)
-        thread.userId = $auth.user.id
-        migrateThreadToUser(convex, {
-          threadId: thread._id,
-          lockerKey: getLockerKey(thread._id),
-        })
-          .catch(async () => {
-            await refreshThread(convex, { threadId: thread._id, chatContext })
-          })
-      }
+      if (!isThreadClaimable(thread, threadReceiver))
+        continue
+
+      // eslint-disable-next-line no-console
+      console.info(`Migrating thread: ${thread._id} to user account`)
+      claimThread(convex, {
+        threadId: thread._id,
+        lockerKey: getLockerKey(thread._id),
+      }).then((isClaimed) => {
+        // Not before: a thread that is still the guest's would look deleted from the account.
+        if (isClaimed)
+          thread.userId = userId
+        else
+          refreshThread(convex, { threadId: thread._id, chatContext })
+      })
     }
   })
 }
@@ -62,25 +66,20 @@ else {
   })
 }
 
-function _mergeToLocalThreads(tFC: Doc<'threads'>[]) {
-  const threadsMapped = keyBy(tFC, '_id')
-  for (const thread of threads.value) {
-    if (!threadsMapped[thread._id])
-      threadsMapped[thread._id] = thread
-  }
-  threads.value = JSON.parse(JSON.stringify(Object.values(threadsMapped).map((t) => {
-    t.lockerKey = t.lockerKey || getLockerKey(t._id)
-    return t
-  }).sort((a, b) => b.timestamp - a.timestamp)))
+function _mergeToLocalThreads(tFC: Doc<'threads'>[], userId?: string) {
+  threads.value = JSON.parse(JSON.stringify(mergeThreads(threads.value, tFC, userId, threadReceiver).map(t => ({
+    ...t,
+    lockerKey: t.lockerKey || getLockerKey(t._id),
+  }))))
 }
 
-const pinnedThreads = computed(() => threads.value.filter(thread => pinnedThreadIds.value.includes(thread._id)))
+const pinnedThreads = computed(() => visibleThreads.value.filter(thread => pinnedThreadIds.value.includes(thread._id)))
 
 const searchInput = ref('')
 /** The threads that are not pinned and match the search. */
 const filteredThreads = computed(() => {
   const search = searchInput.value.toLowerCase()
-  return threads.value.filter(thread =>
+  return visibleThreads.value.filter(thread =>
     !pinnedThreadIds.value.includes(thread._id) && thread.title.toLowerCase().includes(search),
   )
 })
@@ -149,7 +148,7 @@ async function toggleFreeze(thread: Doc<'threads'>) {
       <ChatSidebarHeaderSearch v-model="searchInput" />
     </SidebarHeader>
     <SidebarContent class="p-2">
-      <SidebarGroup v-if="!threads?.length">
+      <SidebarGroup v-if="!visibleThreads.length">
         <div class="text-sm text-muted-foreground py-4 text-center">
           {{ isFetching
             ? $t('chat.sidebar.threads.loading')

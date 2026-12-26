@@ -7,7 +7,7 @@ import {
 } from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/command'
 import { useCSDContext } from '../ChatSearchDialog.vue'
 
-const { threads } = useChatContext()
+const { visibleThreads } = useChatContext()
 const { open } = useCSDContext()
 </script>
 
@@ -26,7 +26,7 @@ const { open } = useCSDContext()
       </template>
 
       <CSDItem
-        v-for="thread of threads"
+        v-for="thread of visibleThreads"
         :key="thread._id"
         :value="thread.title"
         @select="navigateTo({ path: `/chat/${thread._id}` }); open = false"

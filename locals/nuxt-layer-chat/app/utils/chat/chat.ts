@@ -7,7 +7,9 @@ import { createContext } from 'reka-ui'
 import { reactive } from 'vue'
 
 export interface ChatContext {
+  /** All that this browser stores, also of another account. Show `visibleThreads` instead. */
   threads: Ref<Doc<'threads'>[]>
+  visibleThreads: ComputedRef<Doc<'threads'>[]>
   threadsKeyed: ComputedRef<Record<Doc<'threads'>['_id'], Doc<'threads'>>>
   pinnedThreadIds: Ref<string[]>
   activeThread: ComputedRef<Doc<'threads'> | undefined>

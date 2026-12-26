@@ -75,6 +75,11 @@ export default mergeConfigs([commonUnoConfig, { /* app overrides */ }])
 * To keep a page out of search engines, the sitemap and `llms.txt`, set `robots: false` in the app's `routeRules`, as `frontend` does for `/test`.
 * An app with a `public/llms.txt` of its own keeps that one.
 
+## Sign-in and sign-out
+
+* Sign in with `navigateTo(getSignInUrl(), { external: true })`. People return to the same view, or to `getSignInUrl({ path: '/orders?page=3' })`.
+* Sign out with `signOut()`, never with a link to the API: it first runs the `auth:signOut` hook. A layer that keeps personal data in the browser clears it there, with `nuxtApp.hook('auth:signOut', async () => { ... })`. After 2 seconds people are signed out anyway.
+
 ## Authoring notes
 
 * Path options in `nuxt.config.ts` must be absolute — a layer's config aliases resolve against the app.

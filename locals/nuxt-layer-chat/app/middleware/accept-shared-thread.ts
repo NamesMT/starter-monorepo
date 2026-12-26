@@ -18,7 +18,12 @@ export default defineNuxtRouteMiddleware(async (to) => {
   if (!threadId || !lockerKey || !useRuntimeConfig().public.convexUrl)
     return
 
-  if (getLockerKey(threadId) === lockerKey)
+  const { $auth, $authReady } = useNuxtApp()
+  // Before it is known who opens the link, it would look like a guest's.
+  await $authReady
+
+  const receiver = threadReceiver(threadId)
+  if ((receiver === '' || (receiver && receiver === $auth.user?.id)) && getLockerKey(threadId) === lockerKey)
     return
 
   const convex = useConvexClient()
@@ -30,6 +35,9 @@ export default defineNuxtRouteMiddleware(async (to) => {
     await until(isFinished).toBeTruthy()
 
     const existingThread = threads.value.find(t => t._id === threadId)
+    if (comesFromSomeoneElse(thread, $auth.user?.id, !!existingThread))
+      markThreadReceived(threadId, $auth.user?.id)
+
     if (existingThread)
       Object.assign(existingThread, thread)
     else

@@ -24,12 +24,21 @@ await until(computed(() =>
 
 // ## Threads
 const threadIdRef = useThreadIdRef()
-const threadsKeyed = computed(() => keyBy(threads.value, '_id'))
+const nuxtApp = useNuxtApp()
+const visibleThreads = computed(() => threads.value.filter(thread =>
+  isThreadVisible(thread, nuxtApp.$auth.user?.id, threadReceiver),
+))
+watchEffect(() => {
+  const visibleIds = new Set(visibleThreads.value.map(thread => thread._id))
+  withholdLockerKeys(threads.value.map(thread => thread._id).filter(id => !visibleIds.has(id)))
+})
+
+const threadsKeyed = computed(() => keyBy(visibleThreads.value, '_id'))
 const activeThread = computed<Doc<'threads'> | undefined>(() => {
   if (!threadIdRef.value)
     return undefined
 
-  return threads.value.find(thread => thread._id === threadIdRef.value)
+  return visibleThreads.value.find(thread => thread._id === threadIdRef.value)
 })
 useHead({
   title: computed(() => activeThread.value?.title ?? '> New Chat'),
@@ -38,6 +47,15 @@ useHead({
     { 'http-equiv': 'x-dns-prefetch-control', 'content': 'off' },
   ],
 })
+
+/** Changes when an account leaves, so that the messages it had open go too. */
+const accountsLeft = ref(0)
+function closeAccount() {
+  threadIdRef.value = ''
+  ++accountsLeft.value
+}
+watch(() => nuxtApp.$auth.user?.id, (_, accountId) => accountId && closeAccount())
+onScopeDispose(nuxtApp.hook('auth:signOut', closeAccount))
 
 // ## Agents
 // TODO: load from backend
@@ -60,6 +78,7 @@ const activeAgent = computed(() => {
 
 provideChatContext({
   threads,
+  visibleThreads,
   threadsKeyed,
   pinnedThreadIds,
   activeThread,
@@ -78,8 +97,8 @@ provideChatContext({
     <ChatGlobalsProvider>
       <ChatHotkeysHook />
       <!-- Keyed: it asks for the threads once, as a user or as a guest. -->
-      <ChatSidebar :key="`${$auth.loggedIn}`" class="z-5" />
-      <ChatInterface class="h-full w-full" />
+      <ChatSidebar :key="$auth.user?.id ?? 'guest'" class="z-5" />
+      <ChatInterface :key="accountsLeft" class="h-full w-full" />
       <ChatFloatingMenu class="left-2 top-2 absolute z-10" />
     </ChatGlobalsProvider>
   </SidebarProvider>

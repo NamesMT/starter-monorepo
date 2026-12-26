@@ -3,6 +3,8 @@ import ChatRootApp from '#layers/nuxt-layer-chat/app/components/chat/ChatRootApp
 
 definePageMeta({
   title: 'pages.chat.title',
+  // One key for every thread: a new chat gets its address while it streams, and must not remount.
+  key: 'chat',
   layout: 'basic',
   middleware: [
     // Before any query: read as a guest, a signed-in visitor's threads look deleted.

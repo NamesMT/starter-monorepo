@@ -18,14 +18,33 @@ export default defineNuxtPlugin({
     if (import.meta.server)
       return
 
-    const { $auth, $authReady } = useNuxtApp()
+    const { $auth, $authReady, $refreshAuth } = useNuxtApp()
     const convexVueContext = inject<ConvexVueContext>('convex-vue')!
     convexVueContext.initClient(convexVueContext.options)
     $authReady.then(() => {
-      // Again on every sign-in or out: without a token, Convex stops asking for one.
-      watch(() => $auth.loggedIn, () => {
-        convexVueContext.clientRef.value?.setAuth(async () => $auth.token)
-      }, { immediate: true })
+      let gaveUp = false
+      const setAuth = () => {
+        gaveUp = false
+        convexVueContext.clientRef.value?.setAuth(
+          async ({ forceRefreshToken }) => {
+            if (forceRefreshToken && $auth.loggedIn)
+              await $refreshAuth()
+            return $auth.token
+          },
+          (isAuthenticated) => { gaveUp = !isAuthenticated },
+        )
+      }
+
+      // Without a token it accepts, Convex stops asking for one. So again for every other person, and
+      // after it gave up (offline when the token expired) only once there is another token to try.
+      watch(() => [$auth.user?.id, $auth.token] as const, ([id], [oldId]) => {
+        // `setAuth` alone would leave the connection signed in as the previous person.
+        if (oldId && id !== oldId)
+          convexVueContext.clientRef.value?.client.clearAuth()
+        if (id !== oldId || gaveUp)
+          setAuth()
+      })
+      setAuth()
     })
   },
 })

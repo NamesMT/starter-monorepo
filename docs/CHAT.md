@@ -26,6 +26,16 @@ Consequences:
 - Whoever holds a guest thread's key **is** that guest. A signed-in user's thread stays theirs: with
   its share link others can read and write, but not edit, regenerate, freeze or delete. **New link** in
   the share dialog replaces the key, which ends the access of everyone who has the old link.
+- Signing in makes the guest's own threads part of the account, but never a thread that was opened by its
+  share link: that one stays with the person who shared it. The browser remembers who opened it (`received_<id>` in
+  `localStorage`), so this also holds for a guest who opens a link and signs in later. The mark can't tell
+  who made the thread, so your own guest thread, opened by its link on another device, is not claimed there.
+- Signing out removes the account's threads, those it opened by a share link, and their keys from the
+  browser. Other open tabs follow when they are looked at again. Guest threads and what a guest received stay. If the session ends while the site is closed, those threads stay stored, but they are
+  neither shown nor opened with their saved key until their owner is signed in again. The same goes for the
+  time the API cannot say who is signed in, so nothing is lost by it.
+- A thread that was opened by its link before the browser marked them counts as the guest's own if it has no
+  account. If it belongs to an account, it is hidden until its link is opened again.
 - The per-caller rate limit uses the user or the `lockerKey`, and new threads are free, so a guest can
   get around it. `aiChatGlobal` in `chat/utils/rate-limiter.ts` limits all callers together; lower it where
   the deployment is public. The same file limits new threads, titles and upload URLs.

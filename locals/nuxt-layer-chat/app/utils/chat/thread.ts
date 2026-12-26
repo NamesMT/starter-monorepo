@@ -109,6 +109,29 @@ export async function migrateThreadToUser(convex: ConvexClient | ConvexHttpClien
   })
 }
 
+/** Whether each claim made in this tab succeeded, by thread id. */
+const claims = new Map<string, Promise<boolean>>()
+
+/** Gives a guest's thread to the signed-in user. Whether it worked. */
+export function claimThread(convex: ConvexClient | ConvexHttpClient, args: MigrateThreadToUserArgs) {
+  const claim = migrateThreadToUser(convex, args).then(() => true, () => false)
+  claims.set(args.threadId, claim)
+  return claim
+}
+
+/** The threads claimed in this tab. Waits a second at most for claims that are on their way. */
+export async function settledClaims() {
+  const claimedIds = new Set<string>()
+  await Promise.race([
+    Promise.all([...claims].map(async ([id, claim]) => {
+      if (await claim)
+        claimedIds.add(id)
+    })),
+    new Promise(resolve => setTimeout(resolve, 1000)),
+  ])
+  return claimedIds
+}
+
 export interface GenerateThreadTitleArgs {
   threadId: Id<'threads'>
   lockerKey?: string

@@ -30,7 +30,17 @@ export default defineNuxtPlugin({
       token: null,
     }) as Reactive<AuthState>
 
-    async function refreshAuth() {
+    let refreshTimer: ReturnType<typeof setTimeout> | undefined
+    let refreshing: Promise<void> | undefined
+
+    /** Asks the backend now. Callers share one request, and it replaces the scheduled one. */
+    function refreshAuth() {
+      return refreshing ??= loadAuth().finally(() => { refreshing = undefined })
+    }
+
+    async function loadAuth() {
+      clearTimeout(refreshTimer)
+
       // `undefined` means the backend could not tell, which is not the same as signed out.
       const authState = await hcParse(authApi.authState.$get()).catch(() => undefined)
 
@@ -49,7 +59,7 @@ export default defineNuxtPlugin({
         auth.token = null
       }
 
-      setTimeout(refreshAuth, authState
+      refreshTimer = setTimeout(refreshAuth, authState
         ? authRefreshDelay(auth.token)
         : 60_000)
     }
@@ -66,10 +76,19 @@ export default defineNuxtPlugin({
         ])
       : Promise.resolve()
 
+    // The person may have signed in or out in another tab meanwhile.
+    if (import.meta.client) {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible')
+          refreshAuth()
+      })
+    }
+
     return {
       provide: {
         auth,
         authReady,
+        refreshAuth,
       },
     }
   },
