@@ -7,6 +7,13 @@ Cette action ne peut pas être annulée.","Вы уверены, что хоти�
 Hành động này không thể hoàn tác.","您确定要删除“{name}”吗？
 此操作无法撤销。"
 chat.alert.deleteThread.title,,Delete Thread,Eliminar conversación,Supprimer la conversation,Удалить тему,Xóa Chủ Đề,删除话题
+chat.alert.removeThread.description,"{name} is the title","Remove ""{name}"" from the list in this browser?
+The thread is not deleted. To see it again, open its link.","¿Quitar ""{name}"" de la lista de este navegador?
+El hilo no se elimina. Para volver a verlo, abre su enlace.","Retirer ""{name}"" de la liste de ce navigateur ?
+La discussion n'est pas supprimée. Pour la revoir, ouvrez son lien.","Убрать ""{name}"" из списка в этом браузере?
+Тема не будет удалена. Чтобы снова её увидеть, откройте её ссылку.","Gỡ ""{name}"" khỏi danh sách trong trình duyệt này?
+Chủ đề không bị xóa. Để xem lại, hãy mở liên kết của nó.","要从此浏览器的列表中移除“{name}”吗？
+该话题不会被删除。要再次查看，请打开它的链接。"
 chat.alert.shareThread.description,,"Are you sure you want to share ""{name}""?
 Anyone with the link can read the whole thread and write in it. They cannot edit, regenerate, freeze or delete anything.","¿Estás seguro de que quieres compartir ""{name}""?
 Cualquiera que tenga el enlace podrá leer todo el hilo y escribir en él. No podrá editar, regenerar, congelar ni eliminar nada.","Êtes-vous sûr de vouloir partager ""{name}"" ?
@@ -132,7 +139,10 @@ chat.thread.delete,,Delete Thread,Eliminar conversación,Supprimer la conversati
 chat.thread.freeze,,Freeze thread,Congelar hilo,Geler la discussion,Заморозить тему,Đóng băng chủ đề,冻结线程
 chat.thread.frozen,,Thread is frozen,El hilo está congelado,La discussion est gelée,Тема заморожена,Chủ đề đã được đóng băng,线程已冻结
 chat.thread.frozenWithDescription,,"Thread is frozen, new messages will create a new branch","El hilo está congelado, los nuevos mensajes crearán una nueva rama","La discussion est gelée, les nouveaux messages créeront une nouvelle branche","Тема заморожена, новые сообщения создадут новую ветку","Chủ đề đã bị đóng băng, tin nhắn mới sẽ tạo một nhánh mới",线程已冻结，新消息将创建一个新分支
+chat.thread.menu,Label of the button that opens the menu of a thread,Thread options,Opciones del hilo,Options de la discussion,Действия с темой,Tùy chọn chủ đề,话题选项
 chat.thread.pin,,Pin Thread,Fijar conversación,Épingler la conversation,Закрепить тему,Ghim chủ đề,置顶话题
+chat.thread.remove,For a thread that someone else shared: it is not deleted,Remove from my list,Quitar de mi lista,Retirer de ma liste,Убрать из моего списка,Gỡ khỏi danh sách của tôi,从我的列表中移除
+chat.thread.rename,,Rename thread,Cambiar nombre del hilo,Renommer la discussion,Переименовать тему,Đổi tên chủ đề,重命名话题
 chat.thread.share,,Share thread,Compartir hilo,Partager la discussion,Поделиться дискуссией,Chia sẻ chủ đề,共享线程
 chat.thread.unfreeze,,Unfreeze thread,Descongelar hilo,Dégeler la discussion,Разморозить тему,Giải băng chủ đề,解冻线程
 chat.thread.unpin,,Unpin Thread,Desfijar conversación,Désépingler la conversation,Открепить тему,Bỏ ghim chủ đề,取消置顶话题

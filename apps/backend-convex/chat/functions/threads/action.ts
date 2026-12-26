@@ -21,6 +21,8 @@ export const generateTitle = action({
     // Spends the deployment's own OpenRouter key, so the access check must run first: only a
     // thread the caller can prove access to reaches the model call.
     const thread = await ctx.runQuery(api.threads.get, { threadId: args.threadId, lockerKey: args.lockerKey })
+    if (thread.isRenamed)
+      return
 
     const userIdentity = await ctx.auth.getUserIdentity()
     await rateLimiter.limit(ctx, 'generateTitle', { key: userIdentity?.subject ?? args.lockerKey, throws: true })

@@ -9,23 +9,18 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/alert-dialog'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/tooltip'
 
-const {
-  thread,
-  tipOnly,
-} = defineProps<{
+const { thread } = defineProps<{
   thread: Doc<'threads'>
-  tipOnly?: boolean
 }>()
 
-const { $auth } = useNuxtApp()
+const emit = defineEmits<{
+  closeAutoFocus: [event: Event]
+}>()
+
+const open = defineModel<boolean>('open', { required: true })
+
 const convex = useConvexClient()
 const threadIdRef = useThreadIdRef()
 const { threads } = useChatContext()
@@ -42,25 +37,14 @@ async function _deleteThread() {
       : getLockerKey(thread._id),
   })
 }
+
+// Shift-click skips the dialog.
+defineExpose({ skipDialog: _deleteThread })
 </script>
 
 <template>
-  <AlertDialog>
-    <Tooltip>
-      <AlertDialogTrigger v-show="!thread.userId || (thread.userId === $auth?.user?.id)" as-child>
-        <TooltipTrigger as-child @pointerdown.stop.prevent @click.shift.stop.prevent="_deleteThread()">
-          <slot />
-        </TooltipTrigger>
-      </AlertDialogTrigger>
-      <TooltipContent side="bottom" :side-offset="6">
-        <p class="text-center whitespace-pre-line">
-          {{ tipOnly
-            ? $t('tip.holdShift')
-            : `${$t('chat.thread.delete')}\n${$t('tip.holdShift')}` }}
-        </p>
-      </TooltipContent>
-    </Tooltip>
-    <AlertDialogContent>
+  <AlertDialog v-model:open="open">
+    <AlertDialogContent @close-auto-focus="emit('closeAutoFocus', $event)">
       <AlertDialogHeader>
         <AlertDialogTitle>{{ $t('chat.alert.deleteThread.title') }}</AlertDialogTitle>
         <AlertDialogDescription class="whitespace-pre-line">

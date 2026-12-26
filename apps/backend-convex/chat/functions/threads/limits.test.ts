@@ -72,3 +72,15 @@ it('does not generate a title without the key for it', async () => {
 
   await expect((generateTitle as any)._handler({}, { threadId: 't1' })).resolves.toBeUndefined()
 })
+
+it('spends nothing on a title for a thread that its owner named', async () => {
+  vi.stubEnv('OPENROUTER_API_KEY', 'key')
+  const runMutation = vi.fn()
+  const ctx = {
+    runQuery: async () => ({ ...thread, isRenamed: true }),
+    runMutation,
+  }
+
+  await (generateTitle as any)._handler(ctx, { threadId: 't1', lockerKey: 'k' })
+  expect(runMutation).not.toHaveBeenCalled()
+})

@@ -9,6 +9,11 @@ import { assertThreadAccess, assertThreadOwner, canRotateAnonymousLockerKey } fr
 /** In characters. The first message is the first title, however long it is. */
 const MAX_TITLE_LENGTH = 200
 
+/** By code point: half an emoji cannot be stored. */
+function shortenTitle(title: string) {
+  return Array.from(title).slice(0, MAX_TITLE_LENGTH).join('')
+}
+
 export const create = mutation({
   args: {
     title: v.string(),
@@ -28,8 +33,7 @@ export const create = mutation({
 
     const threadId = await ctx.db.insert('threads', {
       sessionId: args.sessionId,
-      // By code point: half an emoji cannot be stored.
-      title: Array.from(args.title).slice(0, MAX_TITLE_LENGTH).join(''),
+      title: shortenTitle(args.title),
       timestamp: Date.now(),
       lockerKey,
       userId,
@@ -134,6 +138,30 @@ export const branchThreadFromMessage = mutation({
     }))
 
     return { threadId: newThreadId, lockerKey }
+  },
+})
+
+/** Returns the title as it was stored. */
+export const rename = mutation({
+  args: {
+    threadId: v.id('threads'),
+    lockerKey: v.optional(v.string()),
+    title: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const thread = await ctx.db.get('threads', args.threadId)
+    if (!thread)
+      throw new ConvexError('Thread not found')
+
+    await assertThreadAccess(ctx, { thread, lockerKey: args.lockerKey })
+    assertThreadOwner(thread, { userIdentity: await ctx.auth.getUserIdentity(), lockerKey: args.lockerKey })
+
+    const title = shortenTitle(args.title.trim())
+    if (!title)
+      throw new ConvexError('The title is empty')
+
+    await ctx.db.patch('threads', args.threadId, { title, isRenamed: true })
+    return title
   },
 })
 

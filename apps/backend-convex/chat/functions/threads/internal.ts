@@ -7,6 +7,7 @@ import { deleteInBatches } from '../shared/batch-delete'
 export const updateThreadInfo = internalMutation({
   args: {
     threadId: v.id('threads'),
+    /** Generated: it does not replace one set by hand. */
     title: v.optional(v.string()),
     timestamp: v.optional(v.number()),
   },
@@ -17,7 +18,9 @@ export const updateThreadInfo = internalMutation({
 
     await ctx.db.patch('threads', args.threadId, {
       ...clearUndefined({
-        title: args.title,
+        title: thread.isRenamed
+          ? undefined
+          : args.title,
         timestamp: args.timestamp,
       }),
     })

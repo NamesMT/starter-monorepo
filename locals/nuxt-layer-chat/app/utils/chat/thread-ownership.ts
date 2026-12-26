@@ -31,6 +31,17 @@ export function isThreadClaimable(thread: Thread, receiverOf: ReceiverOf) {
   return !thread.userId && receiverOf(thread._id) === undefined
 }
 
+/** Whether the viewer can take a received thread off the list. One that the server lists for them would come back. */
+export function isThreadRemovable(
+  thread: Thread & Pick<Doc<'threads'>, 'sessionId'>,
+  { viewerId, sessionId }: { viewerId: string | undefined, sessionId: string },
+  receiverOf: ReceiverOf,
+) {
+  return receiverOf(thread._id) !== undefined
+    && thread.sessionId !== sessionId
+    && !(thread.userId && thread.userId === viewerId)
+}
+
 /** Whether a stored thread leaves the browser when this account signs out. What a guest received stays. */
 export function isThreadForgotten(thread: Thread, accountId: string | undefined, receiverOf: ReceiverOf) {
   return !!(receiverOf(thread._id) ?? thread.userId) || (!!thread.userId && thread.userId === accountId)

@@ -5,8 +5,8 @@ import { computed, defineComponent, h, nextTick, onScopeDispose, reactive, ref, 
 import ChatRootApp from '../app/components/chat/ChatRootApp.vue'
 import ChatSidebar from '../app/components/chat/ChatSidebar.vue'
 import { claimThread } from '../app/utils/chat/thread'
-import { comesFromSomeoneElse, forgetAccountThreads, isThreadClaimable, isThreadForgotten, isThreadVisible, leavingAccount, mergeThreads } from '../app/utils/chat/thread-ownership'
-import { getLockerKey, markThreadReceived, setLockerKey, threadReceiver, withholdLockerKeys } from '../app/utils/chat/utils'
+import { comesFromSomeoneElse, forgetAccountThreads, isThreadClaimable, isThreadForgotten, isThreadRemovable, isThreadVisible, leavingAccount, mergeThreads } from '../app/utils/chat/thread-ownership'
+import { forgetLockerKey, getLockerKey, markThreadReceived, setLockerKey, threadReceiver, withholdLockerKeys } from '../app/utils/chat/utils'
 
 const db = vi.hoisted(() => ({ threads: [] as any[], fails: false }))
 const convexQuery = vi.hoisted(() => ({ current: undefined as any }))
@@ -110,6 +110,20 @@ describe('the rules', () => {
       thread('ann', 'ann'),
     ]
     expect(ids(stored.filter(t => isThreadClaimable(t, receiverOf)))).toEqual(['guest'])
+  })
+
+  it('removes received threads only, and none that the server would list again', () => {
+    const isRemovable = (t: any, viewerId?: string) => isThreadRemovable({ sessionId: '', ...t }, { viewerId, sessionId: 'here' }, receiverOf)
+    expect(isRemovable(thread('received', 'bob'), 'ann')).toBe(true)
+    expect(isRemovable(thread('received'))).toBe(true)
+    expect(isRemovable(thread('ann-received'), 'ann')).toBe(true)
+
+    expect(isRemovable(thread('guest'))).toBe(false)
+    expect(isRemovable(thread('received-ann', 'ann'), 'ann')).toBe(false)
+    expect(isRemovable({
+      ...thread('received'),
+      sessionId: 'here',
+    })).toBe(false)
   })
 
   it('forgets what belongs to an account, also when it was opened by its own link', () => {
@@ -259,6 +273,16 @@ describe('opening a share link', () => {
 
   it('marks a guest\'s thread as received and saves its key', async () => {
     await open(thread('theirs'), 'ann')
+    expect(threadReceiver('theirs')).toBe('ann')
+    expect(getLockerKey('theirs')).toBe('key')
+    expect(ids(db.threads)).toEqual(['theirs'])
+  })
+
+  it('opens a thread again that was removed from the list', async () => {
+    await open(thread('theirs', 'bob'), 'ann')
+    forgetLockerKey('theirs')
+    db.threads = []
+    await open(thread('theirs', 'bob'), 'ann')
     expect(threadReceiver('theirs')).toBe('ann')
     expect(getLockerKey('theirs')).toBe('key')
     expect(ids(db.threads)).toEqual(['theirs'])

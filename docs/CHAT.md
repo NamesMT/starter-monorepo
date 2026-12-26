@@ -5,7 +5,7 @@ The AI chat lives in `apps/backend-convex/chat` (model calls, persistence) and t
 It is made for a person, a family or a small group who host it themselves:
 
 - Guests can chat without an account. Threads can be shared by link, and several people can write in one at the same time.
-- Threads can be branched, pinned and frozen. A reply goes on after a reload, and the next question doesn't have to wait for it.
+- Threads can be renamed, branched, pinned and frozen. A reply goes on after a reload, and the next question doesn't have to wait for it.
 - It answers without an AI key through a [free chain](#the-hosted-free-tier). Users can add their own keys for the built-in providers, and [any compatible one](#custom-providers).
 
 ## Shape
@@ -24,12 +24,14 @@ and `assertThreadAccess` then lets `lockerKey` stand in for identity.
 Consequences:
 
 - Whoever holds a guest thread's key **is** that guest. A signed-in user's thread stays theirs: with
-  its share link others can read and write, but not edit, regenerate, freeze or delete. **New link** in
+  its share link others can read and write, but not edit, regenerate, rename, freeze or delete. **New link** in
   the share dialog replaces the key, which ends the access of everyone who has the old link.
 - Signing in makes the guest's own threads part of the account, but never a thread that was opened by its
   share link: that one stays with the person who shared it. The browser remembers who opened it (`received_<id>` in
   `localStorage`), so this also holds for a guest who opens a link and signs in later. The mark can't tell
   who made the thread, so your own guest thread, opened by its link on another device, is not claimed there.
+- **Remove from my list** in the menu of a received thread forgets it in this browser, with its key and that mark.
+  The thread itself stays, and its link opens it again.
 - Signing out removes the account's threads, those it opened by a share link, and their keys from the
   browser. Other open tabs follow when they are looked at again. Guest threads and what a guest received stay. If the session ends while the site is closed, those threads stay stored, but they are
   neither shown nor opened with their saved key until their owner is signed in again. The same goes for the
@@ -41,7 +43,7 @@ Consequences:
   the deployment is public. The same file limits new threads, titles and upload URLs.
 - A new thread's title is written by `openrouter/free` with the deployment's `OPENROUTER_API_KEY`, from
   the first 200 characters of the first message, whichever provider the user picked. Without that key the
-  message itself stays the title.
+  message itself stays the title. A title that the owner set by hand is never replaced (`threads.isRenamed`).
 
 ## Users' own API keys
 

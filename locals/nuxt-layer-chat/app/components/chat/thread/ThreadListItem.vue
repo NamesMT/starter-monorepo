@@ -6,6 +6,12 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/context-menu'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/dropdown-menu'
 import { useSidebar } from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/sidebar'
 
 const { thread, pinned } = defineProps<{
@@ -18,7 +24,69 @@ const emit = defineEmits<{
   toggleFreeze: []
 }>()
 
+const { $auth, $init } = useNuxtApp()
 const sidebarContext = useSidebar()
+
+const isOwner = computed(() => !thread.userId || thread.userId === $auth.user?.id)
+const isRemovable = computed(() => isThreadRemovable(thread, { viewerId: $auth.user?.id, sessionId: $init.sessionId }, threadReceiver))
+
+const isRenameOpen = ref(false)
+const isShareOpen = ref(false)
+const isDeleteOpen = ref(false)
+const isRemoveOpen = ref(false)
+const shareDialog = useTemplateRef('shareDialog')
+const deleteDialog = useTemplateRef('deleteDialog')
+
+function share({ shiftKey }: MouseEvent) {
+  if (shiftKey)
+    shareDialog.value?.skipDialog()
+  else
+    isShareOpen.value = true
+}
+
+function del({ shiftKey }: MouseEvent) {
+  if (shiftKey)
+    deleteDialog.value?.skipDialog()
+  else
+    isDeleteOpen.value = true
+}
+
+/** The same for the button and the context menu. */
+const menuItems = computed<{ label: string, run: (event: MouseEvent) => void, canSkipDialog?: boolean }[]>(() => [
+  {
+    label: pinned ? 'chat.thread.unpin' : 'chat.thread.pin',
+    run: () => emit('togglePin'),
+  },
+  ...isOwner.value
+    ? [
+        {
+          label: 'chat.thread.rename',
+          run: () => { isRenameOpen.value = true },
+        },
+        { label: 'chat.thread.share', run: share, canSkipDialog: true },
+        {
+          label: thread.frozen ? 'chat.thread.unfreeze' : 'chat.thread.freeze',
+          run: () => emit('toggleFreeze'),
+        },
+        { label: 'chat.thread.delete', run: del, canSkipDialog: true },
+      ]
+    : [],
+  ...isRemovable.value
+    ? [
+        {
+          label: 'chat.thread.remove',
+          run: () => { isRemoveOpen.value = true },
+        },
+      ]
+    : [],
+])
+
+const menuButton = useTemplateRef('menuButton')
+/** The menu item that opened the dialog is gone, so the dialog would leave the focus nowhere. */
+function returnFocus(event: Event) {
+  event.preventDefault()
+  menuButton.value?.$el.focus({ preventScroll: true })
+}
 
 /** Room for the icons, which cannot be inside the link as they are links and buttons themselves. */
 const titleIndent = computed(() => {
@@ -35,7 +103,7 @@ const titleIndent = computed(() => {
           <!-- Using [&.active] instead of :active-class because of reactivity bug -->
           <NuxtLink
             :to="`/chat/${thread._id}`"
-            class="py-2 pr-3 kit-focus rounded-md block transition-colors [&.router-link-exact-active]:(text-sidebar-accent-foreground font-semibold bg-sidebar-accent) group-hover/thread:bg-sidebar-accent"
+            class="py-2 pr-3 kit-focus rounded-md block transition-colors [&.router-link-exact-active]:(text-sidebar-accent-foreground font-semibold bg-sidebar-accent) [@media(hover:none)]:pr-10 group-hover/thread:bg-sidebar-accent"
             :class="titleIndent"
             @click="sidebarContext.setOpenMobile(false)"
           >
@@ -58,12 +126,12 @@ const titleIndent = computed(() => {
 
           <!-- Clipped rather than hidden, so that focusing a button before it slid in cannot scroll this. -->
           <div class="rounded-md pointer-events-none inset-0 absolute overflow-clip">
-            <div class="px-2 pr-1 will-change-transform bg-sidebar-accent flex gap-1 h-full pointer-events-auto translate-x-[calc(100%+1rem)] transition-transform items-center right-0 top-0 absolute group-hover/thread:translate-x-0 has-[:focus-visible]:translate-x-0">
+            <div class="px-2 pr-1 will-change-transform bg-sidebar-accent flex gap-1 h-full pointer-events-auto translate-x-[calc(100%+1rem)] transition-transform items-center right-0 top-0 absolute [@media(hover:none)]:bg-transparent [@media(hover:none)]:translate-x-0 group-hover/thread:translate-x-0 has-[:focus-visible]:translate-x-0 has-[[aria-expanded=true]]:translate-x-0">
               <div class="opacity-0 h-12 w-8 pointer-events-none transition-opacity bottom-0 right-[100%] top-0 absolute from-sidebar-accent to-transparent bg-gradient-to-l [:has(:focus-visible)>&]:opacity-100 group-hover/thread:opacity-100" />
               <Tooltip>
                 <TooltipTrigger as-child>
                   <Button
-                    variant="ghost" size="icon" class="size-7 transition-none hover:bg-foreground/10!"
+                    variant="ghost" size="icon" class="size-7 transition-none [@media(hover:none)]:hidden hover:bg-foreground/10!"
                     :aria-label="pinned ? $ts('chat.thread.unpin') : $ts('chat.thread.pin')"
                     @click="emit('togglePin')"
                   >
@@ -74,33 +142,63 @@ const titleIndent = computed(() => {
                   <p>{{ pinned ? $t('chat.thread.unpin') : $t('chat.thread.pin') }}</p>
                 </TooltipContent>
               </Tooltip>
-              <DeleteThreadAlertDialog :thread>
-                <Button variant="ghost" size="icon" class="size-7 transition-none" :aria-label="$ts('chat.thread.delete')">
-                  <div class="i-hugeicons:cancel-01" />
-                </Button>
-              </DeleteThreadAlertDialog>
+              <Tooltip v-if="isOwner">
+                <TooltipTrigger as-child>
+                  <Button
+                    variant="ghost" size="icon" class="size-7 transition-none [@media(hover:none)]:hidden"
+                    :aria-label="$ts('chat.thread.delete')"
+                    @click="del"
+                  >
+                    <div class="i-hugeicons:cancel-01" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" :side-offset="6">
+                  <p class="text-center whitespace-pre-line">
+                    {{ `${$t('chat.thread.delete')}\n${$t('tip.holdShift')}` }}
+                  </p>
+                </TooltipContent>
+              </Tooltip>
+              <DropdownMenu>
+                <DropdownMenuTrigger as-child>
+                  <Button
+                    ref="menuButton"
+                    variant="ghost" size="icon" class="size-7 transition-none hover:bg-foreground/10!"
+                    :aria-label="$ts('chat.thread.menu')"
+                  >
+                    <div class="i-hugeicons:more-horizontal" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem
+                    v-for="item in menuItems" :key="item.label"
+                    :title="item.canSkipDialog ? $ts('tip.holdShift') : undefined"
+                    @click="item.run"
+                  >
+                    {{ $t(item.label) }}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
         </div>
       </ContextMenuTrigger>
       <ContextMenuContent>
-        <ContextMenuItem @click="emit('togglePin')">
-          {{ pinned ? $t('chat.thread.unpin') : $t('chat.thread.pin') }}
-        </ContextMenuItem>
-        <ContextMenuItem @select.prevent>
-          <DeleteThreadAlertDialog :thread>
-            <p>{{ $t('chat.thread.delete') }}</p>
-          </DeleteThreadAlertDialog>
-        </ContextMenuItem>
-        <ContextMenuItem @click="emit('toggleFreeze')">
-          {{ thread.frozen ? $t('chat.thread.unfreeze') : $t('chat.thread.freeze') }}
-        </ContextMenuItem>
-        <ContextMenuItem @select.prevent>
-          <ShareThreadAlertDialog :thread :tip-only="true">
-            <p>{{ $t('chat.thread.share') }}</p>
-          </ShareThreadAlertDialog>
+        <ContextMenuItem
+          v-for="item in menuItems" :key="item.label"
+          :title="item.canSkipDialog ? $ts('tip.holdShift') : undefined"
+          @click="item.run"
+        >
+          {{ $t(item.label) }}
         </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>
+
+    <!-- Not inside a menu, which takes its content away when it closes. -->
+    <template v-if="isOwner">
+      <RenameThreadDialog v-model:open="isRenameOpen" :thread @close-auto-focus="returnFocus" />
+      <ShareThreadAlertDialog ref="shareDialog" v-model:open="isShareOpen" :thread @close-auto-focus="returnFocus" />
+      <DeleteThreadAlertDialog ref="deleteDialog" v-model:open="isDeleteOpen" :thread @close-auto-focus="returnFocus" />
+    </template>
+    <RemoveThreadAlertDialog v-if="isRemovable" v-model:open="isRemoveOpen" :thread @close-auto-focus="returnFocus" />
   </li>
 </template>

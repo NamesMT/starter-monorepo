@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { api } from '../../../convex/_generated/api'
+import { api, internal } from '../../../convex/_generated/api'
 import { createConvexTest } from '../../../utils/convex-test'
 import { canRotateAnonymousLockerKey, ownerMismatch } from './utils'
 
@@ -49,6 +49,57 @@ describe('canRotateAnonymousLockerKey', () => {
   it('refuses when the thread has no key to prove', () => {
     expect(canRotateAnonymousLockerKey({}, undefined)).toBe(false)
     expect(canRotateAnonymousLockerKey({}, 'locker_any')).toBe(false)
+  })
+})
+
+describe('rename', () => {
+  async function setup(userId?: string) {
+    const t = createConvexTest()
+    const threadId = await t.run(ctx => ctx.db.insert('threads', {
+      sessionId: 's',
+      title: 'First message',
+      timestamp: 1,
+      lockerKey: 'k',
+      userId,
+    }))
+    const title = async () => (await t.run(ctx => ctx.db.get('threads', threadId)))!.title
+    return { t, threadId, title }
+  }
+
+  it('is for the owner, not for everyone with the share link', async () => {
+    const { t, threadId, title } = await setup('owner')
+    const args = { threadId, lockerKey: 'k', title: ' Mine ' }
+    await expect(t.withIdentity({ subject: 'other' }).mutation(api.threads.rename, args)).rejects.toThrow('Only the thread owner')
+    await expect(t.mutation(api.threads.rename, args)).rejects.toThrow('Only the thread owner')
+    expect(await title()).toBe('First message')
+
+    expect(await t.withIdentity({ subject: 'owner' }).mutation(api.threads.rename, args)).toBe('Mine')
+    expect(await title()).toBe('Mine')
+  })
+
+  it('needs the right key of a guest thread, and a title', async () => {
+    const { t, threadId, title } = await setup()
+    await expect(t.mutation(api.threads.rename, { threadId, lockerKey: 'wrong', title: 'X' })).rejects.toThrow('not authorized')
+    await expect(t.mutation(api.threads.rename, { threadId, lockerKey: 'k', title: '  ' })).rejects.toThrow('title')
+    expect(await title()).toBe('First message')
+
+    await t.mutation(api.threads.rename, {
+      threadId,
+      lockerKey: 'k',
+      title: 'x'.repeat(300),
+    })
+    expect(await title()).toBe('x'.repeat(200))
+  })
+
+  it('keeps its title when a generated one arrives later', async () => {
+    const { t, threadId, title } = await setup()
+    await t.mutation(internal.threads.updateThreadInfo, { threadId, title: 'Generated' })
+    expect(await title()).toBe('Generated')
+
+    await t.mutation(api.threads.rename, { threadId, lockerKey: 'k', title: 'Generated' })
+    await t.mutation(internal.threads.updateThreadInfo, { threadId, title: 'Late', timestamp: 5 })
+    expect(await title()).toBe('Generated')
+    expect((await t.run(ctx => ctx.db.get('threads', threadId)))!.timestamp).toBe(5)
   })
 })
 

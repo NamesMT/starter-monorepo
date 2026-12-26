@@ -15,6 +15,8 @@ export const chatTables = {
     // The initial session ID of the user that created the thread, warning: also used as "password" to list threads for now.
     sessionId: v.string(),
     title: v.string(),
+    /** The owner chose the title, so a generated one must not replace it. */
+    isRenamed: v.optional(v.boolean()),
     timestamp: v.number(),
     userId: v.optional(v.string()),
     lockerKey: v.optional(v.string()),

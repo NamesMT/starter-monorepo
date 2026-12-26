@@ -76,6 +76,20 @@ export async function deleteThread(convex: ConvexClient | ConvexHttpClient, {
   })
 }
 
+export interface RenameThreadArgs {
+  threadId: Id<'threads'>
+  lockerKey?: string
+  title: string
+}
+/** Returns the title as the server stored it. */
+export async function renameThread(convex: ConvexClient | ConvexHttpClient, { threadId, lockerKey, title }: RenameThreadArgs) {
+  return await convex.mutation(api.threads.rename, {
+    threadId,
+    lockerKey,
+    title,
+  })
+}
+
 export interface FreezeThreadArgs {
   threadId: Id<'threads'>
   lockerKey?: string

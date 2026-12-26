@@ -10,29 +10,27 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/alert-dialog'
 import Button from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/button/Button.vue'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/tooltip'
 
-const {
-  thread,
-  tipOnly,
-} = defineProps<{
+const { thread } = defineProps<{
   thread: Doc<'threads'>
-  tipOnly?: boolean
 }>()
 
-const { $auth } = useNuxtApp()
+const emit = defineEmits<{
+  closeAutoFocus: [event: Event]
+}>()
+
+const open = defineModel<boolean>('open', { required: true })
+
 const convex = useConvexClient()
 const { ts } = useI18n()
 
-const open = ref(false)
 const isLinkShown = ref(false)
+watch(open, (isOpen) => {
+  if (isOpen)
+    isLinkShown.value = false
+})
 
 const localLockerKey = useLockerKey(() => thread._id)
 // The server only lists the key of an account's thread; that of a guest is only in this browser.
@@ -92,29 +90,14 @@ async function shareAndCopy() {
   else
     toast.error(ts('chat.toast.copyFailed'))
 }
+
+// Shift-click skips the dialog.
+defineExpose({ skipDialog: shareAndCopy })
 </script>
 
 <template>
   <AlertDialog v-model:open="open">
-    <Tooltip>
-      <AlertDialogTrigger v-show="!thread.userId || (thread.userId === $auth?.user?.id)" as-child>
-        <TooltipTrigger
-          as-child
-          @pointerdown.stop.prevent
-          @click.shift.stop.prevent="shareAndCopy()"
-        >
-          <slot />
-        </TooltipTrigger>
-      </AlertDialogTrigger>
-      <TooltipContent side="bottom" :side-offset="6">
-        <p class="text-center whitespace-pre-line">
-          {{ tipOnly
-            ? $t('tip.holdShift')
-            : `${$t('chat.thread.share')}\n${$t('tip.holdShift')}` }}
-        </p>
-      </TooltipContent>
-    </Tooltip>
-    <AlertDialogContent>
+    <AlertDialogContent @close-auto-focus="emit('closeAutoFocus', $event)">
       <AlertDialogHeader>
         <AlertDialogTitle>{{ $t('chat.alert.shareThread.title') }}</AlertDialogTitle>
         <AlertDialogDescription class="whitespace-pre-line">
