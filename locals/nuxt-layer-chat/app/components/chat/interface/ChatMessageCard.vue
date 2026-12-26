@@ -153,7 +153,7 @@ const isGenerating = computed(() =>
 
     <div
       v-if="message.role === 'user'"
-      class="opacity-0 flex gap-1 transition-opacity top-100% absolute group-focus-within/message:opacity-100 group-hover/message:opacity-100"
+      class="opacity-0 flex gap-1 transition-opacity top-100% absolute [@media(hover:none)]:opacity-100 group-focus-within/message:opacity-100 group-hover/message:opacity-100"
     >
       <div v-if="message.context?.from" class="text-xs text-muted-foreground mr-2 self-center">
         {{ message.context.from }}
@@ -163,7 +163,7 @@ const isGenerating = computed(() =>
 
     <div
       v-else
-      class="opacity-0 flex gap-1 transition-opacity bottom-2 left-2 absolute group-focus-within/message:opacity-100 group-hover/message:opacity-100"
+      class="opacity-0 flex gap-1 transition-opacity bottom-2 left-2 absolute [@media(hover:none)]:opacity-100 group-focus-within/message:opacity-100 group-hover/message:opacity-100"
     >
       <CardCopyButton :message />
       <CardBranchOffButton :message @click="emit('branchOffClicked')" />

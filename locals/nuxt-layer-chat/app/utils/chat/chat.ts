@@ -2,7 +2,7 @@ import type { AgentObject, AgentsSettings, ChatAttachment, CommonModelSettings, 
 import type { UIMessage } from 'ai'
 import type { Doc, Id } from 'backend-convex/convex/_generated/dataModel'
 import type { ProviderKeys } from './api-keys'
-import { getMessageText, isCustomProviderId, parseProviderBaseUrl } from '@local/common/src/chat'
+import { isCustomProviderId, parseProviderBaseUrl } from '@local/common/src/chat'
 import { randomStr } from '@namesmt/utils'
 import { createContext } from 'reka-ui'
 import { reactive } from 'vue'

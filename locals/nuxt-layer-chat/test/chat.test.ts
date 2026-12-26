@@ -234,7 +234,9 @@ describe('restoreDraft', () => {
 
 it('knows a reply that was stopped, failed or was cut off', () => {
   expect(isReplyCutShort({ stoppedStreamId: 'stream-1' })).toBe(true)
-  expect(isReplyCutShort({ error: { code: 'unknown' } })).toBe(true)
+  expect(isReplyCutShort({
+    error: { code: 'unknown' },
+  })).toBe(true)
   expect(isReplyCutShort({ cutOff: true })).toBe(true)
   expect(isReplyCutShort({})).toBe(false)
 })
