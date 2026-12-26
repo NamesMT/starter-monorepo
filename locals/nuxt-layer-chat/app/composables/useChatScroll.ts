@@ -4,12 +4,14 @@ import { countdown } from 'kontroll'
 
 export interface ScrollToBottomOptions {
   smooth?: boolean
-  /** Only when the user was already going down. */
+  /** Only while the reader follows, see `isFollowing`. */
   maybe?: boolean
   /** How often to look again for content that rendered late. */
   tries?: number
-  lastScrollTop?: number
 }
+
+/** How near the end counts as being there, in pixels: rounding and late content can leave a small gap. */
+const END_GAP = 60
 
 /** The scroll container of the message list. */
 export function useChatScroll() {
@@ -37,21 +39,29 @@ export function useChatScroll() {
     ]
   })
 
-  function scrollToBottom({ smooth = true, maybe = false, tries = 0, lastScrollTop = 0 }: ScrollToBottomOptions = {}) {
-    if (!lenisRef.value)
+  /** Off once the reader goes up, until they are back at the end or ask to go there. */
+  let isFollowing = true
+  watch(scrollY, (top, lastTop) => {
+    const el = lenisRef.value?.$el
+    if (!el)
+      return
+
+    const gap = el.scrollHeight - el.clientHeight - top
+    // A list that got shorter also moves up, but to its end.
+    if (top < lastTop && gap > 1)
+      isFollowing = false
+    else if (gap <= END_GAP)
+      isFollowing = true
+  }, { flush: 'sync' })
+
+  function scrollToBottom({ smooth = true, maybe = false, tries = 0 }: ScrollToBottomOptions = {}) {
+    if (!maybe)
+      isFollowing = true
+    if (!lenisRef.value || !isFollowing)
       return
 
     const l = lenisRef.value
     const scrollHeight = l.$el.scrollHeight
-
-    // Allow user to try escape the tries
-    if (tries && (l.$el.scrollTop < lastScrollTop))
-      tries = 0
-
-    if (!maybe)
-      l.lenis.direction = 1
-    else if (l.lenis.direction !== 1)
-      return
 
     if (scrollHeight !== l.lenis.limit + l.$el.clientHeight) {
       l.lenis.resize()
@@ -62,15 +72,12 @@ export function useChatScroll() {
       ? l.lenis.scrollTo(scrollHeight)
       : l.$el.scrollTop = scrollHeight
 
-    lastScrollTop = l.$el.scrollTop
-
     if (tries > 1) {
       countdown(250, () => {
         sleep(0).then(() => scrollToBottom({
           smooth,
-          maybe,
+          maybe: true,
           tries: tries - 1,
-          lastScrollTop,
         }))
       }, { key: 'dSB', replace: true })
     }

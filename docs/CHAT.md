@@ -14,6 +14,11 @@ It is made for a person, a family or a small group who host it themselves:
 - New turns stream over HTTP. Other realtime updates (another user's message, a resumed stream) arrive through Convex subscriptions, not SSE.
 - Persistence is `threads` + `messages`; attachments are Convex file storage blobs referenced from the message.
 
+## While chatting
+
+- The list follows a growing reply only while the reader is at its end. Scrolling up stops that, however little; going
+  back to the end, the down button and sending a message start it again.
+
 ## Anonymous access
 
 A thread is identified either by a signed-in user (`threads.userId`, from the verified identity) or

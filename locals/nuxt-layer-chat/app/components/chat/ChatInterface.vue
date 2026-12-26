@@ -33,6 +33,12 @@ const {
   removeMessages,
 } = useThreadMessages({ threadIdRef, scrollToBottom })
 
+// Text and code are rendered some time after they arrived. Not without a reply: then the reader unfolds something.
+useResizeObserver(() => lenisRef.value?.$el.firstElementChild as HTMLElement | undefined, () => {
+  if (isStreaming.value)
+    scrollToBottom({ maybe: true })
+})
+
 /** Only new messages are read aloud by screen readers, not the history of a thread that was just opened. */
 const isLogLive = ref(false)
 const { start: startLog, stop: stopLog } = useTimeoutFn(() => { isLogLive.value = true }, 1000, { immediate: false })
@@ -415,6 +421,7 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
         : problem.error,
       cutOff: problem.cutOff,
     })
+    nextTick(() => { scrollToBottom({ maybe: true, tries: 6 }) })
 
     // Stopped, here or in another tab: less can be stored than was streamed.
     if (!isFinished)
@@ -631,6 +638,7 @@ whenever(sendMessageRef, (input) => {
       v-model:chat-input="chatInput"
       @submit="(payload) => handleSubmit(payload)"
       @stop="stopStreaming"
+      @scroll-to-bottom="scrollToBottom()"
     />
 
     <TopRightQuickSnacks />

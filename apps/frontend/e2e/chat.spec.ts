@@ -376,3 +376,69 @@ test.describe('an input method (IME)', () => {
     await expect.poll(chat.sent).toEqual(['a: Changed'])
   })
 })
+
+test('a reply is followed only while the reader is at the bottom', async ({ page }) => {
+  // Smooth scrolling takes its time.
+  test.slow()
+  const chat = await openChat(page, '/chat/a')
+  await chat.composer.fill('Tell me a lot')
+  await chat.composer.press('Enter')
+  await expect(chat.stopButton).toBeVisible()
+
+  const lines = (count: number) => Array.from({ length: count }, (_, index) => `Line ${index}\n\n`).join('')
+  const scroller = page.locator('div:has(> div > div > [role=log])').last()
+  const position = () => scroller.evaluate(({ scrollTop, scrollHeight, clientHeight }) => ({
+    top: Math.round(scrollTop),
+    gap: Math.round(scrollHeight - clientHeight - scrollTop),
+  }))
+  const gap = async () => (await position()).gap
+  /** Waits until a smooth scroll is over. */
+  async function settle() {
+    let last = -1
+    await expect.poll(async () => {
+      const { top } = await position()
+      const isStill = top === last
+      last = top
+      return isStill
+    }, {
+      intervals: [500],
+    }).toBe(true)
+  }
+  async function grow(count = 10) {
+    const { height } = (await chat.log.boundingBox())!
+    await chat.reply(0, lines(count))
+    await expect.poll(async () => (await chat.log.boundingBox())!.height).toBeGreaterThan(height + 100)
+    await settle()
+  }
+
+  await grow(30)
+  await expect.poll(gap).toBeLessThan(5)
+
+  await scroller.hover()
+  await page.mouse.wheel(0, -700)
+  await settle()
+  // Down again, but still far from the end.
+  await page.mouse.wheel(0, 120)
+  await settle()
+  const { top } = await position()
+  await grow()
+  expect((await position()).top).toBe(top)
+
+  await page.getByRole('button', { name: 'Scroll to bottom' }).click()
+  await expect.poll(gap).toBeLessThan(5)
+  await grow()
+  await expect.poll(gap).toBeLessThan(5)
+
+  // Even a little up counts.
+  await scroller.hover()
+  await page.mouse.wheel(0, -40)
+  await settle()
+  await grow()
+  expect(await gap()).toBeGreaterThan(100)
+
+  // And so does coming back by hand.
+  await page.mouse.wheel(0, 5000)
+  await settle()
+  await grow()
+  await expect.poll(gap).toBeLessThan(5)
+})

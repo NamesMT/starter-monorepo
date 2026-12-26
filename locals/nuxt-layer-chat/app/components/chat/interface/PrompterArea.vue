@@ -16,6 +16,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   submit: [payload: { input: string }]
   stop: []
+  scrollToBottom: []
 }>()
 
 const chatInput = defineModel<string>('chatInput', { required: true })
@@ -105,7 +106,7 @@ function handleSubmit({ confirmMultiStream = false } = {}) {
       </Button>
       <Button
         variant="outline" size="icon" class="opacity-100 size-9"
-        :class="props.nearTopBottom[1] ? 'invisible opacity-0' : ''" :aria-label="$ts('chat.scrollToBottom')" @click="props.lenisRef!.lenis.scrollTo('bottom')"
+        :class="props.nearTopBottom[1] ? 'invisible opacity-0' : ''" :aria-label="$ts('chat.scrollToBottom')" @click="emit('scrollToBottom')"
       >
         <div class="i-hugeicons:arrow-down-02 size-5" />
       </Button>
