@@ -60,7 +60,7 @@ const isGenerating = computed(() =>
 <template>
   <div
     class="group/message flex relative"
-    :class="message.role === 'user' ? 'justify-end' : 'justify-start pb-10'"
+    :class="message.role === 'user' ? 'justify-end [@media(hover:none)]:pb-4' : 'justify-start pb-10'"
   >
     <component
       :is="chatContext.insaneUI.value ? LiquidGlassDiv : 'div'"
