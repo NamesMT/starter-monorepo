@@ -26,6 +26,7 @@
     "@namesmt/utils": "catalog:",
     "@nuxt/eslint": "catalog:",
     "@playwright/test": "catalog:",
+    "@vitejs/plugin-vue": "catalog:",
     "@vueuse/core": "catalog:",
     "backend": "workspace:*",
     "backend-convex": "workspace:*",

@@ -1,6 +1,8 @@
 /* eslint-disable no-console */
 import { inspect } from 'node:util'
+import { type } from 'arktype'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { customArktypeValidator } from '#src/helpers/arktype.js'
 import { startApp } from './signedIn.helper'
 
 const LEVELS = ['info', 'error', 'debug'] as const
@@ -15,6 +17,13 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
+
+/** The app without sign-in, and with a route that takes only a number. */
+async function startWithInput() {
+  const { app } = await startApp({ WORKOS_CLIENT_ID: '', WORKOS_API_KEY: '' })
+  app.get('/api/input', customArktypeValidator('query', type({ after: 'string.numeric' })), c => c.text('OK'))
+  return app
+}
 
 const linesOf = (level: typeof LEVELS[number]) => vi.mocked(console[level]).mock.calls.map(([line]) => JSON.parse(line))
 const wholeLog = () => inspect(LEVELS.map(level => vi.mocked(console[level]).mock.calls), { depth: null, maxStringLength: null })
@@ -41,18 +50,18 @@ describe('the request log', () => {
   it.each([
     [
       'an error',
-      '/api/dummy/convexTasks',
+      '/api/auth/login',
       503,
       'error',
     ],
     [
       'a refused input',
-      '/api/dummy/greet',
+      '/api/input',
       400,
       'debug',
     ],
   ] as const)('names the request of %s', async (_name, path, status, level) => {
-    const { app } = await startApp({ CONVEX_URL: '' })
+    const app = await startWithInput()
     const res = await app.request(path, {
       headers: { origin: 'https://127.0.0.1:3300' },
     })
@@ -113,13 +122,13 @@ describe('the request log', () => {
       ...await importOriginal<object>(),
       isDevelopment: true,
     }))
-    const { app } = await startApp({})
+    const app = await startWithInput()
     const res = await app.request('/api/a%0Ab?token=secret')
     const id = res.headers.get('X-Request-Id')
-    await app.request('/api/dummy/greet')
+    await app.request('/api/input')
 
     expect(vi.mocked(console.info).mock.calls[0]![0]).toMatch(new RegExp(`^GET /api/a%0Ab 404 \\d+ms \\[${id}\\]$`))
-    expect(vi.mocked(console.debug).mock.calls[0]![0]).toMatch(/^GET \/api\/dummy\/greet \[[\w-]+\] DetailedError: Validation failed\n/)
+    expect(vi.mocked(console.debug).mock.calls[0]![0]).toMatch(/^GET \/api\/input \[[\w-]+\] DetailedError: Validation failed\n/)
   })
 
   it('works on AWS Lambda', async () => {
@@ -145,11 +154,8 @@ describe('the request log', () => {
 
 describe('the error log', () => {
   it('does not repeat a refused input', async () => {
-    const { signIn } = await startApp({ POSTGRES_MAIN_URL: 'postgres://127.0.0.1:1/none' })
-    const api = await signIn('user_1')
-    const res = await api.postgres.$get({
-      query: { after: 'secret' },
-    })
+    const app = await startWithInput()
+    const res = await app.request('/api/input?after=secret')
 
     expect(res.status).toBe(400)
     expect(linesOf('debug')).toMatchObject([

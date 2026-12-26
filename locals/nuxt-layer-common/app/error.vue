@@ -1,13 +1,26 @@
 <script setup lang="ts">
 import type { NuxtError } from '#app'
 
-const { error } = defineProps<{ error: NuxtError }>()
+const { error } = defineProps<{
+  error: NuxtError<{
+    /** The key of a text that says more than the general one. */
+    textKey?: string
+    /** Offers to try again, by loading this path. */
+    retryPath?: string
+  }>
+}>()
 
 const { ts } = useI18n()
 const { baseURL } = useRuntimeConfig().app
-const message = computed(() => ts(error.status === 404
+const message = computed(() => ts(error.data?.textKey ?? (error.status === 404
   ? 'errorPage.notFound'
-  : 'errorPage.failed'))
+  : 'errorPage.failed')))
+
+/** A link would not load the page again when its address, with a hash, is the current one. */
+function retry(path: string) {
+  history.replaceState(history.state, '', path)
+  location.reload()
+}
 
 useHead({
   htmlAttrs: { class: 'font-sans' },
@@ -26,8 +39,11 @@ useHead({
       <h1 class="kit-title">
         {{ message }}
       </h1>
-      <!-- With an address, so that it also works before the page is ready. -->
-      <Button as="a" :href="baseURL" class="mt-2" @click.exact.prevent="clearError({ redirect: '/' })">
+      <Button v-if="error.data?.retryPath" class="mt-2" @click="retry(error.data.retryPath)">
+        {{ $t('tryAgain') }}
+      </Button>
+      <!-- Loads the page: the router may still be where it was before the page that failed. -->
+      <Button as="a" :href="baseURL" :variant="error.data?.retryPath ? 'outline' : 'default'" :class="{ 'mt-2': !error.data?.retryPath }">
         {{ $t('errorPage.home') }}
       </Button>
     </div>

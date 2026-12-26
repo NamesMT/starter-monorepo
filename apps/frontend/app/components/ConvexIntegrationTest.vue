@@ -6,15 +6,18 @@ const { $apiClient } = useNuxtApp()
 const { ts } = useI18n()
 const convexClient = useConvexClient()
 
-const { data: tasks } = useConvexQuery(api.tasks.get)
+const { data: tasks, isPending, error } = useConvexQuery(api.tasks.get)
 const { data: authInfo } = useConvexQuery(api.authInfo.get)
-const { mutate: mutateAddTask } = useConvexMutation(api.tasks.add)
+const { mutate: mutateAddTask, isPending: isAdding } = useConvexMutation(api.tasks.add)
 
-const taskInputRef = ref('')
+const newTask = ref('')
 async function addTask() {
-  await mutateAddTask({ text: taskInputRef.value })
+  const text = newTask.value
+  await mutateAddTask({ text })
     .then(() => {
-      taskInputRef.value = ''
+      // Unless the next one is being typed already.
+      if (newTask.value === text)
+        newTask.value = ''
     })
     .catch((e) => { toast.error(getConvexErrorMessage(e)) })
 }
@@ -50,14 +53,19 @@ async function testConvexViaBackendTasksCTA() {
       <h3 class="text-sm font-semibold mb-3">
         {{ $t('components.convexIntegrationTest.tasksList.title') }}
       </h3>
-      <VanishingInput
-        v-model="taskInputRef"
-        class="mb-3 max-w-none!"
-        :label="$ts('components.convexIntegrationTest.tasksList.add')"
-        :placeholders="getThoughtPlaceholders()"
-        @submit="addTask()"
-      />
-      <ul v-if="tasks && tasks.length > 0" class="text-sm border rounded-md divide-border divide-y">
+      <form class="mb-3 flex gap-2" @submit.prevent="addTask()">
+        <Input v-model="newTask" required :aria-label="$ts('components.convexIntegrationTest.tasksList.add')" />
+        <Button type="submit" :loading="isAdding">
+          {{ $t('components.convexIntegrationTest.tasksList.add') }}
+        </Button>
+      </form>
+      <p v-if="error" class="text-sm text-destructive" role="alert">
+        {{ $t('components.convexIntegrationTest.tasksList.failed') }}
+      </p>
+      <p v-else-if="isPending" class="text-sm text-muted-foreground">
+        {{ $t('components.convexIntegrationTest.tasksList.loading') }}
+      </p>
+      <ul v-else-if="tasks?.length" class="text-sm border rounded-md divide-border divide-y">
         <li v-for="task in tasks" :key="task._id" class="px-4 py-2.5 break-words">
           {{ task.text }}
         </li>

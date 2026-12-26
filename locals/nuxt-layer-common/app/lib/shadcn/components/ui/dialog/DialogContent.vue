@@ -41,7 +41,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
         class="absolute right-4 top-4 rounded-sm opacity-70 transition-opacity hover:opacity-100 kit-focus disabled:pointer-events-none"
       >
         <X class="w-4 h-4" />
-        <span class="sr-only">Close</span>
+        <span class="sr-only">{{ $t('close') }}</span>
       </DialogClose>
     </DialogContent>
   </DialogPortal>

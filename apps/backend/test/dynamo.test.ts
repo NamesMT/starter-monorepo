@@ -54,7 +54,7 @@ describe('/api/dummy/dynamo', () => {
     ])
       expect((await app.request(`/api/dummy/dynamo${path}`, { method })).status).toBe(401)
 
-    const api = await signIn('user_1', NO_RATE_LIMIT)
+    const api = (await signIn('user_1', NO_RATE_LIMIT)).api.dummy
     expect((await api.dynamo.$post({
       json: { text: '' },
     })).status).toBe(400)
@@ -82,7 +82,7 @@ describe('/api/dummy/dynamo', () => {
     const dynamo = vi.fn<typeof fetch>(async () => busy())
       .mockImplementationOnce(async () => busy())
       .mockImplementationOnce(async () => Response.json({ Items: [] }))
-    const api = await (await startApp(lambda, dynamo)).signIn('user_1', NO_RATE_LIMIT)
+    const api = (await (await startApp(lambda, dynamo)).signIn('user_1', NO_RATE_LIMIT)).api.dummy
 
     const res = await api.dynamo.$get({ query: {} })
     expect(res.status).toBe(200)
@@ -107,7 +107,7 @@ describe('/api/dummy/dynamo', () => {
     const dynamo = vi.fn<typeof fetch>(async () => cancelled('ConditionalCheckFailed'))
       .mockImplementationOnce(async () => cancelled('TransactionConflict'))
       .mockImplementationOnce(async () => Response.json({}))
-    const api = await (await startApp(lambda, dynamo)).signIn('user_1', NO_RATE_LIMIT)
+    const api = (await (await startApp(lambda, dynamo)).signIn('user_1', NO_RATE_LIMIT)).api.dummy
 
     expect((await api.dynamo.$post({
       json: { text: 'a' },
@@ -123,8 +123,8 @@ describe.skipIf(!services.DYNAMO_MAIN_ENDPOINT)('/api/dummy/dynamo with the real
   it('keeps each user\'s notes apart, in pages, up to the limit', { timeout: 60_000 }, async () => {
     const { signIn } = await startApp(services)
     const run = crypto.randomUUID()
-    const api = await signIn(`user_a_${run}`, NO_RATE_LIMIT)
-    const other = await signIn(`user_b_${run}`, NO_RATE_LIMIT)
+    const api = (await signIn(`user_a_${run}`, NO_RATE_LIMIT)).api.dummy
+    const other = (await signIn(`user_b_${run}`, NO_RATE_LIMIT)).api.dummy
 
     const texts = Array.from({ length: 25 }, (_, i) => `note ${i} é"`)
     for (const text of texts) {

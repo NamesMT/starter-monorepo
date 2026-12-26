@@ -1,10 +1,9 @@
 import process from 'node:process'
 import { describe, expect, it, vi } from 'vitest'
 
-// The committed `.env.dev`: no WorkOS keys, no Convex. This is the `dev:noConvex` first run.
+// The committed `.env.dev`: no WorkOS keys. This is the `dev:noConvex` first run.
 delete process.env.WORKOS_CLIENT_ID
 delete process.env.WORKOS_API_KEY
-delete process.env.CONVEX_URL
 process.env.WORKOS_REDIRECT_URI = 'https://127.0.0.1:3300/api/auth/callback'
 
 const { app } = await import('#src/app.js')
@@ -12,8 +11,6 @@ const { app } = await import('#src/app.js')
 describe('backend without WorkOS keys', () => {
   it.each([
     '/api',
-    '/api/dummy/hello',
-    '/api/dummy/greet?name=World',
     '/api/openapi/spec.json',
   ])('serves the public route %s', async (path) => {
     expect((await app.request(path)).status).toBe(200)

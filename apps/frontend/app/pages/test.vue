@@ -1,6 +1,7 @@
 <script setup lang="ts">
 definePageMeta({
   title: 'pages.test.title',
+  description: 'pages.test.description',
 })
 
 const { convexUrl } = useRuntimeConfig().public

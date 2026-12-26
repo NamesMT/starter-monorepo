@@ -1,15 +1,5 @@
 <script setup lang="ts">
-const route = useRoute()
-const { ts } = useI18n()
-
-const title = computed(() => route.meta.title
-  ? ts(route.meta.title as string)
-  : undefined)
-
-useHead(() => ({
-  htmlAttrs: { class: 'font-sans' },
-  title: title.value,
-}))
+usePageHead()
 </script>
 
 <template>

@@ -26,4 +26,11 @@ describe('telegram routes without their secrets', () => {
   it('accepts no update', async () => {
     expect((await send('POST', { update_id: 1 })).status).toBe(503)
   })
+
+  it('is not in the public API document', async () => {
+    const { paths } = await (await app.request('/api/openapi/spec.json')).json() as { paths: object }
+
+    expect(paths).toHaveProperty('/api')
+    expect(paths).not.toHaveProperty('/api/dummy/grammy')
+  })
 })

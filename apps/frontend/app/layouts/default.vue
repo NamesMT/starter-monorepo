@@ -1,16 +1,7 @@
 <script setup lang="ts">
+usePageHead()
+
 const route = useRoute()
-const { ts } = useI18n()
-
-const title = computed(() => route.meta.title
-  ? ts(route.meta.title as string)
-  : undefined)
-
-useHead(() => ({
-  htmlAttrs: { class: 'font-sans' },
-  title: title.value,
-}))
-
 const windowsScroll = useWindowScroll()
 useEventListener('resize', () => { windowsScroll.measure() })
 watch(() => route.name, () => { windowsScroll.measure() })

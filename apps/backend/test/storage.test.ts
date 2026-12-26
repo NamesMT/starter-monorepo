@@ -50,7 +50,7 @@ describe('/api/dummy/storage', () => {
 
   it('logs why the storage refused, without the token it repeats', async () => {
     const { signIn } = await startApp(lambda, async () => new Response('<Error><Code>InvalidToken</Code><Token-0>private_token</Token-0></Error>', { status: 400 }))
-    const api = await signIn('user_1')
+    const api = (await signIn('user_1')).api.dummy
 
     expect((await api.storage.$get()).status).toBe(500)
     const log = String(vi.mocked(console.error).mock.calls)
@@ -69,7 +69,7 @@ describe('/api/dummy/storage', () => {
     ])
       expect((await app.request(`/api/dummy/storage${path}`, { method })).status).toBe(401)
 
-    const api = await signIn('user_1')
+    const api = (await signIn('user_1')).api.dummy
     const upload = (file: File, slot = '1') => api.storage[':slot'].$put({
       param: { slot },
       form: { file },
@@ -91,7 +91,7 @@ describe('/api/dummy/storage', () => {
 
   it('signs with the permissions of a Lambda function, under the user of the session', async () => {
     const storage = vi.fn<typeof fetch>(async () => new Response())
-    const api = await (await startApp(lambda, storage)).signIn('user_1')
+    const api = (await (await startApp(lambda, storage)).signIn('user_1')).api.dummy
 
     expect((await api.storage[':slot'].$put({
       param: { slot: '3' },
@@ -106,10 +106,23 @@ describe('/api/dummy/storage', () => {
     expect(request.headers.get('authorization')).toContain('/eu-west-1/s3/')
   })
 
+  it('limits each user', async () => {
+    const storage = vi.fn<typeof fetch>()
+    const limit = vi.fn(async () => ({ success: false }))
+    const { signIn } = await startApp(lambda, storage)
+    const api = (await signIn('user_1', {
+      RATE_LIMITER: { limit },
+    })).api.dummy
+
+    expect((await api.storage.$get()).status).toBe(429)
+    expect(limit).toHaveBeenCalledExactlyOnceWith({ key: 'storage:user:user_1' })
+    expect(storage).not.toHaveBeenCalled()
+  })
+
   it('lists by place, whatever order the storage answers in', async () => {
     const entry = (slot: number) => `<Contents><Key>users/user_1/${slot}</Key><Size>1</Size><LastModified>2026-01-01T00:00:00Z</LastModified></Contents>`
     const storage = vi.fn<typeof fetch>(async () => new Response(entry(10) + entry(2) + entry(1)))
-    const api = await (await startApp(lambda, storage)).signIn('user_1')
+    const api = (await (await startApp(lambda, storage)).signIn('user_1')).api.dummy
 
     const files = await (await api.storage.$get()).json()
 
@@ -120,7 +133,7 @@ describe('/api/dummy/storage', () => {
     const storage = vi.fn<typeof fetch>(async () => new Response('<script>', {
       headers: { 'Content-Type': 'text/html' },
     }))
-    const api = await (await startApp(lambda, storage)).signIn('user_1')
+    const api = (await (await startApp(lambda, storage)).signIn('user_1')).api.dummy
 
     const res = await api.storage[':slot'].$get({
       param: { slot: '1' },
@@ -136,8 +149,8 @@ describe.skipIf(!services.S3_MAIN_BUCKET_URL)('/api/dummy/storage with the real 
   it('stores, lists, returns and deletes each user\'s own files', { timeout: 60_000 }, async () => {
     const { signIn } = await startApp(services)
     const run = crypto.randomUUID()
-    const api = await signIn(`user_a_${run}`)
-    const other = await signIn(`user_b_${run}`)
+    const api = (await signIn(`user_a_${run}`)).api.dummy
+    const other = (await signIn(`user_b_${run}`)).api.dummy
     const list = async (user: typeof api) => (await user.storage.$get()).json()
     const param = { slot: '10' }
 

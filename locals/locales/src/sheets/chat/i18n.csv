@@ -142,6 +142,7 @@ chat.toast.emptyMessage,,Message cannot be empty.,El mensaje no puede estar vac�
 pages.chat.aiLabel,,AI,IA,IA,ИИ,AI,AI
 pages.chat.userLabel,,You,Tú,Vous,Вы,Bạn,您
 pages.chat.notConfigured,,Chat is not set up on this site yet.,El chat aún no está configurado en este sitio.,Le chat n'est pas encore configuré sur ce site.,Чат на этом сайте ещё не настроен.,Trang web này chưa thiết lập trò chuyện.,本站尚未设置聊天功能。
+pages.chat.description,Description of the page for search engines,"Chat with AI models, without an account. You can also use API keys of your own.",,,,,
 pages.chat.title,,Chat,Chat,Chat,Чат,Trò chuyện,聊天
 chat.scrollToTop,,Scroll to top,Ir al principio,Aller en haut,Прокрутить вверх,Cuộn lên đầu,滚动到顶部
 chat.scrollToBottom,,Scroll to bottom,Ir al final,Aller en bas,Прокрутить вниз,Cuộn xuống cuối,滚动到底部

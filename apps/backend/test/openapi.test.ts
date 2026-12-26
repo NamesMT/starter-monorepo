@@ -38,10 +38,6 @@ describe('the public API document', () => {
     }
   })
 
-  it('leaves out the Telegram routes', () => {
-    expect(spec.paths).not.toHaveProperty('/api/dummy/grammy')
-  })
-
   it('has a UI with a pinned Scalar and no telemetry', async () => {
     const html = await (await app.request('/api/openapi/ui')).text()
 

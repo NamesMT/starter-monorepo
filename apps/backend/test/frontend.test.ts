@@ -87,7 +87,7 @@ describe('frontend of the Node server', () => {
   it('leaves the API, other methods and missing scripts to the backend', async () => {
     for (const path of [
       '/api',
-      '/api/dummy/hello',
+      '/api/some/route',
       '/_nuxt/gone.js',
       '/_headers',
       '/_redirects',

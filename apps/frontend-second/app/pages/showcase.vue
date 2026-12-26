@@ -4,6 +4,7 @@ import LiquidGlassDiv from '#layers/nuxt-layer-common/app/components/LiquidGlass
 
 definePageMeta({
   title: 'pages.showcase.title',
+  description: 'pages.showcase.description',
 })
 
 const cards = ['alpha', 'beta', 'gamma']

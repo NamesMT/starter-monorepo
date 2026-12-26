@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest'
-import { getHelloMessage } from '#src/api/dummy/hello.helper.js'
+import { type } from 'arktype'
+import { describe, expect, it, vi } from 'vitest'
+import { customArktypeValidator } from '#src/helpers/arktype.js'
+import { errorHandler } from '#src/helpers/error.js'
+import { appFactory } from '#src/helpers/factory.js'
 import { translate } from '#src/helpers/i18n.js'
 
 describe('translate', () => {
@@ -16,8 +19,27 @@ describe('translate', () => {
   })
 })
 
-describe('getHelloMessage', () => {
-  it('appends a timestamp to the interpolated message', () => {
-    expect(getHelloMessage('unit tests')).toMatch(/^Hello from unit tests! - \d+$/)
+describe('customArktypeValidator', () => {
+  const app = appFactory.createApp()
+    .onError(errorHandler)
+    .get('/', customArktypeValidator('query', type({ name: 'string>0' })), c => c.text(c.req.valid('query').name))
+
+  it('hands over valid input', async () => {
+    await expect((await app.request('/?name=x')).text()).resolves.toBe('x')
+  })
+
+  it('refuses other input, and names the field', async () => {
+    vi.spyOn(console, 'debug').mockImplementation(() => {})
+    const res = await app.request('/')
+
+    expect(res.status).toBe(400)
+    await expect(res.json()).resolves.toMatchObject({
+      message: 'Validation failed',
+      detail: [
+        {
+          path: ['name'],
+        },
+      ],
+    })
   })
 })

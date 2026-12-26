@@ -4,7 +4,7 @@ The site and the API share one HTTPS address, on every host except a static one.
 
 ## 1. Your address
 
-The pages contain it, so set it before you build:
+Canonical links and social images contain it, so set it before you build:
 
 * In [`apps/frontend/.env.prod`](../apps/frontend/.env.prod), set `NUXT_PUBLIC_FRONTEND_URL` and `NUXT_PUBLIC_BACKEND_URL`. The steps for AWS, your own server and containers do this for you.
 * For Cloudflare, also set `FRONTEND_URL` and `WORKOS_REDIRECT_URI` in [`wrangler.jsonc`](../wrangler.jsonc). `CONVEX_URL` there stays empty without Convex.
@@ -154,7 +154,7 @@ docker build -t app --build-arg NUXT_PUBLIC_FRONTEND_URL=$url --build-arg NUXT_P
 docker run -p 3000:3000 -e FRONTEND_URL=$url -e COOKIE_STATE_SECRET=... -e AUTH_COOKIE_SECRET=... app
 ```
 
-The pages contain the address, so another address needs another build. The same goes for the build argument `NUXT_PUBLIC_CONVEX_URL`.
+The same image also works at another address, such as staging: the site calls the API where it was opened. Set `FRONTEND_URL` there, and `WORKOS_REDIRECT_URI` for sign-in. Canonical links, social images and `NUXT_PUBLIC_CONVEX_URL` keep the values of the build.
 
 An image only holds the files of its own build, so pages that were open during an update may have to reload.
 
@@ -177,3 +177,18 @@ For **GitHub Pages**, run the [included workflow](../.github/workflows/frontend-
 ## 5. Check it
 
 Run `curl https://YOUR_ADDRESS/api/auth/authState`. It answers `{"configured":false,"userAuth":null,"tokens":null}`, with `true` once sign-in is set up. `Invalid session configuration` means that a cookie secret is missing, too short, or the same as the other.
+
+## 6. After the first deploy
+
+**Postgres migrations:** no deploy applies them. Run `pnpm -F=backend db:migrate:prod` ([settings](../apps/backend/README.md#database-and-storage)) before you deploy code that needs one. The version still running then uses the new tables too, so add columns first, and remove or rename old ones in a later deploy.
+
+**Go back to an earlier version:** this changes only the site and the API. The database and Convex's functions stay as they are, so the older code has to work with them. Also revert the commit, or the next deploy brings the problem back.
+* Cloudflare: `pnpm exec wrangler rollback` ([what it does](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)).
+* Your own server: "Go back" [in its block](#4-your-host).
+* Containers: start the image before, so give each build its own tag.
+* AWS and static hosts: deploy the earlier commit again.
+
+**Backups:** set them up before you have real users, and try restoring one.
+* Convex: [backups in its dashboard](https://docs.convex.dev/database/backup-restore), or `pnpm -F=backend-convex exec convex export --prod --include-file-storage --path ~/convex-backup.zip`.
+* Postgres: those of its host, or [`pg_dump`](https://www.postgresql.org/docs/current/backup-dump.html).
+* DynamoDB: [point-in-time recovery](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Point-in-time-recovery.html), which is off until you turn it on.

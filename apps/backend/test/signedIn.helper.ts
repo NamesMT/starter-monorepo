@@ -103,7 +103,7 @@ export async function startApp(vars: Record<string, string | undefined>, answer:
           cookie: cookieOf(callback),
         },
         fetch: (input: string | URL | Request, init?: RequestInit) => app.request(input as string, init, bindings),
-      }).api.dummy
+      })
     },
   }
 }

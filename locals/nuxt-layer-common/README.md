@@ -23,9 +23,10 @@ See [`apps/frontend`](../../apps/frontend) (full app) and
 | `nuxt.config.ts` | Modules, `experimental`, dev-server TLS, Vite, SEO (with AI Ready and Skew Protection), i18n base, fonts, eslint, telemetry |
 | `app/components` | Shell (`GlobalProvider`, `GlobalRegister` with the notices for a new version and for a failed sign-in), `LiquidGlassDiv`, default `OgImage/Frame.takumi.vue` |
 | `app/lib/shadcn` | The shared shadcn-vue UI kit; toasts are `vue-sonner`, mounted as `<Sonner />` in `GlobalRegister` — call `toast()` / `toast.error()` |
-| `app/composables` | `useLocalState` |
+| `app/composables` | `useLocalState`, `usePageHead` (title and description, for layouts) |
+| `app/middleware` | `signed-in`, for pages that need sign-in |
 | `app/layouts` | `default` and `basic` layouts |
-| `app/error.vue` | The page for missing addresses and errors |
+| `app/error.vue` | The page for missing addresses and errors. `data: { textKey, retryPath }` in `createError` changes its text and adds "Try again" |
 | `app/plugins` | `locale` (the visitor's language), `rpcApi`, `auth`, `initConvex`, `vueQuery` |
 | `app/utils` | Generic helpers (`cn`, `hcParse`, auth URLs, convex errors, input placeholders) |
 | `app/assets/css` | Default styling: raw colors (`palette.css`), their roles and the edges of parts (`shadcn.css`) |
@@ -77,6 +78,7 @@ export default mergeConfigs([commonUnoConfig, { /* app overrides */ }])
 
 ## Sign-in and sign-out
 
+* A page that needs sign-in has `definePageMeta({ middleware: 'signed-in' })`: see [Architecture](../../docs/ARCHITECTURE.md#frontend).
 * Sign in with `navigateTo(getSignInUrl(), { external: true })`. People return to the same view, or to `getSignInUrl({ path: '/orders?page=3' })`.
 * Sign out with `signOut()`, never with a link to the API: it first runs the `auth:signOut` hook. A layer that keeps personal data in the browser clears it there, with `nuxtApp.hook('auth:signOut', async () => { ... })`. After 2 seconds people are signed out anyway.
 

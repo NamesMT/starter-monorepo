@@ -67,13 +67,14 @@ Dev addresses, all `https://127.0.0.1` with a self-signed certificate: `frontend
 3. Call it from a page: `useQuery({ queryKey: ['ping'], queryFn: () => hcParse($apiClient.api.ping.$get()) })`, with `$apiClient` from `useNuxtApp()`. Both functions are auto-imported.
 4. Test it in `apps/backend/test/`: `import { app } from '#src/app.js'`, then `await app.request('/api/ping')`. `vitest.config.ts` sets the cookie secrets.
 
-Validate input with `customArktypeValidator`, require sign-in with `checkAuth()`: `api/dummy/postgres.ts` shows both.
+Validate input with `customArktypeValidator`, require sign-in with `checkAuth()`: the sample `api/dummy/postgres.ts` shows both.
 
 **A page**
 
-1. Create `apps/frontend/app/pages/about.vue` with `definePageMeta({ title: 'pages.about.title' })`.
+1. Create `apps/frontend/app/pages/about.vue` with `definePageMeta({ title: 'pages.about.title' })`. An optional `description` key is for search engines and link previews.
 2. Add that key to `locals/locales/src/sheets/frontend/i18n.csv`. Languages you leave empty show English.
 3. For a link in the header, add `{ to: '/about', label: 'pages.about.title', needsConvex: false }` to `navLinks` in `apps/frontend/app/app.config.ts`.
+4. If it needs sign-in, add `middleware: 'signed-in'` to its `definePageMeta`, and `'/about': { ssr: false }` to `routeRules` in `apps/frontend/nuxt.config.ts`. This only decides what is shown: check the data with `checkAuth()` or in Convex.
 
 **A table**
 
