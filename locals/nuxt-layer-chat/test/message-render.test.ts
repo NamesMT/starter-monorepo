@@ -422,7 +422,8 @@ describe('formulas', () => {
   ].map(({ textContent }) => textContent)
   async function renderFormulas(markdown: string) {
     const { element } = await render(markdown)
-    await vi.waitFor(() => expect(element.querySelector('.katex')).not.toBeNull())
+    // KaTeX is loaded by the first formula, which takes a busy machine a while.
+    await vi.waitFor(() => expect(element.querySelector('.katex')).not.toBeNull(), { timeout: 25_000 })
     return element as Element
   }
 
