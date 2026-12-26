@@ -46,7 +46,7 @@ async function readRewrites(file: string) {
  * Serves the generated frontend like Cloudflare does, by the same `_headers` and `_redirects`.
  * Requests for the API go to `next`.
  */
-export async function serveFrontend(dir: string) {
+export async function serveFrontend(dir: string): Promise<(request: Request, next: () => Response | Promise<Response>) => Promise<Response>> {
   const files = staticMiddleware({ dir })
   const headerRules = await readHeaderRules(join(dir, '_headers'))
   const rewrites = await readRewrites(join(dir, '_redirects'))
@@ -82,7 +82,7 @@ export async function serveFrontend(dir: string) {
     return new Response(body, { status: 404, headers })
   }
 
-  return async (request: Request, next: () => Response | Promise<Response>) => {
+  return async (request, next) => {
     const url = new URL(request.url)
     if (!['GET', 'HEAD'].includes(request.method) || /^\/(?:api(?:\/|$)|_headers$|_redirects$)/.test(url.pathname))
       return next()

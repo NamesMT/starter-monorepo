@@ -16,7 +16,7 @@ Take the full web stack, or strip it down to what you need. TypeScript, Rust, an
 
 ## Quick start
 
-With Git, [Node.js](https://nodejs.org) 24 or newer and [pnpm](https://pnpm.io/installation):
+With Git, [Node.js](https://nodejs.org) 24.15 or newer, but not 25, and [pnpm](https://pnpm.io/installation):
 
 ```sh
 npx giget@latest gh:NamesMT/starter-monorepo my-app
@@ -45,6 +45,7 @@ Without any options, it asks you instead. You can also press **Use this template
 ## What's in the box
 
 - **Scales down:** only packages, or no chat, [from the start](#quick-start). Everything else goes [part by part](./docs/WORKFLOWS.md#removing-parts).
+- **Keeps up:** a project can [merge later versions](./docs/WORKFLOWS.md#update-from-the-template) of the template.
 - **Takes other languages:** the [sample Rust crate](./packages/sample-rust/README.md) is checked and released by the same commands as the npm packages. [Add yours](./packages/README.md#another-language).
 
 <p>

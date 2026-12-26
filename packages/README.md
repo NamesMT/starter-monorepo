@@ -24,9 +24,20 @@ Another package here uses it with `"<name>": "workspace:^"` in its dependencies.
 
 Any folder here can hold another language: give it a `package.json` whose scripts call its tools, and `pnpm run check` includes it.
 
-For another Rust crate, copy `packages/sample-rust` without its `target` folder. Change the names, descriptions and versions in `Cargo.toml` and `package.json`, and rewrite the README, whose examples are tests too. Then run `cargo check` there and `pnpm install`. Its `package.json` stays `"private": true`, which only means that npm doesn't get it. `scripts/cargo.mjs` skips the work where Rust is not installed, except on GitHub. For formatting, run `cargo fmt`: `pnpm run lint:fix` is only ESLint.
+For another Rust crate, copy `packages/sample-rust` and add the new folder to `members` in the root `Cargo.toml`. The crates share one `Cargo.lock` and one `target` folder there, but each keeps a `version` of its own, because they are released separately. Change the names, descriptions and versions in its `Cargo.toml` and `package.json`, and rewrite the README, whose examples are tests too. Then run `cargo check` there and `pnpm install`. Its `package.json` stays `"private": true`, which only means that npm doesn't get it. `scripts/cargo.mjs` skips the work where Rust is not installed, except on GitHub. So a crate that other packages build on must call `cargo` directly: otherwise their build goes on without it. For formatting, run `cargo fmt`: `pnpm run lint:fix` is only ESLint.
+
+`rust-toolchain.toml` pins the version of Rust, and rustup downloads it at the first use.
+
+A crate that uses another one here names both its `path` and its `version`. Before a release that this `version` excludes, widen it, like `">=0.1, <0.3"` for 0.2.0: with one `Cargo.lock` for all, the release otherwise stops.
 
 For other tools, write their commands as the `lint`, `test` and `build` scripts, and install them in `quickcheck.yml` and `release.yml` in `.github/workflows` if GitHub's runners don't have them. In a `turbo.json` like the one of `sample-rust`, name what a build writes as `outputs`, or turn the cache off.
+
+## Remove a sample
+
+Delete its folder and its row in the table above. Then run `node scripts/workspace-yaml.mjs`, which removes versions that nothing uses any more, `pnpm install` and `pnpm run check`. Search for its name to find leftovers in the docs. `sample-npm-depends` needs `sample-npm`, so remove that one last.
+
+- **Only Rust:** delete both npm samples, and what the docs say about tsdown, publint and Vitest. pnpm, Turborepo and ESLint stay, because they run the checks.
+- **No Rust:** also delete the root `Cargo.toml`, `Cargo.lock` and `rust-toolchain.toml`; `scripts/cargo.mjs`; `rust:install` in the root `package.json` and `turbo.json`; `rust` in `.vscode` and `.devcontainer`; and `target` in the ignore files. If you keep other packages, also the crate steps in `release.yml` with `CARGO_REGISTRY_TOKEN`, and `crate` in `scripts/release-target.mjs` and `scripts/verify-release.mjs`.
 
 ## Release a package
 

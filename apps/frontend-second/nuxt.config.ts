@@ -27,7 +27,7 @@ export default defineNuxtConfig({
   extends: ['@local/nuxt-layer-common'],
 
   devServer: {
-    port: 3301,
+    port: Number(URL.parse(siteConfig.url)?.port) || 3301,
   },
 
   runtimeConfig: {

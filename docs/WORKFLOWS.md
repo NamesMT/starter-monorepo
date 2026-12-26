@@ -58,6 +58,16 @@ Node doesn't trust these certificates either, so the `dev` scripts turn off its 
 
 `pnpm run devSST` downloads [SST](https://sst.dev/) and runs the backend in your AWS account, live, with the frontend on your machine. This setup has not been tried on a real account yet.
 
+### Two copies at once
+
+A dev server stops if its port is taken, for example by a second checkout. Give one of them other ports, in these files that git ignores:
+
+- `apps/frontend/.env.dev.local`: `NUXT_PUBLIC_FRONTEND_URL=https://127.0.0.1:3310` and `NUXT_PUBLIC_BACKEND_URL=https://127.0.0.1:3410`. The site runs on the port of its address.
+- `apps/frontend-second/.env.dev.local`: the same with 3311.
+- `apps/backend/.env.dev.local`: `APP_DEV_port=3410` and `FRONTEND_URL=https://127.0.0.1:3310`. For sign-in, also `WORKOS_REDIRECT_URI`, and add that address in the WorkOS dashboard.
+
+For the browser tests, start these servers first and set `E2E_BASE_URL=https://127.0.0.1:3310`: otherwise they use whatever runs on 3300 and 3400.
+
 ## Tests
 
 - Tests are Vitest, one setup per package. The backend's call the real app with `app.request()`.
@@ -83,19 +93,64 @@ All workflows are in `.github/workflows/`.
 | `frontend-to-gh-pages.yml` | By hand | Checks, then publishes the site. Uncomment its `push` block to automate it |
 | `release.yml` | By hand | [Releases one package](../packages/README.md#release-a-package) |
 
+`renovate.json` does nothing until you install the [Renovate app](https://github.com/apps/renovate) on your repository.
+
+## Update from the template
+
+`.template.json` names the template and holds the version this project has and the answers it was made with. A branch `template` keeps what the template alone makes of these answers. That way Git can tell your changes from the template's.
+
+1. Once: start the branch at the commit that added `.template.json`. That commit must not contain changes of your own.
+
+   ```sh
+   git branch template $(git log -1 --diff-filter=A --format=%h -- .template.json)
+   ```
+
+   Then push it. In another clone, start from the pushed one: `git branch -f template origin/template`.
+
+2. Commit your work. Then make the new version in a folder beside the project, with the template's address from `.template.json`. `main` can also be a release, like `v7.0.0`.
+
+   ```sh
+   git fetch <address> main
+   git worktree add --detach ../template-update FETCH_HEAD
+   cd ../template-update
+   node scripts/init.mjs --from ../my-app/.template.json
+   git symbolic-ref HEAD refs/heads/template
+   git add -A
+   git commit --no-verify -m "chore: update the template"
+   ```
+
+3. Merge it:
+
+   ```sh
+   cd ../my-app
+   git worktree remove --force ../template-update
+   git merge template
+   pnpm install
+   pnpm run check
+   ```
+
+Expect conflicts where you and the template changed the same lines, and in parts that you removed:
+
+- Files you deleted: delete them again with `git rm`, then run `node scripts/workspace-yaml.mjs`.
+- `pnpm-lock.yaml`: keep yours with `git checkout --ours pnpm-lock.yaml`. `pnpm install` updates it.
+
+Push `main` and `template`. Never squash the merge: the next update would repeat its conflicts.
+
 ## Removing parts
 
-Delete the folder, then what refers to it, then run `pnpm install` and `pnpm run check`. Search for the name of what you removed to find leftovers.
+Delete the folder, then what refers to it. Then run `node scripts/workspace-yaml.mjs`, which removes versions that nothing uses any more, `pnpm install` and `pnpm run check`. Search for the name of what you removed to find leftovers.
 
 - **AI chat**: `node scripts/remove-chat.mjs`. Do this before you remove `frontend` or `backend-convex`.
+- **The sample routes** (`/api/dummy`): see [Removing the samples](../apps/backend/README.md#removing-the-samples).
 - **`apps/frontend-second`**: no code refers to it, only docs and port 3301 in `.devcontainer`.
-- **`packages/*`**: also `packages/*` in `pnpm-workspace.yaml`, `.github/workflows/release.yml`, `scripts/cargo.mjs`, `scripts/release-target.mjs`, `scripts/verify-release.mjs` with its call in the root `check` script, the root scripts `repo-release` and `release:check`, and the root dependencies `repo-release`, `publint` and `semver`.
+- **`packages/*`**: first [Rust](../packages/README.md#remove-a-sample). Then also `packages/*` in `pnpm-workspace.yaml`, `.github/workflows/release.yml`, `scripts/release-target.mjs`, `scripts/verify-release.mjs` with its call in the root `check` script, the root scripts `repo-release` and `release:check`, and the root dependencies `repo-release`, `publint` and `semver`.
+- **Rust**, or a sample package: see [Remove a sample](../packages/README.md#remove-a-sample).
 - **`apps/backend-convex`**:
-  - `apps/backend`: `src/providers/baas`, `src/api/dummy/convexTasks.ts` and their uses in `src/api/$.ts`, `src/api/dummy/hello.ts`, `src/dev.ts` and `test/api.test.ts`.
-  - `apps/frontend`: `ConvexIntegrationTest.vue` with its use in `pages/test.vue`, and `getConvexEnvs` in `nuxt.config.ts`.
-  - `locals/nuxt-layer-common`: `app/plugins/initConvex.ts`, `app/utils/convex.ts` and the `convex*` entries in `nuxt.config.ts`. `token` in `app/plugins/auth.ts` is only for Convex.
+  - `apps/backend`: `src/providers/baas`, `src/api/dummy/convexTasks.ts` and their uses in `src/api/$.ts`, `src/api/dummy/hello.ts`, `src/dev.ts`, and `test/convexTasks.test.ts`.
+  - `apps/frontend`: `ConvexIntegrationTest.vue` with its use in `pages/test.vue` and `test/tasks-form.test.ts`, and `getConvexEnvs` in `nuxt.config.ts`.
+  - `locals/nuxt-layer-common`: `app/plugins/initConvex.ts`, `app/utils/convex.ts`, `test/convex-auth.test.ts` and the `convex*` entries in `nuxt.config.ts`. `token` in `app/plugins/auth.ts` is only for Convex.
   - Everywhere: the `backend-convex` and `convex*` dependencies, the `tsconfig.json` references, the `*CONVEX*` variables in `.env*`, `.dev.vars.example`, `Dockerfile`, `sst.config.ts`, `wrangler.jsonc` and `apps/frontend/playwright.config.ts`, its block and ignored files in `eslint.config.js`, and the `dev:noConvex` and `deploy:convex` scripts.
-- **`apps/backend`**: `app/plugins/rpcApi.ts`, `app/plugins/auth.ts`, `server/` and their uses in `locals/nuxt-layer-common`; the demo calls in the frontends' pages; `main`, `build` and the variables in `wrangler.jsonc`; `.dev.vars.example`; `sst.config.ts`; `Dockerfile` with `docker.yml`; the `build:server` script; the `services` job in `quickcheck.yml`; the backend in `apps/frontend/playwright.config.ts`; and its blocks in `eslint.config.js`.
+- **`apps/backend`**: `app/plugins/rpcApi.ts`, `app/plugins/auth.ts`, `app/middleware/signed-in.ts`, `server/`, their tests and their uses in `locals/nuxt-layer-common`; the demo calls in the frontends' pages; `main`, `build` and the variables in `wrangler.jsonc`; `.dev.vars.example`; `sst.config.ts`; `Dockerfile` with `docker.yml`; the `build:server` script; the `services` job in `quickcheck.yml`; the backend in `apps/frontend/playwright.config.ts`; and its blocks in `eslint.config.js`.
 - **`apps/frontend`**: the root `uno.config.ts`, the `.nuxt/eslint.config.mjs` import in `eslint.config.js` (use another Nuxt app's, or drop the wrapper), `assets` in `wrangler.jsonc`, `frontend-to-gh-pages.yml`, the `browser` job in `quickcheck.yml`, and its parts of `Dockerfile`, `docker.yml`, `sst.config.ts`, `apps/backend/scripts/server-version.mjs` and the `build:server` and `devSST` scripts. Without any frontend, also `locals/nuxt-layer-common` and `locals/common-vue`.
 - **AWS**: `sst.config.ts`, `.env.sst` and the `devSST` and `deploy:aws` scripts. If nothing else runs on Lambda, also `apps/backend/src/aws.ts` with its entry in `tsdown.config.ts`, and `hono-adapter-aws-lambda` with its uses in `src/`.
 - **Container image**: `Dockerfile`, `.dockerignore` and `docker.yml`.

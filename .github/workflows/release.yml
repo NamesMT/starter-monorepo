@@ -9,7 +9,8 @@ name: Release
 #
 # This is deliberately a base pipeline: one package per run, no workspace build. A package that
 # needs a build declares its own `prepack` hook (packing runs it). Anything more elaborate —
-# coordinated multi-package releases, extra artifacts — belongs in its own workflow.
+# coordinated multi-package releases, extra artifacts — belongs in its own workflow. The new tag and
+# release don't start one, because GITHUB_TOKEN makes them: use `workflow_run`, or start it from here.
 #
 # Both registries trust this workflow (OIDC, no stored token), set up once per package: see
 # packages/README.md. Until then publishing fails — uncheck `publish` to ship the changelog,

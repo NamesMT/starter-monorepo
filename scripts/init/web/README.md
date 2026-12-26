@@ -4,7 +4,7 @@ Describe your project here.
 
 ## Develop
 
-Needs [Node.js](https://nodejs.org/) 24 or newer and [pnpm](https://pnpm.io/).
+Needs [Node.js](https://nodejs.org/) 24.15 or newer, but not 25, and [pnpm](https://pnpm.io/).
 
 ```sh
 pnpm install

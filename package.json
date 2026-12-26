@@ -5,7 +5,7 @@
   "private": true,
   "packageManager": "pnpm@12.30.1",
   "engines": {
-    "node": ">=24.0.0"
+    "node": "^24.15.0 || >=26.0.0"
   },
   "scripts": {
     "init": "node scripts/init.mjs",
@@ -29,6 +29,7 @@
     "i18n": "pnpm dlx @lingo.dev/cli push --wait",
     "repo-release": "pnpm exec repo-release --release --bump --push --pkg=",
     "release:check": "node scripts/release-target.mjs",
+    "rust:install": "node scripts/cargo.mjs --version",
     "prepare": "simple-git-hooks"
   },
   "devDependencies": {

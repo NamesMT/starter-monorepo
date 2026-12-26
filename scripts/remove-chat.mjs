@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
-import { filterSections, readDependencies } from './workspace-yaml.mjs'
+import { filterSections, pruneCatalog, readDependencies } from './workspace-yaml.mjs'
 
 const root = path.resolve(import.meta.dirname, '..')
 
@@ -36,7 +36,6 @@ const paths = [
   'locals/locales/src/sheets/chat',
   'locals/nuxt-layer-chat',
   'scripts/remove-chat.mjs',
-  'scripts/workspace-yaml.mjs',
 ]
 
 const chatDependencies = [
@@ -184,8 +183,12 @@ const missed = []
 /** Checked out by Git for Windows, files usually have CRLF line endings. */
 function edit(file, change) {
   const target = path.join(root, file)
-  if (!fs.existsSync(target))
-    return missed.push(file)
+  if (!fs.existsSync(target)) {
+    // Not there until a project translates for the first time.
+    if (file !== '.lingo/lock.json')
+      missed.push(file)
+    return
+  }
   const raw = fs.readFileSync(target, 'utf8')
   const text = change(raw.replaceAll('\r\n', '\n'))
   fs.writeFileSync(target, raw.includes('\r\n')
@@ -220,9 +223,13 @@ edit('apps/backend-convex/package.json', (text) => {
 
 const dependencies = readDependencies(root)
 filterSections(root, {
-  catalog: name => dependencies.has(name),
   overrides: name => !name.startsWith('@ai-sdk/') || dependencies.has(name),
 })
+pruneCatalog(root)
+
+// So that an update from the template leaves it out too.
+if (fs.existsSync(path.join(root, '.template.json')))
+  edit('.template.json', text => text.replace('"chat": true', '"chat": false'))
 
 if (fs.existsSync(path.join(root, 'renovate.json'))) {
   edit('renovate.json', (text) => {

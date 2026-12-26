@@ -97,7 +97,7 @@ Only the site's own client can send data to the API. For webhooks and other clie
 <details>
 <summary><h3>Your own server</h3></summary>
 
-[home-hosted](https://github.com/NamesMT/home-hosted) runs the app, restarts it, updates it and gives it HTTPS. You need Node 24, pnpm, git, about 2 GB of free memory for the build, and a domain that points to the server.
+[home-hosted](https://github.com/NamesMT/home-hosted) runs the app, restarts it, updates it and gives it HTTPS. You need Node 24.15 or newer (not 25), pnpm, git, about 2 GB of free memory for the build, and a domain that points to the server.
 
 ```sh
 npm install -g home-hosted

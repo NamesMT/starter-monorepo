@@ -1,13 +1,20 @@
-/** Takes entries that nothing uses any more out of pnpm-workspace.yaml, when `remove-chat.mjs` or init removed parts. */
+#!/usr/bin/env node
+/**
+ * Takes the versions that nothing uses any more out of the catalog in pnpm-workspace.yaml. Run it after
+ * you removed parts: `node scripts/workspace-yaml.mjs`.
+ */
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 
-/** The names of all dependencies in the workspace. */
+/** The names of all dependencies in the workspace, also in packages that are not in Git yet. */
 export function readDependencies(root) {
   const files = execFileSync('git', [
     'ls-files',
     '-z',
+    '--cached',
+    '--others',
+    '--exclude-standard',
     '--',
     'package.json',
     '*/package.json',
@@ -62,4 +69,28 @@ export function filterSections(root, filters) {
       : ''
   })
   fs.writeFileSync(target, kept.join('').split('\n').join(eol))
+}
+
+/** Keeps the catalog entries of dependencies, and of overrides like `'a>b': 'catalog:'`. Returns the others. */
+export function pruneCatalog(root) {
+  const used = readDependencies(root)
+  const [overrides = ''] = fs.readFileSync(path.join(root, 'pnpm-workspace.yaml'), 'utf8').match(/^overrides:(?:\r?\n(?: .*)?)*/m) ?? []
+  for (const [, selector] of overrides.matchAll(/^ +['"]?([^'"\s]+?)['"]?: *['"]?catalog:/gm))
+    used.add(selector.split(/(?<=[^@|])>/).at(-1).replace(/(?<=.)@.*/, ''))
+  const removed = []
+  filterSections(root, {
+    catalog: (name) => {
+      if (!used.has(name))
+        removed.push(name)
+      return used.has(name)
+    },
+  })
+  return removed
+}
+
+if (import.meta.main) {
+  const removed = pruneCatalog(path.resolve(import.meta.dirname, '..'))
+  console.log(removed.length
+    ? `[workspace-yaml] removed ${removed.join(', ')}. Now run \`pnpm install\`.`
+    : '[workspace-yaml] the catalog has no unused versions')
 }

@@ -7,7 +7,7 @@
 - Not included: React, payments, e-mail, an admin panel. Pages are static files, not rendered per request.
 - Setups for hosting: Cloudflare Workers, your own server, containers, static hosts, and AWS (not yet tried on a real account).
 
-Needs Git, Node.js 24 or newer and pnpm. This makes a project without asking anything:
+Needs Git, Node.js 24.15 or newer, but not 25, and pnpm. This makes a project without asking anything:
 
 ```sh
 npx giget@latest gh:NamesMT/starter-monorepo my-app

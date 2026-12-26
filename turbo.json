@@ -8,10 +8,11 @@
   ],
   "globalPassThroughEnv": [
     "AWS_*", // AWS variables
-    "CARGO_HOME",
-    "RUSTUP_HOME",
     "SST_*" // SST variables
   ],
+  // Without these, the local cache grows forever.
+  "cacheMaxAge": "14d",
+  "cacheMaxSize": "5GB",
   "tasks": {
     "build": {
       "dependsOn": [
@@ -30,6 +31,8 @@
     "lint": {},
     // The files outside the workspace packages
     "//#lint:root": {},
+    // Downloads the version in rust-toolchain.toml, once: rustup breaks if two tasks do it together.
+    "//#rust:install": { "cache": false, "passThroughEnv": ["*"] },
     "test": {
       "dependsOn": ["transit"]
     },

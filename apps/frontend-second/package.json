@@ -6,7 +6,7 @@
   "scripts": {
     "lint": "eslint .",
     "test:types": "nuxt typecheck",
-    "dev": "nuxt dev",
+    "dev": "nuxt dev --strictPort || (echo 'If the port is taken, see Two copies at once in docs/WORKFLOWS.md' && exit 1)",
     "build": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare"

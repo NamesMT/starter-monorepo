@@ -6,6 +6,7 @@
     "csstools.postcss",
     "dbaeumer.vscode-eslint",
     "lokalise.i18n-ally",
+    "rust-lang.rust-analyzer",
     "usernamehw.errorlens",
     "vue.volar"
   ]

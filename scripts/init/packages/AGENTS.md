@@ -14,9 +14,9 @@ pnpm exec turbo run test --filter=<name>   # one package; also build, lint, test
 
 ## Structure
 
-- `packages/*`: the published packages. How to add and release one, and how to add Rust or another language: [`packages/README.md`](./packages/README.md).
+- `packages/*`: the published packages. How to add, remove and release one, and how to add Rust or another language: [`packages/README.md`](./packages/README.md).
 - `locals/tsconfig`: the shared `base.tsconfig.json`, never published. Other shared code that isn't published goes in `locals/*` as `@local/<name>` with `"private": true`.
-- `scripts/release-target.mjs` checks a release before it runs, and `scripts/verify-release.mjs` tests that.
+- `scripts/release-target.mjs` checks a release before it runs, and `scripts/verify-release.mjs` tests that. `scripts/workspace-yaml.mjs` removes versions from the catalog that nothing uses any more.
 
 ## Conventions
 

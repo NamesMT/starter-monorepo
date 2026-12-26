@@ -2,6 +2,7 @@
 {
   "name": "starter-monorepo",
   "image": "mcr.microsoft.com/devcontainers/typescript-node:24-bookworm",
+  "features": { "ghcr.io/devcontainers/features/rust:1": {} },
   "postCreateCommand": "pnpm install",
   "customizations": {
     "vscode": {

@@ -39,7 +39,7 @@ export default defineNuxtConfig({
   extends: ['@local/nuxt-layer-chat', '@local/nuxt-layer-common'],
 
   devServer: {
-    port: 3300,
+    port: Number(URL.parse(siteConfig.url)?.port) || 3300,
   },
 
   runtimeConfig: {

@@ -2,8 +2,9 @@
   "extends": ["//"],
   "tasks": {
     // Cargo itself skips what didn't change, and without Rust nothing ran that could be remembered.
-    "build": { "cache": false },
-    "lint": { "cache": false },
-    "test": { "cache": false }
+    // So nothing goes stale if they see every variable, as cargo does when you run it yourself.
+    "build": { "cache": false, "dependsOn": ["^build", "//#rust:install"], "passThroughEnv": ["*"] },
+    "lint": { "cache": false, "dependsOn": ["//#rust:install"], "passThroughEnv": ["*"] },
+    "test": { "cache": false, "dependsOn": ["//#rust:install"], "passThroughEnv": ["*"] }
   }
 }

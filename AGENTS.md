@@ -1,7 +1,7 @@
 # AGENTS.md
 
 A pnpm workspace built by Turborepo: Nuxt sites, a Hono API, an optional Convex backend and npm packages.
-How the parts fit together: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md). Local setups, CI and removing parts: [`docs/WORKFLOWS.md`](./docs/WORKFLOWS.md). Hosting: [`docs/DEPLOY.md`](./docs/DEPLOY.md).
+How the parts fit together: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md). Local setups, CI, removing parts and updates from the template: [`docs/WORKFLOWS.md`](./docs/WORKFLOWS.md). Hosting: [`docs/DEPLOY.md`](./docs/DEPLOY.md).
 AI chat, its tradeoffs and limits: [`docs/CHAT.md`](./docs/CHAT.md).
 
 ## Commands
@@ -28,6 +28,7 @@ Dev addresses, all `https://127.0.0.1` with a self-signed certificate: `frontend
   - `nuxt-layer-chat`: AI chat. Nothing outside it and `apps/backend-convex/chat` may import from it, so that it stays removable.
 - `scripts/*`: `release-target.mjs` checks a release before it runs, `verify-release.mjs` tests that.
   - `init.mjs` makes a new project from the template, with the files in `scripts/init/`.
+  - `workspace-yaml.mjs` removes versions from the catalog that nothing uses any more.
   - `remove-chat.mjs` removes AI chat. It edits files by their exact text, so change it together with them.
 
 ## Common changes

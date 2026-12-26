@@ -5,6 +5,10 @@
  * Asks for what it needs, or takes it from flags without asking when `--name` is given:
  *   pnpm run init --name my-app [--scope my-org] [--url https://my-app.com] [--no-chat]
  *   pnpm run init --preset packages --name my-libs [--scope my-org]
+ *   node scripts/init.mjs --from ../my-app/.template.json
+ *
+ * The last one repeats the answers of an earlier project, on the commit of the template that it should be
+ * updated to: see "Update from the template" in docs/WORKFLOWS.md.
  *
  * `node scripts/init.mjs` does the same without pnpm installing the template's dependencies first.
  *
@@ -17,7 +21,7 @@ import path from 'node:path'
 import process from 'node:process'
 import readline from 'node:readline/promises'
 import { parseArgs } from 'node:util'
-import { filterSections, readDependencies } from './workspace-yaml.mjs'
+import { filterSections, pruneCatalog, readDependencies } from './workspace-yaml.mjs'
 
 const root = path.resolve(import.meta.dirname, '..')
 const TEMPLATE_REPO = 'https://github.com/NamesMT/starter-monorepo'
@@ -101,16 +105,23 @@ async function askAll() {
 }
 
 function readFlags() {
-  const { values } = parseArgs({
+  const { values: flags } = parseArgs({
     allowNegative: true,
     options: {
       chat: { type: 'boolean' },
+      from: { type: 'string' },
       name: { type: 'string' },
       preset: { type: 'string', default: 'web' },
       scope: { type: 'string' },
       url: { type: 'string' },
     },
   })
+  const values = flags.from
+    ? {
+        ...flags,
+        ...JSON.parse(fs.readFileSync(flags.from, 'utf8')),
+      }
+    : flags
   if (values.name === undefined) {
     if (process.argv.length > 2 || !process.stdin.isTTY)
       throw new Error('--name is required')
@@ -126,16 +137,20 @@ function readFlags() {
     scope: parseScope(values.scope ?? name),
     url: values.url && parseUrl(values.url),
     chat: values.chat ?? true,
+    repo: values.repo,
+    rateLimitId: values.rateLimitId,
+    isUpdate: flags.from !== undefined,
   }
 }
 
+let remote = ''
+try {
+  remote = run('git', 'config', '--get', 'remote.origin.url').trim()
+}
+catch {}
+
 /** The project's own GitHub address, unless it is still a clone of the template. */
 function findRepo() {
-  let remote = ''
-  try {
-    remote = run('git', 'config', '--get', 'remote.origin.url').trim()
-  }
-  catch {}
   const [, slug] = remote.match(/github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/) ?? []
   const repo = slug && `https://github.com/${slug}`
   return repo?.toLowerCase() === TEMPLATE_REPO.toLowerCase()
@@ -175,7 +190,26 @@ if (preset === 'packages') {
 }
 
 const url = answers.url || `https://${name}.example.com`
-const repo = findRepo() ?? `https://github.com/your-org/${name}`
+const repo = answers.repo ?? findRepo() ?? `https://github.com/your-org/${name}`
+// Projects of one Cloudflare account must not share their rate limit counts.
+const rateLimitId = answers.rateLimitId ?? String(randomInt(100_000, 1_000_000_000))
+const record = {
+  template: TEMPLATE_REPO,
+  version: JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version,
+  // Unknown in a copy, whose first commit is its own.
+  commit: answers.isUpdate || (remote && !findRepo())
+    ? run('git', 'rev-parse', 'HEAD').trim()
+    : undefined,
+  preset,
+  name,
+  scope,
+  repo,
+  ...preset === 'web' && {
+    url: answers.url || undefined,
+    chat,
+    rateLimitId,
+  },
+}
 const problems = []
 
 /** Checked out by Git for Windows, files usually have CRLF line endings. */
@@ -258,7 +292,7 @@ function resetSiteTexts() {
  * keep optional peers that only the web app brought in, such as Sass for Vite.
  */
 function keepOnlyPackages() {
-  keepOnly('.', '.devcontainer', '.github', '.gitignore', '.vscode', 'AGENTS.md', 'LICENSE', 'README.md', 'eslint.config.js', 'locals', 'package.json', 'packages', 'pnpm-workspace.yaml', 'renovate.json', 'scripts', 'turbo.json')
+  keepOnly('.', '.devcontainer', '.github', '.gitignore', '.vscode', 'AGENTS.md', 'Cargo.lock', 'Cargo.toml', 'LICENSE', 'README.md', 'eslint.config.js', 'locals', 'package.json', 'packages', 'pnpm-workspace.yaml', 'renovate.json', 'rust-toolchain.toml', 'scripts', 'turbo.json')
   keepOnly('.github', 'workflows')
   keepOnly('.github/workflows', 'quickcheck.yml', 'release.yml')
   // Its last jobs test the apps.
@@ -266,7 +300,7 @@ function keepOnlyPackages() {
   keepOnly('.vscode', 'extensions.json', 'settings.json')
   keepOnly('locals', 'tsconfig')
   keepOnly('locals/tsconfig', 'base.tsconfig.json', 'package.json')
-  keepOnly('scripts', 'cargo.mjs', 'release-target.mjs', 'verify-release.mjs')
+  keepOnly('scripts', 'cargo.mjs', 'release-target.mjs', 'verify-release.mjs', 'workspace-yaml.mjs')
 
   editJson('locals/tsconfig/package.json', manifest => delete manifest.devDependencies)
   editJson('package.json', (manifest) => {
@@ -280,6 +314,7 @@ function keepOnlyPackages() {
       'quickcheck',
       'release:check',
       'repo-release',
+      'rust:install',
       'test',
       'test:types',
     ]
@@ -308,11 +343,11 @@ function keepOnlyPackages() {
   const builds = ['esbuild', 'simple-git-hooks', 'unrs-resolver']
   filterSections(root, {
     allowBuilds: name => builds.includes(name),
-    catalog: name => dependencies.has(name),
     minimumReleaseAgeExclude: entry => dependencies.has(entry.replace(/(?<=.)@.*/, '')),
     overrides: () => false,
     packages: name => name !== 'apps/*',
   })
+  pruneCatalog(root)
   // Without it, a package that forgets to declare a dependency fails here and not at its users.
   edit('pnpm-workspace.yaml', text => text.replace(/^shamefullyHoist: .*\n/m, ''))
 }
@@ -327,6 +362,12 @@ if (preset === 'web' && !chat && spawnSync(process.execPath, ['scripts/remove-ch
 
 // Before the removals, which include these files.
 fs.cpSync(path.join(root, 'scripts/init', preset), root, { recursive: true })
+if (preset === 'packages') {
+  // The only part of the document that these projects need.
+  const workflows = fs.readFileSync(path.join(root, 'docs/WORKFLOWS.md'), 'utf8').replaceAll('\r\n', '\n')
+  const [update] = workflows.match(/^## Update from the template\n[\s\S]+?(?=\n## )/m)
+  edit('README.md', text => `${text}\n${update}`)
+}
 remove('.github/readme', '.github/workflows/init.yml', 'CHANGELOG.md', 'scripts/init', 'scripts/init.mjs')
 // The samples have releases of their own, a new project has none.
 for (const folder of fs.readdirSync(path.join(root, 'packages')).map(name => `packages/${name}`)) {
@@ -337,8 +378,8 @@ for (const folder of fs.readdirSync(path.join(root, 'packages')).map(name => `pa
     manifest.version = '0.0.0'
   })
 }
-for (const file of ['Cargo.toml', 'Cargo.lock'])
-  edit(`packages/sample-rust/${file}`, text => text.replace(/(name = "starter-monorepo"\nversion = )"[^"]*"/, '$1"0.0.0"'))
+for (const file of ['packages/sample-rust/Cargo.toml', 'Cargo.lock'])
+  edit(file, text => text.replace(/(name = "starter-monorepo"\nversion = )"[^"]*"/, '$1"0.0.0"'))
 if (preset === 'packages')
   keepOnlyPackages()
 else
@@ -354,8 +395,7 @@ const replacements = new Map([
   ['"CONVEX_URL": "https://amiable-octopus-367.convex.cloud"', '"CONVEX_URL": ""'],
   ['dazzling-panther-382', 'YOUR-DEV-DEPLOYMENT'],
   ['client_01JW6JMTP3CCKVBR5V7K8BT6R4', 'YOUR_WORKOS_CLIENT_ID'],
-  // Projects of one Cloudflare account must not share their rate limit counts.
-  ['"namespace_id": "34501"', `"namespace_id": "${randomInt(100_000, 1_000_000_000)}"`],
+  ['"namespace_id": "34501"', `"namespace_id": "${rateLimitId}"`],
   ['@namesmt/starter-monorepo', `${scope}/sample-npm`],
   ['@namesmt/starter-', `${scope}/`],
   ['starter-monorepo', name],
@@ -375,12 +415,15 @@ for (const file of run('git', 'ls-files', '-z').split('\0')) {
   if (!file || !fs.existsSync(target))
     continue
   const text = fs.readFileSync(target, 'utf8')
-  const next = text.replace(initLines, '').replace(templateText, match => match === 'starter-monorepo' && file.startsWith('packages/sample-rust/')
+  const next = text.replace(initLines, '').replace(templateText, match => match === 'starter-monorepo' && (file === 'Cargo.lock' || file.startsWith('packages/sample-rust/'))
     ? crateName
     : replacements.get(match))
   if (next !== text)
     fs.writeFileSync(target, next)
 }
+
+// After the replacements, because it names the template.
+fs.writeFileSync(path.join(root, '.template.json'), `${JSON.stringify(record, null, 2)}\n`)
 
 console.log('[init] files are ready, installing dependencies')
 const pnpm = (...args) => execFileSync('pnpm', args, { cwd: root, stdio: 'inherit', shell: process.platform === 'win32' })
@@ -434,14 +477,14 @@ const steps = [
   ...repo.includes('/your-org/')
     ? [`your repository, in place of ${repo}`]
     : [],
-  'your copyright line in packages/*/LICENSE',
+  'your license: LICENSE and packages/*/LICENSE, and the `license` field of published packages',
 ]
 console.log(`
 ${problems.length
   ? `[init] ${name} is not ready yet:\n${problems.map(problem => `  - ${problem}`).join('\n')}\nThen review`
   : `[init] ${name} is ready${preset === 'web' && !chat
     ? ', without AI chat'
-    : ''}. Review`} it with \`git diff\` and commit.
+    : ''}. Review`} it with \`git diff\`, and commit it before you change anything: updates from the template start from that commit.
 
 Set before you ${preset === 'web'
   ? 'deploy or publish'

@@ -1,8 +1,9 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "globalDependencies": ["eslint.config.js"],
-  // Where Rust is, if not in the home folder
-  "globalPassThroughEnv": ["CARGO_HOME", "RUSTUP_HOME"],
+  // Without these, the local cache grows forever.
+  "cacheMaxAge": "14d",
+  "cacheMaxSize": "5GB",
   "tasks": {
     // Re-runs a task when a dependency's source changes, without running anything there first.
     "transit": {
@@ -15,6 +16,8 @@
     "lint": {},
     // The files outside the packages
     "//#lint:root": {},
+    // Downloads the version in rust-toolchain.toml, once: rustup breaks if two tasks do it together.
+    "//#rust:install": { "cache": false, "passThroughEnv": ["*"] },
     "test": {
       "dependsOn": ["transit"]
     },
