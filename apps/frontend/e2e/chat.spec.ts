@@ -335,15 +335,25 @@ async function openChat(page: Page, path: string, { userId, takesFiles = false, 
       ].join(': '))) as Promise<string[]>,
     answerWith: (status: number) => page.evaluate((status) => { (window as any).chat.status = status }, status),
     /** Writes to a reply, and `end` closes it as the server does. */
-    reply: (index: number, text: string, { end = false } = {}) => page.evaluate(([index, text, end]) => {
+    reply: (index: number, text: string, { end = false, error = '' } = {}) => page.evaluate(([index, text, end, error]) => {
       const stream = (window as any).chat.streams[index]
       const send = (chunk: object) => stream.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(chunk)}\n\n`))
       send({ type: 'text-delta', delta: text })
+      if (error)
+        send({ type: 'error', errorText: error })
       if (end) {
         send({ type: 'finish' })
+        send({
+          type: 'message-metadata',
+          messageMetadata: error
+            ? {
+                error: { code: 'key', detail: error },
+              }
+            : {},
+        })
         stream.close()
       }
-    }, [index, text, end] as const),
+    }, [index, text, end, error] as const),
   }
 }
 
@@ -701,7 +711,7 @@ test.describe('a message sent while a reply runs', () => {
     await chat.sendButton.click()
     await expect.poll(chat.sent).toHaveLength(2)
     await chat.queue('After an error')
-    await chat.reply(1, 'Error encountered, stream stopped: [AI_APICallError]: Invalid key', { end: true })
+    await chat.reply(1, 'Half', { end: true, error: 'Invalid key' })
     await expectReturned('After an error', 2)
 
     await chat.sendButton.click()
