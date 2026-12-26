@@ -1,10 +1,12 @@
 import type { AgentObject, AgentsSettings, ChatAttachment, CommonModelSettings, CommonProviderAgentsSettings, CustomProvider, HostedProvider, PersonalContext } from '@local/common/src/chat'
 import type { UIMessage } from 'ai'
 import type { Doc, Id } from 'backend-convex/convex/_generated/dataModel'
+import type { ProviderKeys } from './api-keys'
 import { isCustomProviderId, parseProviderBaseUrl } from '@local/common/src/chat'
 import { randomStr } from '@namesmt/utils'
 import { createContext } from 'reka-ui'
 import { reactive } from 'vue'
+import { usableKey } from './api-keys'
 
 export interface ChatContext {
   /** All that this browser stores, also of another account. Show `visibleThreads` instead. */
@@ -16,10 +18,13 @@ export interface ChatContext {
 
   hostedProvider: ComputedRef<HostedProvider>
   agentsSettings: Ref<AgentsSettings>
+  /** Whose keys are used and saved: the signed-in account's or the guest's. */
+  apiKeyOwner: ComputedRef<string>
+  apiKeys: ComputedRef<ProviderKeys>
   /**
    * The resolved active agent
    */
-  activeAgent: ComputedRef<AgentObject>
+  activeAgent: ComputedRef<ResolvedAgent>
 
   insaneUI: Ref<boolean>
   // Interface soft render key
@@ -47,6 +52,11 @@ export function isProviderUsable({ models, custom }: CommonProviderAgentsSetting
   return Object.keys(models).length > 0 && (!custom || !!parseProviderBaseUrl(custom))
 }
 
+export interface ResolvedAgent extends AgentObject {
+  /** The user gave this provider a key, which is gone or was for another address. */
+  isKeyMissing?: boolean
+}
+
 /**
  * The agent for a provider/model pair, with that provider's own key.
  *
@@ -57,35 +67,35 @@ export function resolveAgent(
   { provider, model }: Pick<AgentObject, 'provider' | 'model'>,
   agentsSettings: AgentsSettings,
   hostedProvider: HostedProvider,
-): AgentObject {
+  apiKeys: ProviderKeys,
+): ResolvedAgent {
   if (provider === 'hosted')
     return { provider, model, modelSettings: hostedProvider.models[model] }
 
   const settings = agentsSettings.providers[provider]
+  const key = usableKey(apiKeys, provider, settings?.custom)
   return {
     provider,
     model,
     modelSettings: settings?.models[model],
-    apiKey: settings?.apiKey,
+    apiKey: key?.apiKey,
     custom: settings?.custom,
+    isKeyMissing: !!settings?.needsKey && !key,
   }
 }
 
 /** Why the agent cannot be called from this browser; mirrors the server's rules. */
-export function agentProblem({ provider, apiKey, custom }: AgentObject): 'missingApiKey' | 'missingCustomProvider' | undefined {
+export function agentProblem({ provider, apiKey, custom, isKeyMissing }: ResolvedAgent): 'missingApiKey' | 'missingCustomProvider' | undefined {
   if (provider === 'hosted')
     return undefined
 
-  // Its key is optional, as many local servers have none.
-  if (isCustomProviderId(provider)) {
-    return custom
-      ? undefined
-      : 'missingCustomProvider'
-  }
+  if (isCustomProviderId(provider) && !custom)
+    return 'missingCustomProvider'
 
-  return apiKey?.trim()
-    ? undefined
-    : 'missingApiKey'
+  // A custom provider's key is optional, as many local servers have none.
+  return isKeyMissing || (!custom && !apiKey)
+    ? 'missingApiKey'
+    : undefined
 }
 
 /** The reply to a turn sent from here, listed before the server has stored it. */

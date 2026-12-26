@@ -1,5 +1,5 @@
+import type { LanguageModelV4 } from '@ai-sdk/provider'
 import type { AgentObject, CustomProvider } from '@local/common/src/chat'
-import type { LanguageModel } from 'ai'
 import { createAnthropic } from '@ai-sdk/anthropic'
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
 import { parseProviderBaseUrl } from '@local/common/src/chat'
@@ -52,7 +52,7 @@ const customProviderFetch: typeof fetch = async (input, init) => {
   catch (error) {
     if (init?.signal?.aborted)
       throw error
-    console.warn('[chat] could not reach a custom provider:', error)
+    console.warn('[chat] could not reach a custom provider:', (error as Error).name)
     throw new Error('The custom provider could not be reached. Check its base URL.')
   }
 
@@ -63,7 +63,7 @@ const customProviderFetch: typeof fetch = async (input, init) => {
   return response
 }
 
-export function getCustomModel({ model, apiKey, custom }: Pick<AgentObject, 'model' | 'apiKey' | 'custom'>): LanguageModel {
+export function getCustomModel({ model, apiKey, custom }: Pick<AgentObject, 'model' | 'apiKey' | 'custom'>): LanguageModelV4 {
   if (!custom)
     throw refusal('This custom provider has no base URL')
 

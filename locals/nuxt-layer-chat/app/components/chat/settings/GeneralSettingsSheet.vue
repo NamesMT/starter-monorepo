@@ -14,7 +14,7 @@ import { Textarea } from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui
 
 const { $auth } = useNuxtApp()
 const sidebarContext = useSidebar()
-const { agentsSettings } = useChatContext()
+const { agentsSettings, apiKeyOwner } = useChatContext()
 const { generalSettingsOpen } = useChatGlobalsContext()
 const { locale } = useI18nLocale()
 const { getLocales, switchLocale } = useI18n()
@@ -38,7 +38,6 @@ for (const provider of supportedProvidersCommon) {
   if (!agentsSettings.value.providers[provider]) {
     agentsSettings.value.providers[provider] = {
       enabled: false,
-      apiKey: '',
       models: {
       },
     }
@@ -58,7 +57,6 @@ async function addCustomProvider() {
   addedProviderId.value = id
   agentsSettings.value.providers[id] = {
     enabled: true,
-    apiKey: '',
     models: {},
     custom: { name: '', type: 'openai', baseURL: '' },
   }
@@ -66,6 +64,11 @@ async function addCustomProvider() {
   // Only this once, not every time the settings are opened.
   await nextTick()
   addedProviderId.value = undefined
+}
+
+function removeProvider(id: string) {
+  delete agentsSettings.value.providers[id]
+  removeApiKeys(apiKeyOwner.value, id).catch(console.error)
 }
 
 const nicknameRef = useChatNickname()
@@ -170,7 +173,7 @@ const [DefineShortcutLi, ReuseShortcutLi] = createReusableTemplate<{ title: stri
               </Switch>
               <ProviderSettingsDialog
                 :name="id" :settings="setting" :default-open="id === addedProviderId"
-                @remove="delete agentsSettings.providers[id]"
+                @remove="removeProvider(id)"
               >
                 <Button variant="ghost" size="icon" :aria-label="$ts('settings')">
                   <div class="i-hugeicons:configuration-01 size-5" />

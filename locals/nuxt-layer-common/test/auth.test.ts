@@ -29,7 +29,7 @@ it('returns to the exact view after signing in, or to the page that was asked fo
 
 it('signs out once the hook is done', async () => {
   let done = () => {}
-  callHook.mockReturnValue(new Promise<void>((resolve) => { done = resolve }))
+  callHook.mockImplementation(name => name === 'auth:signOut' && new Promise<void>((resolve) => { done = resolve }))
   const signingOut = signOut()
 
   await vi.advanceTimersByTimeAsync(100)
@@ -56,10 +56,42 @@ it.each([
   ],
 ])('signs out when the hook %s', async (_, hook) => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
-  callHook.mockImplementation(hook)
+  callHook.mockImplementation(name => name === 'auth:signOut' && hook())
 
   signOut()
   await vi.advanceTimersByTimeAsync(2000)
+  expect(navigateTo).toHaveBeenCalledOnce()
+})
+
+it('lets a layer ask first, for as long as it takes, and stays signed in when that is cancelled', async () => {
+  let answer = (_isCancelled: boolean) => {}
+  callHook.mockImplementation((name, event) => name === 'auth:beforeSignOut' && new Promise<void>((resolve) => {
+    answer = (isCancelled) => {
+      event.isCancelled = isCancelled
+      resolve()
+    }
+  }))
+
+  const cancelled = signOut()
+  await vi.advanceTimersByTimeAsync(60_000)
+  answer(true)
+  await cancelled
+  expect(callHook).not.toHaveBeenCalledWith('auth:signOut')
+  expect(navigateTo).not.toHaveBeenCalled()
+
+  const confirmed = signOut()
+  answer(false)
+  await confirmed
+  expect(navigateTo).toHaveBeenCalledOnce()
+})
+
+it('signs out when the question fails', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  callHook.mockImplementation((name) => {
+    if (name === 'auth:beforeSignOut')
+      throw new Error('no dialog')
+  })
+  await signOut()
   expect(navigateTo).toHaveBeenCalledOnce()
 })
 

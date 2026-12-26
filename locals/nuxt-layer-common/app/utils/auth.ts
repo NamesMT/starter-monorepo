@@ -38,6 +38,8 @@ export function getSignInUrl({ path, query }: getSignInUrlParams = {}) {
 
 declare module '#app' {
   interface RuntimeNuxtHooks {
+    /** Runs first and without a limit, to ask the person something. `isCancelled` keeps them signed in. */
+    'auth:beforeSignOut': (event: { isCancelled: boolean }) => Promise<void> | void
     /** Runs before a person is sent to sign out, to clear what their browser keeps. Limited to 2 seconds. */
     'auth:signOut': () => Promise<void> | void
   }
@@ -45,9 +47,14 @@ declare module '#app' {
 
 const SIGN_OUT_HOOK_LIMIT = 2000
 
-/** Runs the `auth:signOut` hook, then leaves for the backend's sign-out address. */
+/** Runs the two sign-out hooks, then leaves for the backend's sign-out address. */
 export async function signOut() {
   const nuxtApp = useNuxtApp()
+
+  const event = { isCancelled: false }
+  await (async () => nuxtApp.callHook('auth:beforeSignOut', event))().catch(console.error)
+  if (event.isCancelled)
+    return
 
   // Neither a slow nor a failing hook may keep anyone signed in.
   await Promise.race([

@@ -6,6 +6,10 @@ import { keyBy } from '@namesmt/utils'
 import { useIDBKeyval } from '@vueuse/integrations/useIDBKeyval'
 import { SidebarProvider } from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/sidebar'
 
+// Before the settings are read, which then have no keys any more.
+await separateOldKeys().catch(console.error)
+await loadApiKeys().catch(console.error)
+
 // Load all async data
 const { data: threads, isFinished: threadsLoaded } = useIDBKeyval<Doc<'threads'>[]>('chat/threads', [])
 const { data: pinnedThreadIds, isFinished: pinnedThreadIdsLoaded } = useIDBKeyval<string[]>('chat/pinnedThreadIds', [])
@@ -16,6 +20,10 @@ const { data: agentsSettings, isFinished: agentsSettingsLoaded } = useIDBKeyval<
 }, {
   // Choosing a model in one tab must not switch the others.
   listenToStorageChanges: false,
+  serializer: {
+    read: raw => withoutApiKeys(raw as AgentsSettings),
+    write: withoutApiKeys,
+  },
 })
 
 await until(computed(() =>
@@ -61,6 +69,9 @@ onScopeDispose(nuxtApp.hook('auth:signOut', closeAccount))
 // TODO: load from backend
 const hostedProvider = computed<HostedProvider>(() => getHostedProvider())
 
+const apiKeyOwner = computed(() => keyOwner(nuxtApp.$auth.user?.id))
+const apiKeys = computed(() => keysOf(apiKeyOwner.value))
+
 const activeAgent = computed(() => {
   let [provider, model]: [string, string] = agentsSettings.value.selectedAgent?.split(/\/(.*)/) as any
 
@@ -73,7 +84,7 @@ const activeAgent = computed(() => {
     [provider, model] = ['hosted', hostedProvider.value.default!]
   }
 
-  return resolveAgent({ provider, model }, agentsSettings.value, hostedProvider.value)
+  return resolveAgent({ provider, model }, agentsSettings.value, hostedProvider.value, apiKeys.value)
 })
 
 provideChatContext({
@@ -85,6 +96,8 @@ provideChatContext({
 
   hostedProvider,
   agentsSettings,
+  apiKeyOwner,
+  apiKeys,
   activeAgent,
 
   insaneUI: useLocalState('chat/insaneUI', () => false),
@@ -100,6 +113,7 @@ provideChatContext({
       <ChatSidebar :key="$auth.user?.id ?? 'guest'" class="z-5" />
       <ChatInterface :key="accountsLeft" class="h-full w-full" />
       <ChatFloatingMenu class="left-2 top-2 absolute z-10" />
+      <UnclaimedKeysDialog v-if="$auth.known" />
     </ChatGlobalsProvider>
   </SidebarProvider>
 </template>

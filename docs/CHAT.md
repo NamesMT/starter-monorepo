@@ -43,6 +43,19 @@ Consequences:
   the first 200 characters of the first message, whichever provider the user picked. Without that key the
   message itself stays the title.
 
+## Users' own API keys
+
+A user's key for a provider goes with each message to `POST /api/chat/stream`, which calls the provider
+and stores no key. Between messages it is in the browser (`app/utils/chat/api-keys.ts`):
+
+- Each account has its own keys, and so have guests. "Remember on this device" keeps one for 90 days, or
+  7 for a guest, where it is off at first. Otherwise a key is gone when the page is reloaded.
+- Signing out asks whether to remove them. If a session ends by itself they stay, but nobody else is shown them.
+- The key of a custom provider is only used for the address and type it was entered for.
+- Errors are logged, streamed and stored in the thread, so `withCleanErrors` takes the key out of them.
+  Wrap every model with it that you add. It cannot stop a custom provider from repeating the key in an answer.
+- Redirects of any provider are refused, as they could take the key to another host.
+
 ## Custom providers
 
 Besides the built-in providers, a request can name an OpenAI- or Anthropic-compatible endpoint of the
@@ -60,7 +73,7 @@ so a reply can only be regenerated there; anywhere else, edit the question to an
   note at 100,000 characters or after 5 minutes (`chat/utils/reply-limit.ts`).
 
 The server makes these calls, so it only accepts `https://` and public host names (no IP addresses,
-`localhost`, `*.local`, `*.internal`, ...) and follows no redirects. Two
+`localhost`, `*.local`, `*.internal`, ...). Two
 [environment variables](../apps/backend-convex/README.md#environment) change that:
 
 - `CHAT_CUSTOM_PROVIDERS=off` turns them off. The settings still offer them; sending is refused.

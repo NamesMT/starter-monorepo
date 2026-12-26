@@ -132,6 +132,12 @@ async function handleSubmit({ input }: HandleSubmitArgs) {
   if (limitError)
     return toast.error(limitError)
 
+  if (isAgentRefused(chatContext.activeAgent.value)) {
+    // A queued message is not in the composer yet.
+    chatInput.value ||= userInput
+    return
+  }
+
   isSubmitting.value = true
 
   try {
@@ -461,10 +467,15 @@ async function _branchThreadFromMessage(message: CustomMessage) {
 }
 
 /** Says why the agent cannot be called, if so. */
-function isAgentRefused(agent: AgentObject) {
+function isAgentRefused(agent: ResolvedAgent) {
   const problem = agentProblem(agent)
-  if (problem)
-    toast.error(ts(`chat.toast.${problem}`, { provider: agent.provider }))
+  if (problem) {
+    toast.error(ts(`chat.toast.${problem}`, {
+      provider: agent.custom
+        ? customProviderName(agent.custom, ts('chat.provider.custom'))
+        : agent.provider,
+    }))
+  }
   return !!problem
 }
 
@@ -480,7 +491,7 @@ async function _regenerateMessage({ messageId }: { messageId: string }) {
     return
 
   // The server reruns the reply's own provider, whatever is selected now.
-  const agent = resolveAgent(message, chatContext.agentsSettings.value, chatContext.hostedProvider.value)
+  const agent = resolveAgent(message, chatContext.agentsSettings.value, chatContext.hostedProvider.value, chatContext.apiKeys.value)
   if (isAgentRefused(agent))
     return
 

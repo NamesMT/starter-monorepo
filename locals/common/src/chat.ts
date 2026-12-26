@@ -18,6 +18,13 @@ export interface CustomProvider {
   name?: string
 }
 
+export const MAX_API_KEY_LENGTH = 4096
+
+/** Whether this can be sent as a key: visible ASCII without spaces, or nothing. */
+export function isApiKeyText(key: string) {
+  return /^[\x21-\x7E]*$/.test(key)
+}
+
 /** Unique within one browser's settings. Never has a `/`, which separates provider and model. */
 export function createCustomProviderId() {
   return `custom:${randomStr(12)}`
@@ -225,7 +232,8 @@ export interface HostedProvider extends CommonProviderAgentsSettings {
 
 export interface CommonProviderAgentsSettings {
   enabled: boolean
-  apiKey?: string
+  /** The user gave this custom provider a key. Without one, nothing is sent to it. */
+  needsKey?: boolean
   /** Only on providers the user added, whose key in the record is a {@link createCustomProviderId}. */
   custom?: CustomProvider
   models: {

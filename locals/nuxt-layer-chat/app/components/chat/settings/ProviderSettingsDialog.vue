@@ -50,6 +50,7 @@ const emit = defineEmits<{
 }>()
 
 const { ts } = useI18n()
+const { apiKeys } = useChatContext()
 const label = computed(() => settings.custom
   ? customProviderName(settings.custom, ts('chat.provider.custom'))
   : ts(`chat.provider.${name}`))
@@ -72,8 +73,8 @@ const isRemoving = ref(false)
  * and closed again without entering anything goes too.
  */
 function onClosed() {
-  const { custom, apiKey, models } = settings
-  if (isRemoving.value || (custom && !custom.name?.trim() && !custom.baseURL.trim() && !apiKey?.trim() && !Object.keys(models).length))
+  const { custom, models } = settings
+  if (isRemoving.value || (custom && !custom.name?.trim() && !custom.baseURL.trim() && !apiKeys.value[name] && !Object.keys(models).length))
     emit('remove')
 }
 
@@ -235,14 +236,7 @@ function renameModel(oldModel: string, event: Event) {
         </template>
         <!-- eslint-enable vue/no-mutating-props -->
 
-        <div class="gap-1.5 grid items-center">
-          <Label for="provider-settings-dialog_apiKey">{{ $t('chat.settings.providerDialog.form.apiKey') }}</Label>
-          <!-- eslint-disable-next-line vue/no-mutating-props -->
-          <Input id="provider-settings-dialog_apiKey" v-model="settings.apiKey" type="password" autocomplete="off" />
-          <p v-if="settings.custom" class="text-xs text-muted-foreground">
-            {{ $t('chat.settings.providerDialog.custom.apiKeyHint') }}
-          </p>
-        </div>
+        <ProviderKeyField :provider="name" :label :settings />
 
         <div class="gap-3 grid">
           <div class="gap-1 grid">

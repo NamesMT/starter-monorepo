@@ -9,8 +9,10 @@ import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
 import { getHostedFreeModel, HOSTED_AUTO_MODEL, HOSTED_FREE_CHAIN, HOSTED_MODELS, isCustomProviderId } from '@local/common/src/chat'
 import { createOpenRouter } from '@openrouter/ai-sdk-provider'
 import { createFallback } from 'ai-fallback'
+import { ConvexError } from 'convex/values'
 import { getErrorMessage, normalizePossibleSDKError } from '../../utils/error'
 import { getCustomModel } from './custom-provider'
+import { providerFetch, withCleanErrors } from './provider-call'
 
 /**
  * Resolves a hosted chain entry to a live language model.
@@ -26,13 +28,14 @@ function buildHostedModel(entry: HostedFreeModel): LanguageModelV4 | undefined {
     return undefined
 
   if (entry.baseURL.includes('openrouter.ai'))
-    return createOpenRouter({ apiKey })(entry.modelId)
+    return withCleanErrors(createOpenRouter({ apiKey, fetch: providerFetch })(entry.modelId), apiKey)
 
-  return createOpenAICompatible({
+  return withCleanErrors(createOpenAICompatible({
     name: entry.id,
     baseURL: entry.baseURL,
     apiKey,
-  })(entry.modelId)
+    fetch: providerFetch,
+  })(entry.modelId), apiKey)
 }
 
 /**
@@ -78,7 +81,7 @@ export function getAgentModel({ provider, model, apiKey, custom }: AgentObject):
   }
 
   if (isCustomProviderId(provider))
-    return getCustomModel({ model, apiKey, custom })
+    return withCleanErrors(getCustomModel({ model, apiKey, custom }), apiKey)
 
   // A BYOK provider must bring its own key. Each provider factory falls back to its own
   // `process.env[<PROVIDER>_API_KEY]` when `apiKey` is undefined, so letting an absent key
@@ -86,17 +89,24 @@ export function getAgentModel({ provider, model, apiKey, custom }: AgentObject):
   if (!apiKey?.trim())
     throw new Error(`Provider "${provider}" requires an apiKey`)
 
+  return withCleanErrors(getBuiltInModel(provider, model, { apiKey, fetch: providerFetch }), apiKey)
+}
+
+function getBuiltInModel(provider: string, model: string, settings: { apiKey: string, fetch: typeof fetch }): LanguageModelV4 {
   switch (provider) {
     case 'openrouter':
-      return createOpenRouter({ apiKey })(model)
+      return createOpenRouter(settings)(model)
     case 'openai':
-      return createOpenAI({ apiKey })(model)
+      return createOpenAI(settings)(model)
     case 'google':
-      return createGoogle({ apiKey })(model)
+      // Google's model is a part of the URL, and another path would do something else with the key.
+      if (!/^(?:(?:models|tunedModels)\/)?\w[\w.-]*$/.test(model))
+        throw new ConvexError({ status: 400, msg: 'This is not a Google model id' })
+      return createGoogle(settings)(model)
     case 'anthropic':
-      return createAnthropic({ apiKey })(model)
+      return createAnthropic(settings)(model)
     case 'groq':
-      return createGroq({ apiKey })(model)
+      return createGroq(settings)(model)
     default:
       throw new Error(`Unknown provider: ${provider}`)
   }

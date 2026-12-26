@@ -80,7 +80,7 @@ export default mergeConfigs([commonUnoConfig, { /* app overrides */ }])
 
 * A page that needs sign-in has `definePageMeta({ middleware: 'signed-in' })`: see [Architecture](../../docs/ARCHITECTURE.md#frontend).
 * Sign in with `navigateTo(getSignInUrl(), { external: true })`. People return to the same view, or to `getSignInUrl({ path: '/orders?page=3' })`.
-* Sign out with `signOut()`, never with a link to the API: it first runs the `auth:signOut` hook. A layer that keeps personal data in the browser clears it there, with `nuxtApp.hook('auth:signOut', async () => { ... })`. After 2 seconds people are signed out anyway.
+* Sign out with `signOut()`, never with a link to the API: it first runs the `auth:signOut` hook. A layer that keeps personal data in the browser clears it there, with `nuxtApp.hook('auth:signOut', async () => { ... })`. After 2 seconds people are signed out anyway. To ask them something first, use `auth:beforeSignOut`: it has no time limit, and `event.isCancelled = true` keeps them signed in.
 
 ## Authoring notes
 

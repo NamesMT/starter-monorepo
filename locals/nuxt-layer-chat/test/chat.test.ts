@@ -37,27 +37,35 @@ describe('resolveAgent', () => {
     providers: {
       'anthropic': {
         enabled: true,
-        apiKey: 'ANTHROPIC-KEY',
         models: {
           claude: { enabled: true },
         },
       },
       'openai': {
         enabled: true,
-        apiKey: 'OPENAI-KEY',
         models: {
           'gpt-4o': { enabled: true, temperature: 0.2 },
         },
       },
-      'groq': { enabled: true, apiKey: ' ', models: {} },
+      'groq': { enabled: true, models: {} },
       'custom:abc': {
         enabled: true,
-        apiKey: '',
+        models: {},
+        custom: { type: 'openai', baseURL: 'https://api.example.com' },
+      },
+      'custom:gone': {
+        enabled: true,
+        needsKey: true,
         models: {},
         custom: { type: 'openai', baseURL: 'https://api.example.com' },
       },
     },
   } satisfies AgentsSettings
+  const keys = {
+    'anthropic': { apiKey: 'ANTHROPIC-KEY' },
+    'openai': { apiKey: 'OPENAI-KEY' },
+    'custom:gone': { apiKey: 'OLD-KEY', destination: 'openai https://before.example.com/v1' },
+  }
   const hosted = {
     enabled: true,
     default: 'auto/free',
@@ -67,21 +75,22 @@ describe('resolveAgent', () => {
   } as const
 
   it('uses the key and settings of the provider being called, not the selected one', () => {
-    expect(resolveAgent({ provider: 'openai', model: 'gpt-4o' }, settings, hosted)).toEqual({
+    expect(resolveAgent({ provider: 'openai', model: 'gpt-4o' }, settings, hosted, keys)).toEqual({
       provider: 'openai',
       model: 'gpt-4o',
       apiKey: 'OPENAI-KEY',
+      isKeyMissing: false,
       modelSettings: { enabled: true, temperature: 0.2 },
     })
   })
 
   it('has no key to send for the hosted provider or one the user never configured', () => {
-    expect(resolveAgent({ provider: 'hosted', model: 'auto/free' }, settings, hosted).apiKey).toBeUndefined()
-    expect(resolveAgent({ provider: 'google', model: 'gemini' }, settings, hosted).apiKey).toBeUndefined()
+    expect(resolveAgent({ provider: 'hosted', model: 'auto/free' }, settings, hosted, keys).apiKey).toBeUndefined()
+    expect(resolveAgent({ provider: 'google', model: 'gemini' }, settings, hosted, keys).apiKey).toBeUndefined()
   })
 
   it('reports what is missing before the chat changes anything', () => {
-    const problem = (provider: string, model: string) => agentProblem(resolveAgent({ provider, model }, settings, hosted))
+    const problem = (provider: string, model: string) => agentProblem(resolveAgent({ provider, model }, settings, hosted, keys))
 
     expect(problem('openai', 'gpt-4o')).toBeUndefined()
     expect(problem('hosted', 'auto/free')).toBeUndefined()
@@ -90,6 +99,9 @@ describe('resolveAgent', () => {
     // Its key is optional, but another browser's provider is unknown here.
     expect(problem('custom:abc', 'm')).toBeUndefined()
     expect(problem('custom:other', 'm')).toBe('missingCustomProvider')
+    // It had a key, for another address. Without one, the conversation must not go there.
+    expect(problem('custom:gone', 'm')).toBe('missingApiKey')
+    expect(resolveAgent({ provider: 'custom:gone', model: 'm' }, settings, hosted, keys).apiKey).toBeUndefined()
   })
 })
 

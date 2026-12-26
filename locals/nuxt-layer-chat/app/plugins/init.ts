@@ -1,4 +1,5 @@
 import { randomStr } from '@namesmt/utils'
+import { h, render } from 'vue'
 
 export default defineNuxtPlugin({
   name: 'chat-init',
@@ -7,16 +8,51 @@ export default defineNuxtPlugin({
   setup(nuxtApp) {
     if (!import.meta.server) {
       const { $auth } = useNuxtApp()
+      let removesKeys = false
 
-      nuxtApp.hook('auth:signOut', () => {
-        leavingAccount.value = $auth.user?.id
-        return forgetAccountThreads($auth.user?.id)
+      nuxtApp.hook('auth:beforeSignOut', async (event) => {
+        // A browser that cannot read its storage must not keep anyone signed in.
+        const hasKeys = await Promise.race([
+          hasApiKeys(keyOwner($auth.user?.id)),
+          new Promise<false>(resolve => setTimeout(resolve, 2000, false)),
+        ])
+        if (!hasKeys)
+          return
+
+        const answer = await askAboutKeys()
+        event.isCancelled ||= answer === 'cancel'
+        removesKeys = answer === 'remove'
+      })
+      nuxtApp.hook('auth:signOut', async () => {
+        const accountId = $auth.user?.id
+        leavingAccount.value = accountId
+        await Promise.all([
+          forgetAccountThreads(accountId),
+          removesKeys && removeApiKeys(keyOwner(accountId)),
+          removesKeys && removeUnclaimedKeys(),
+        ])
       })
       // A session can also end by itself or in another tab. `$auth` only changes when the API said so.
       watch(() => $auth.user?.id, (_, accountId) => {
         leavingAccount.value = undefined
         if (accountId)
           forgetAccountThreads(accountId).catch(console.error)
+      })
+    }
+
+    /** Shown on any page, not only in the chat. */
+    async function askAboutKeys() {
+      const { default: SignOutKeysDialog } = await import('../components/chat/settings/SignOutKeysDialog.vue')
+      return await new Promise<'remove' | 'keep' | 'cancel'>((resolve) => {
+        const host = document.createElement('div')
+        const dialog = h(SignOutKeysDialog, {
+          onAnswer: (answer) => {
+            render(null, host)
+            resolve(answer)
+          },
+        })
+        dialog.appContext = nuxtApp.vueApp._context
+        render(dialog, host)
       })
     }
 
