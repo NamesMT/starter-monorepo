@@ -34,6 +34,12 @@ const siteConfig = {
   description: 'A multi-purpose monorepo starter on pnpm and Turborepo. Take the full web stack or strip it down, and add Rust or any other language beside TypeScript.',
 }
 
+// Convex's HTTP actions: in the cloud at `.convex.site`, on this machine at another port.
+const { CONVEX_URL, CONVEX_SITE_URL } = await getConvexEnvs()
+const convexApiUrl = CONVEX_SITE_URL && siteConfig.convex === CONVEX_URL
+  ? CONVEX_SITE_URL
+  : siteConfig.convex.replace('.convex.cloud', '.convex.site')
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   extends: ['@local/nuxt-layer-chat', '@local/nuxt-layer-common'],
@@ -48,7 +54,7 @@ export default defineNuxtConfig({
       frontendUrl: siteConfig.url,
       backendUrl: siteConfig.backend,
       convexUrl: siteConfig.convex,
-      convexApiUrl: siteConfig.convex.replace('.convex.cloud', '.convex.site'),
+      convexApiUrl,
     },
   },
 

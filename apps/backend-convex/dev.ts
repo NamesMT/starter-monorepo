@@ -8,5 +8,5 @@ export async function getConvexEnvs() {
   const envs: any = process.env.SKIP_CONVEX
     ? {}
     : await parseEnvFile(resolve(import.meta.dirname, '.env.local')).catch(() => ({}))
-  return objectPick(envs, ['CONVEX_DEPLOYMENT', 'CONVEX_URL'])
+  return objectPick(envs, ['CONVEX_DEPLOYMENT', 'CONVEX_URL', 'CONVEX_SITE_URL'])
 }
