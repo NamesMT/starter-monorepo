@@ -1,6 +1,6 @@
 import { defineTable } from 'convex/server'
 import { v } from 'convex/values'
-import { partValidator } from './utils/validators'
+import { partValidator, replyErrorValidator } from './utils/validators'
 
 /** Metadata for a file stored in Convex file storage and attached to a message. */
 export const attachmentValidator = v.object({
@@ -42,6 +42,10 @@ export const chatTables = {
       from: v.optional(v.string()),
       uid: v.optional(v.string()),
     })),
+    /** Why the reply failed, see `ChatReplyError` in `@local/common`. Replies from before have it in their text. */
+    error: v.optional(replyErrorValidator),
+    /** The reply ended at a limit, so its end is missing. */
+    cutOff: v.optional(v.boolean()),
     streamId: v.optional(v.string()),
     isStreaming: v.optional(v.boolean()),
     /**

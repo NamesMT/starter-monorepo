@@ -6,6 +6,7 @@ import type { PromptFiles } from '../utils/message'
 import { attachmentTotalSizeError, CHAT_ATTACHMENT_LIMITS, CHAT_INPUT_LIMITS, isApiKeyText, isCustomProviderId, matchesAttachmentAccept, MAX_API_KEY_LENGTH } from '@local/common/src/chat'
 import { ConvexError } from 'convex/values'
 import { z } from 'zod'
+import { hasOnlyError } from '../utils/message'
 
 /** Bounded, because it ends up in the prompt. */
 const contextText = z.string().max(CHAT_INPUT_LIMITS.maxContextLength).optional()
@@ -184,6 +185,8 @@ export async function resolveAttachments(
  *
  * The first file that is too much ends it. A smaller, older one could still fit, but a later file
  * would push it out again, and each such change makes the provider's cached prompt useless.
+ *
+ * Files of a question that the provider refused are left out, as it would refuse every later one too.
  */
 export async function loadPromptFiles(
   ctx: ActionCtx,
@@ -194,7 +197,12 @@ export async function loadPromptFiles(
   const files = new Map<string, Uint8Array>()
   let totalSize = 0
 
-  const newestFirst = messages.flatMap(message => message.attachments ?? []).reverse()
+  const newestFirst = messages.flatMap((message, index) => {
+    const reply = messages[index + 1]
+    return reply?.error?.code === 'refused' && hasOnlyError(reply)
+      ? []
+      : message.attachments ?? []
+  }).reverse()
   for (const { storageId, name, type, size } of newestFirst) {
     if (!matchesAttachmentAccept(type, name, accept))
       continue

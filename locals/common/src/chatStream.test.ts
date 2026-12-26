@@ -1,7 +1,8 @@
 import type { ChatPart } from './chat'
+import type { ChatStreamChunk } from './chatStream'
 import { describe, expect, it } from 'vitest'
 import { getMessageText } from './chat'
-import { applyStreamChunk, readStreamMetadata, readStreamVerdict } from './chatStream'
+import { applyStreamChunk, readStreamMetadata, readStreamProblem, readStreamVerdict } from './chatStream'
 
 /** Feeds a list of chunks into a fresh parts array, returning it. */
 function accumulate(...chunks: Parameters<typeof applyStreamChunk>[1][]): ChatPart[] {
@@ -163,10 +164,10 @@ describe('applyStreamChunk', () => {
     })
   })
 
-  it('renders a stream error as visible text', () => {
+  it('keeps a stream error out of the model\'s words', () => {
     const parts = accumulate({ type: 'text-delta', delta: 'partial' }, { type: 'error', errorText: 'rate limited' })
 
-    expect(getMessageText(parts)).toBe('partial\n\nError: rate limited')
+    expect(getMessageText(parts)).toBe('partial')
   })
 
   it('ignores chunk types it does not handle, including ones from a newer SDK', () => {
@@ -188,6 +189,37 @@ describe('applyStreamChunk', () => {
     const parts = accumulate({ type: 'text-delta', delta: '' }, { type: 'reasoning-delta' })
 
     expect(parts).toEqual([])
+  })
+})
+
+describe('readStreamProblem', () => {
+  const read = (...chunks: ChatStreamChunk[]) => Object.assign({}, ...chunks.map(readStreamProblem))
+  const failure: ChatStreamChunk = { type: 'error', errorText: 'rate limited' }
+
+  it('takes the server\'s last word, and until then the error as it came', () => {
+    const last = { code: 'rateLimited', detail: 'rate limited' }
+
+    expect(read(failure, { type: 'finish' })).toEqual({
+      error: { code: 'unknown', detail: 'rate limited' },
+    })
+    expect(read(failure, {
+      type: 'message-metadata',
+      messageMetadata: { error: last },
+    })).toEqual({ error: last })
+  })
+
+  it('knows a reply that was cut off, and finds nothing wrong with others', () => {
+    expect(read({
+      type: 'message-metadata',
+      messageMetadata: { cutOff: true },
+    })).toEqual({ cutOff: true })
+    expect(read(
+      { type: 'text-delta', delta: 'x' },
+      {
+        type: 'message-metadata',
+        messageMetadata: { discarded: false },
+      },
+    )).toEqual({})
   })
 })
 

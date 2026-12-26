@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { chatErrorKey } from '@local/common/src/chat'
 import { EMBED_TAG, IMAGE_TAG, safeMessageBody, safeMessageData } from '#layers/nuxt-layer-chat/app/utils/chat/message-body'
 import LiquidGlassDiv from '#layers/nuxt-layer-common/app/components/LiquidGlassDiv.vue'
 import ChatMessageEmbed from './ChatMessageEmbed.vue'
@@ -117,6 +118,23 @@ const isGenerating = computed(() =>
             :invocations="[part]"
           />
         </template>
+
+        <!-- Not while a new reply is on its way. The detail is what the provider said, so it is only text. -->
+        <div v-if="!message.isStreaming && (message.error || message.cutOff)" class="text-sm mt-3 flex flex-col gap-2 items-start first:mt-0">
+          <p v-if="message.error" class="text-destructive">
+            {{ $t(chatErrorKey(message.error)) }}
+          </p>
+          <p v-else class="text-muted-foreground">
+            {{ $t('chat.message.cutOff') }}
+          </p>
+          <p v-if="message.error?.detail" class="text-xs text-muted-foreground max-w-full whitespace-pre-wrap [overflow-wrap:anywhere]">
+            {{ message.error.detail }}
+          </p>
+          <Button v-if="canRewrite && message._id" variant="outline" size="sm" @click="emit('regenerateClicked')">
+            <div class="i-hugeicons:refresh" />
+            {{ $t('chat.message.regenerate') }}
+          </Button>
+        </div>
 
         <ChatMessageAttachments :attachments="message.attachments ?? []" />
 

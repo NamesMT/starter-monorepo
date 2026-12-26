@@ -69,7 +69,7 @@ export function chatErrorHandler(error: Error, c: Context) {
 
   if (status === 500) {
     // Unexpected: keep the detail server-side. Provider errors are streamed to the client by
-    // design (`withProviderErrorAsText`), so this path is our own bugs only.
+    // design (`withProviderErrorInStream`), so this path is our own bugs only.
     console.error('[chat] unhandled error:', error)
     const body: ChatErrorBody = { message: 'Internal Server Error' }
     return c.json(body, 500)

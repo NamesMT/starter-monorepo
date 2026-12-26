@@ -6,7 +6,7 @@ import { ConvexError, v } from 'convex/values'
 import { internal } from '../../../convex/_generated/api'
 import { internalMutation, internalQuery } from '../../../convex/_generated/server'
 import { attachmentValidator } from '../../schema'
-import { partValidator } from '../../utils/validators'
+import { partValidator, replyErrorValidator } from '../../utils/validators'
 import { deleteInBatches } from '../shared/batch-delete'
 import { countMessages } from './utils'
 
@@ -73,7 +73,7 @@ async function changeMessageCount(ctx: MutationCtx, threadId: Doc<'threads'>['_i
 async function commitReplacement(ctx: MutationCtx, reply: Doc<'messages'>) {
   const edit = reply.awaitingOutput?.edit
   if (!edit)
-    return await ctx.db.patch('messages', reply._id, { awaitingOutput: undefined })
+    return await ctx.db.patch('messages', reply._id, { awaitingOutput: undefined, error: undefined, cutOff: undefined })
 
   const threadMessages = await ctx.db
     .query('messages')
@@ -116,6 +116,8 @@ export const updateStreamingMessage = internalMutation({
     /** The stream the caller is writing, so a stopped one cannot write into its successor. */
     streamId: v.string(),
     parts: v.array(partValidator),
+    error: v.optional(replyErrorValidator),
+    cutOff: v.optional(v.boolean()),
     isStreaming: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
@@ -137,6 +139,8 @@ export const updateStreamingMessage = internalMutation({
 
     await ctx.db.patch('messages', args.messageId, clearUndefined({
       parts: args.parts,
+      error: args.error,
+      cutOff: args.cutOff,
       isStreaming: args.isStreaming,
       lastActivityAt: livenessFor(args.isStreaming),
     }))
@@ -155,6 +159,8 @@ export const finishStreaming = internalMutation({
     streamId: v.string(),
     /** The final content. A regenerate or edit that finishes without any is abandoned. */
     parts: v.optional(v.array(partValidator)),
+    error: v.optional(replyErrorValidator),
+    cutOff: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const message = await ctx.db
@@ -179,9 +185,7 @@ export const finishStreaming = internalMutation({
       streamId: undefined,
       isStreaming: false,
       cancelRequested: undefined,
-      ...(args.parts
-        ? { parts: args.parts }
-        : {}),
+      ...clearUndefined({ parts: args.parts, error: args.error, cutOff: args.cutOff }),
     })
 
     return true
@@ -324,10 +328,7 @@ export const resolveStuckStreamMessages = internalMutation({
         streamId: undefined,
         cancelRequested: undefined,
         lastActivityAt: undefined,
-        parts: [
-          ...message.parts,
-          { type: 'text', text: '\nError: Streaming timed out' },
-        ],
+        error: { code: 'timedOut' },
       })
     }
   },

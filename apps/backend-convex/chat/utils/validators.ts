@@ -36,3 +36,9 @@ export const partValidator = v.union(
     type: v.literal('step-start'),
   }),
 )
+
+/** Mirrors `ChatReplyError`. The code is any string, so that a removed one never blocks a deploy. */
+export const replyErrorValidator = v.object({
+  code: v.string(),
+  detail: v.optional(v.string()),
+})

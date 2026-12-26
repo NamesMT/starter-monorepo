@@ -1,8 +1,9 @@
 import type { AgentObject } from '@local/common/src/chat'
 import { streamText } from 'ai'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getAgentModel, withProviderErrorAsText } from './agent'
+import { getAgentModel, withProviderErrorInStream } from './agent'
 import { resolveProviderBaseUrl } from './custom-provider'
+import { toReplyError } from './reply-error'
 
 const OPERATOR_KEYS = ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'OPENROUTER_API_KEY']
 
@@ -37,12 +38,15 @@ afterEach(() => {
 /** What the user reads when `agent` answers. */
 async function ask(agent: Partial<AgentObject>, abortSignal?: AbortSignal) {
   const model = getAgentModel({ provider: 'custom:x', model: 'm', ...agent })
+  let problem: string | undefined
   const { text } = streamText({
-    model: withProviderErrorAsText(model),
+    model: withProviderErrorInStream(model),
+    maxRetries: 0,
     prompt: 'hi',
     abortSignal,
+    onError: ({ error }) => { problem = toReplyError(error).detail },
   })
-  return await text
+  return await text || problem
 }
 
 const openai = { type: 'openai', baseURL: 'https://api.x.com' } as const

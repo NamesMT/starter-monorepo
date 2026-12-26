@@ -1,6 +1,5 @@
 import type { LanguageModel } from 'ai'
-import { getErrorMessage, normalizePossibleSDKError } from '../../utils/error'
-import { closingParts, overrideStream, streamOf } from './agent'
+import { finishPart, overrideStream, streamOf } from './agent'
 
 /** In characters. Keeps a message below Convex's 1 MiB per document, and what one reply writes small. */
 export const MAX_REPLY_LENGTH = 100_000
@@ -19,40 +18,49 @@ function lengthOf(part: any): number {
       // Stored with its result, or an error that quotes the input.
       return 4 * JSON.stringify(part).length
     case 'error':
-      return 100 + String(getErrorMessage(normalizePossibleSDKError(part.error))).length
+      return 100
     default:
       return 0
   }
 }
 
 /**
- * Ends a reply that gets too long or takes too long, with a note in its text. All steps of the
- * reply count together.
+ * Ends a reply that gets too long or takes too long, like one that reached its token limit, or with
+ * an error when nothing came at all. All steps of the reply count together.
  *
  * `maxOutputTokens` only asks the provider, and a custom one can be anybody's server. The stream is
  * ended rather than aborted, because Convex kills the action over an abort's uncaught error.
- *
- * `onNoOutput` is called when the note is all there is.
  */
-export function withReplyLimit(model: LanguageModel, onNoOutput?: () => void): LanguageModel {
+export function withReplyLimit(model: LanguageModel): LanguageModel {
   const deadline = Date.now() + MAX_REPLY_MS
   let length = 0
   let isEnded = false
 
-  function end(reason: string) {
+  function end(reason: string, name = 'Error') {
     isEnded = true
     console.warn(`[chat] reply stopped: ${reason}`)
-    if (!length)
-      onNoOutput?.()
-    return closingParts(`\n\nError encountered, stream stopped: ${reason}`, 'length')
+    if (length) {
+      return [
+        finishPart('length'),
+      ]
+    }
+    return [
+      {
+        type: 'error',
+        error: Object.assign(new Error(reason), { name }),
+      },
+      finishPart('error'),
+    ]
   }
-  const endLate = () => end(`The reply took longer than ${MAX_REPLY_MS / 60_000} minutes`)
+  const endLate = () => end(`The reply took longer than ${MAX_REPLY_MS / 60_000} minutes`, 'TimeoutError')
 
   return overrideStream(model, async (doStream) => {
     // A tool call before the end makes the SDK ask for another step.
     if (isEnded) {
       return {
-        stream: streamOf(closingParts('', 'length')),
+        stream: streamOf([
+          finishPart('length'),
+        ]),
       }
     }
 

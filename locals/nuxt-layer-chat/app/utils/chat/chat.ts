@@ -368,5 +368,8 @@ export function customMessageTransform(message: Doc<'messages'>): CustomMessage 
   return {
     ...message,
     id: message._id,
+    // Convex leaves out what is unset, but this is assigned over messages that can still have them.
+    error: message.error,
+    cutOff: message.cutOff,
   }
 }

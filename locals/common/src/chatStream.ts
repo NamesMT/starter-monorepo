@@ -1,4 +1,4 @@
-import type { ChatPart, ChatStreamMetadata } from './chat'
+import type { ChatPart, ChatReplyError, ChatStreamMetadata } from './chat'
 import { appendReasoningPart, appendTextPart, upsertToolPart } from './chat'
 
 /**
@@ -60,6 +60,30 @@ export function readStreamVerdict(chunk: ChatStreamChunk): 'stored' | 'discarded
     return undefined
 
   return discarded ? 'discarded' : 'stored'
+}
+
+/** How a reply ended when that was not well. */
+export interface ChatStreamProblem {
+  error?: ChatReplyError
+  cutOff?: boolean
+}
+
+/**
+ * Reads what a chunk says about a bad end; collect it over all chunks, as later ones know more. An
+ * `error` chunk only has the text, but it is all there is if the connection ends before the last one.
+ */
+export function readStreamProblem(chunk: ChatStreamChunk): ChatStreamProblem {
+  if (chunk.type === 'error') {
+    return {
+      error: { code: 'unknown', detail: chunk.errorText },
+    }
+  }
+
+  const { error, cutOff } = (chunk.messageMetadata ?? {}) as Partial<ChatStreamMetadata>
+  return {
+    ...(error && { error }),
+    ...(cutOff && { cutOff }),
+  }
 }
 
 /**
@@ -124,10 +148,6 @@ export function applyStreamChunk(parts: ChatPart[], chunk: ChatStreamChunk): voi
         errorText: chunk.errorText,
         state: 'output-error',
       })
-      break
-
-    case 'error':
-      appendTextPart(parts, `\n\nError: ${chunk.errorText}`)
       break
   }
 }

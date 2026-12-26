@@ -1,7 +1,7 @@
 import { streamText } from 'ai'
 import { MockLanguageModelV4 } from 'ai/test'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { withProviderErrorAsText } from './agent'
+import { withProviderErrorInStream } from './agent'
 
 /**
  * Regression guard for the empty-message bug.
@@ -9,29 +9,31 @@ import { withProviderErrorAsText } from './agent'
  * AI SDK v7 rejects its internal result promises with `NoOutputGeneratedError` when a
  * model stream produces no output (e.g. a provider error). In Convex that rejection is
  * fatal and used to tear down the HTTP action right after the `start` chunk, leaving the
- * assistant message empty. The wrapper must convert the failure into normal output so the
- * stream finishes and the error text is delivered.
+ * assistant message empty. The wrapper must make the failure a part of the stream, so that it
+ * finishes and the error is delivered.
  */
-describe('withProviderErrorAsText', () => {
+describe('withProviderErrorInStream', () => {
   afterEach(() => {
     vi.restoreAllMocks()
   })
 
-  it('converts a provider failure into assistant text instead of an error', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {})
+  it('finishes the stream with the failure in it, and without words of the model', async () => {
+    const onError = vi.fn()
 
     const model = new MockLanguageModelV4({
       doStream: async () => { throw new Error('User not found.') },
     })
 
     const result = streamText({
-      model: withProviderErrorAsText(model),
+      model: withProviderErrorInStream(model),
       prompt: 'hi',
+      onError: ({ error }) => onError(String(error)),
     })
 
-    const text = await result.text
-    expect(text).toContain('Error encountered, stream stopped')
-    expect(text).toContain('User not found.')
+    await expect(result.text).resolves.toBe('')
+    expect(onError.mock.calls).toEqual([
+      ['Error: User not found.'],
+    ])
     await expect(result.finishReason).resolves.toBe('error')
   })
 
@@ -65,7 +67,7 @@ describe('withProviderErrorAsText', () => {
     })
 
     const result = streamText({
-      model: withProviderErrorAsText(model),
+      model: withProviderErrorInStream(model),
       prompt: 'hi',
     })
 

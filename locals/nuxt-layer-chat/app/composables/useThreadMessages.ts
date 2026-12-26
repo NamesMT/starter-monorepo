@@ -139,8 +139,10 @@ export function useThreadMessages({ threadIdRef, scrollToBottom }: UseThreadMess
         if (!message || isLive(message))
           return end()
 
-        Object.assign(message, objectPick(stored, [
+        Object.assign(message, objectPick(customMessageTransform(stored), [
           'parts',
+          'error',
+          'cutOff',
           'context',
           'isStreaming',
           'stoppedStreamId',

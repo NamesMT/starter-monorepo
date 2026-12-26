@@ -2,8 +2,9 @@ import type { AgentObject } from '@local/common/src/chat'
 import { generateText, streamText } from 'ai'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { normalizePossibleSDKError } from '../../utils/error'
-import { getAgentModel, getHostedModel, withProviderErrorAsText } from './agent'
+import { getAgentModel, getHostedModel, withProviderErrorInStream } from './agent'
 import { withCleanErrors } from './provider-call'
+import { toReplyError } from './reply-error'
 
 const KEY = 'sk-user-0123456789'
 const PROVIDERS: Partial<AgentObject>[] = [
@@ -59,15 +60,16 @@ function shown(value: any): string {
 async function ask(agent: Partial<AgentObject>) {
   const seen: unknown[] = []
   const { stream } = streamText({
-    model: withProviderErrorAsText(getAgentModel({
+    model: withProviderErrorInStream(getAgentModel({
       provider: 'openai',
       model: 'm',
       apiKey: KEY,
       ...agent,
     })),
+    maxRetries: 0,
     instructions: 'PRIVATE INSTRUCTIONS',
     prompt: 'hi',
-    onError: ({ error }) => { seen.push(error, normalizePossibleSDKError(error)) },
+    onError: ({ error }) => { seen.push(error, normalizePossibleSDKError(error), toReplyError(error)) },
   })
   for await (const part of stream) {
     if (part.type === 'text-delta')
@@ -205,7 +207,8 @@ describe('a key that its provider writes differently', () => {
         headers: { 'content-type': 'text/event-stream' },
       })
       const text = await ask({ ...agent, apiKey })
-      expect(text, agent.provider).toContain('[key removed]')
+      // Anthropic's SDK does not quote an error of another shape at all.
+      expect(text, agent.provider).toMatch(/\[key removed\]|Expected a normalized Anthropic/)
       for (const spelling of [
         apiKey,
         escape(JSON.stringify(apiKey).slice(1, -1)),

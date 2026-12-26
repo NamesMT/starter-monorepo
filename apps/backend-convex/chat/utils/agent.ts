@@ -10,7 +10,7 @@ import { getHostedFreeModel, HOSTED_AUTO_MODEL, HOSTED_FREE_CHAIN, HOSTED_MODELS
 import { createOpenRouter } from '@openrouter/ai-sdk-provider'
 import { createFallback } from 'ai-fallback'
 import { ConvexError } from 'convex/values'
-import { getErrorMessage, normalizePossibleSDKError } from '../../utils/error'
+import { getErrorMessage } from '../../utils/error'
 import { getCustomModel } from './custom-provider'
 import { providerFetch, withCleanErrors } from './provider-call'
 
@@ -122,34 +122,28 @@ export function getHostedAttachmentAccept(model: string): readonly string[] {
 
 /**
  * Wraps a language model so a provider failure that happens before any output is
- * produced becomes normal assistant text instead of a thrown error.
+ * produced becomes a part of its stream instead of a thrown error.
  *
- * AI SDK v7 reacts to a zero-output stream by rejecting its internal result promises
+ * AI SDK v7 reacts to a stream without a finished step by rejecting its internal result promises
  * with `NoOutputGeneratedError`. Convex treats that rejection as fatal and tears down
  * the HTTP action mid-response, so the client only received the `start` chunk and the
- * message stayed empty. Emitting the failure as text keeps the stream well-formed, lets
- * it finish normally, and still surfaces the error to the user.
+ * message stayed empty. An `error` part and a `finish` keep the stream well-formed, let
+ * it finish normally, and still surface the error to the user.
  *
  * Only the model call itself is wrapped: errors raised *after* the provider starts
- * streaming already leave partial output behind, which the AI SDK handles gracefully.
+ * streaming already are such parts.
  */
-export function withProviderErrorAsText(model: LanguageModel, onFailure?: () => void): LanguageModel {
+export function withProviderErrorInStream(model: LanguageModel): LanguageModel {
   return overrideStream(model, async (doStream) => {
     try {
       return await doStream()
     }
     catch (error) {
-      console.error('[chat] model call failed before producing output:', error)
-      onFailure?.()
-
-      const normalized = normalizePossibleSDKError(error)
-      const name = normalized?.name
-        ? `[${normalized.name}]: `
-        : ''
       return {
         stream: streamOf([
           { type: 'stream-start', warnings: [] },
-          ...closingParts(`Error encountered, stream stopped: ${name}${getErrorMessage(normalized) ?? 'Unknown error'}`, 'error'),
+          { type: 'error', error },
+          finishPart('error'),
         ]),
       }
     }
@@ -170,27 +164,21 @@ export function overrideStream(model: LanguageModel, override: (doStream: () => 
   return wrapped
 }
 
-/** The end of a language model's stream, saying `text` last. */
-export function closingParts(text: string, finishReason: 'error' | 'length') {
-  const id = 'closing-text'
-  return [
-    { type: 'text-start', id },
-    { type: 'text-delta', id, delta: text },
-    { type: 'text-end', id },
-    {
-      type: 'finish',
-      finishReason: { unified: finishReason, raw: undefined },
-      usage: {
-        inputTokens: {
-          total: undefined,
-          noCache: undefined,
-          cacheRead: undefined,
-          cacheWrite: undefined,
-        },
-        outputTokens: { total: undefined, text: undefined, reasoning: undefined },
+/** The end of a language model's stream. */
+export function finishPart(finishReason: 'error' | 'length') {
+  return {
+    type: 'finish',
+    finishReason: { unified: finishReason, raw: undefined },
+    usage: {
+      inputTokens: {
+        total: undefined,
+        noCache: undefined,
+        cacheRead: undefined,
+        cacheWrite: undefined,
       },
+      outputTokens: { total: undefined, text: undefined, reasoning: undefined },
     },
-  ]
+  }
 }
 
 export function streamOf(parts: unknown[]) {

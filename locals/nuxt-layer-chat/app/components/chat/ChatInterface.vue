@@ -1,10 +1,11 @@
 <!-- eslint-disable no-console -->
 <script setup lang="ts">
-import type { AgentObject, ChatAttachment, ChatPart } from '@local/common/src/chat'
+import type { AgentObject, ChatAttachment, ChatPart, ChatReplyError } from '@local/common/src/chat'
+import type { ChatStreamProblem } from '@local/common/src/chatStream'
 import type { Id } from 'backend-convex/convex/_generated/dataModel'
 import type { ChatAttachmentItem } from '#layers/nuxt-layer-chat/app/utils/chat/attachments'
-import { appendTextPart, getMessageText } from '@local/common/src/chat'
-import { applyStreamChunk, readStreamMetadata, readStreamVerdict } from '@local/common/src/chatStream'
+import { chatErrorKey, getMessageText } from '@local/common/src/chat'
+import { applyStreamChunk, readStreamMetadata, readStreamProblem, readStreamVerdict } from '@local/common/src/chatStream'
 import { randomStr } from '@namesmt/utils'
 import { useConvexClient } from 'convex-vue'
 import { ConvexError } from 'convex/values'
@@ -272,6 +273,7 @@ async function stopStreaming() {
 async function streamToMessage({ message, agent, userMessage, content, attachments, streamId, regenerateMessageId, editMessageId, onDiscarded, onRefused }: StreamToMessageArgs) {
   const parts: ChatPart[] = []
   let verdict: ReturnType<typeof readStreamVerdict>
+  const problem: ChatStreamProblem = {}
   let stopped = false
   let isFinished = false
   const currentThreadId = threadIdRef.value
@@ -287,9 +289,9 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
   }, () => Math.min(250, 60 + Math.floor(getMessageText(parts).length / 120)))
 
   /** Undoes the optimistic changes of a regenerate or edit, then lets the server's version win. */
-  function putBack(reason?: string) {
+  function putBack(reason?: string, description?: string) {
     if (reason?.trim() && !stopped)
-      toast.error(reason.trim())
+      toast.error(reason.trim(), { description })
 
     // After switching thread, `messages` belongs to another one; coming back refetches this one.
     if (currentThreadId === threadIdRef.value) {
@@ -384,6 +386,7 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
 
       applyStreamChunk(parts, chunk)
       verdict = readStreamVerdict(chunk) ?? verdict
+      Object.assign(problem, readStreamProblem(chunk))
       isFinished ||= chunk.type === 'finish'
 
       flusher.schedule()
@@ -391,11 +394,15 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
 
     flusher.cancel()
 
-    // Text the server did not store is a provider failure, unless the user stopped it.
     if (onDiscarded && verdict !== 'stored') {
-      putBack(verdict === 'discarded'
-        ? getMessageText(parts)
-        : undefined)
+      if (problem.error) {
+        putBack(ts(chatErrorKey(problem.error)), problem.error.detail)
+      }
+      else {
+        putBack(problem.cutOff
+          ? ts('chat.message.cutOff')
+          : undefined)
+      }
       return
     }
 
@@ -403,6 +410,10 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
     Object.assign(resolveStreamingMessage(message), {
       parts: [...parts],
       isStreaming: false,
+      error: stopped
+        ? undefined
+        : problem.error,
+      cutOff: problem.cutOff,
     })
 
     // Stopped, here or in another tab: less can be stored than was streamed.
@@ -418,10 +429,10 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
       return
     }
 
-    appendTextPart(parts, `\nError: ${(error as Error).message}`)
     Object.assign(resolveStreamingMessage(message), {
       parts: [...parts],
       isStreaming: false,
+      error: { code: 'unknown', detail: (error as Error).message } satisfies ChatReplyError,
     })
 
     // The server took the turn, so it may still be answering, or have finished.

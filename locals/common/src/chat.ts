@@ -253,6 +253,30 @@ export interface ChatAttachment {
   size: number
 }
 
+/** Why a reply failed, as far as the server can tell. `chat.error.<code>` is the text for it. */
+export const CHAT_ERROR_CODES = [
+  'apiKey',
+  'rateLimited',
+  'refused',
+  'unavailable',
+  'timedOut',
+  'notStarted',
+  'unknown',
+] as const
+
+/** A failure is kept beside the parts of a message, so that it is never taken for the model's words. */
+export interface ChatReplyError {
+  /** One of {@link CHAT_ERROR_CODES}, unless a newer version stored it. */
+  code: string
+  /** What the provider said, in its own language. */
+  detail?: string
+}
+
+/** The translation key for what went wrong. */
+export function chatErrorKey({ code }: ChatReplyError) {
+  return `chat.error.${CHAT_ERROR_CODES.find(known => known === code) ?? 'unknown'}`
+}
+
 /**
  * Metadata attached to the chat stream `start`/`finish` events so the client can
  * reconcile its optimistic messages with the ones the server persisted.
@@ -265,6 +289,10 @@ export interface ChatStreamMetadata {
   streamId: string
   /** Last chunk of a regenerate or edit: whether nothing was saved, so the thread is as it was. */
   discarded?: boolean
+  /** Last chunk: why the reply failed. */
+  error?: ChatReplyError
+  /** Last chunk: whether the reply ended at a limit, so its end is missing. */
+  cutOff?: boolean
 }
 
 /**

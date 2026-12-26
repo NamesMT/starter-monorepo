@@ -1,7 +1,18 @@
 import type { AgentsSettings } from '@local/common/src/chat'
 import type { PostChatStreamArgs } from '../app/utils/chat/chat'
 import { describe, expect, it } from 'vitest'
-import { adoptStoredTurn, agentProblem, buildChatStreamBody, chatErrorMessage, displayActiveAgent, isProviderUsable, resolveAgent, restoreDraft, settledIds, withoutMissing } from '../app/utils/chat/chat'
+import { adoptStoredTurn, agentProblem, buildChatStreamBody, chatErrorMessage, customMessageTransform, displayActiveAgent, isProviderUsable, resolveAgent, restoreDraft, settledIds, withoutMissing } from '../app/utils/chat/chat'
+
+it('a message from the server takes away the failure that its regenerated reply no longer has', () => {
+  const shown = {
+    error: { code: 'unknown' },
+    cutOff: true,
+  }
+  Object.assign(shown, customMessageTransform({ _id: 'm' } as any))
+
+  expect(shown).toEqual({ _id: 'm', id: 'm' })
+  expect(shown.error ?? shown.cutOff).toBeUndefined()
+})
 
 describe('displayActiveAgent', () => {
   it('prefixes a hosted model with `H/` so the UI does not imply a BYOK provider', () => {

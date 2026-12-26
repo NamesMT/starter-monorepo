@@ -1,4 +1,5 @@
 import type { Doc } from '../../../convex/_generated/dataModel'
+import { readStreamProblem } from '@local/common/src/chatStream'
 import { getFunctionName } from 'convex/server'
 import { ConvexError } from 'convex/values'
 import { Hono } from 'hono'
@@ -165,8 +166,18 @@ async function post(fields: object, env = {}) {
 /** What the provider answers. */
 let respond: (signal?: AbortSignal) => Response | Promise<Response>
 
-/** An OpenAI Responses API stream saying `text`, or failing before it says anything. */
-function openAiStream(text: string | { error: string }) {
+/** An OpenAI Responses API stream saying `text`, or failing before or `after` it says anything. */
+function openAiStream(text: string | { error: string }, after?: { error: string }, incomplete?: string): Response {
+  const failure = ({ error }: { error: string }) => ({
+    type: 'error',
+    sequence_number: 0,
+    error: {
+      type: 'server_error',
+      code: 'x',
+      message: error,
+      param: null,
+    },
+  })
   const events = typeof text === 'string'
     ? [
         {
@@ -189,24 +200,22 @@ function openAiStream(text: string | { error: string }) {
           output_index: 0,
           item: { type: 'message', id: 'm', phase: null },
         },
-        {
-          type: 'response.completed',
-          response: {
-            usage: { input_tokens: 1, output_tokens: 1 },
-          },
-        },
+        after
+          ? failure(after)
+          : {
+              type: incomplete
+                ? 'response.incomplete'
+                : 'response.completed',
+              response: {
+                incomplete_details: incomplete
+                  ? { reason: incomplete }
+                  : null,
+                usage: { input_tokens: 1, output_tokens: 1 },
+              },
+            },
       ]
     : [
-        {
-          type: 'error',
-          sequence_number: 0,
-          error: {
-            type: 'server_error',
-            code: 'x',
-            message: text.error,
-            param: null,
-          },
-        },
+        failure(text),
       ]
   return new Response(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join(''), {
     headers: { 'content-type': 'text/event-stream' },
@@ -518,6 +527,16 @@ const edit = {
   content: 'Q1 edited',
 }
 
+const turn = {
+  provider: 'openai',
+  model: 'gpt-4o',
+  apiKey: 'K',
+  content: 'Q3',
+}
+
+/** What the stream says in the end about how the reply went. */
+const problemOf = (text: string) => readStreamProblem(JSON.parse(text.split('\n').findLast(line => line.startsWith('data: {'))!.slice('data: '.length)))
+
 describe('a provider that fails before any output', () => {
   const failures: [string, () => Response][] = [
     [
@@ -548,17 +567,135 @@ describe('a provider that fails before any output', () => {
     expect(counted()).toBe(0)
   })
 
-  it('still records the error for a new turn, which replaces nothing', async () => {
+  it.each(failures)('is recorded for a new turn, which replaces nothing, but not as the model\'s words: %s', async (_name, fail) => {
+    respond = fail
+    const { text } = await post(turn)
+
+    const error = {
+      code: fail === failures[0]![1]
+        ? 'apiKey'
+        : 'unavailable',
+      detail: expect.stringContaining('Incorrect API key'),
+    }
+    expect(rows.at(-1)).toMatchObject({ error, isStreaming: false })
+    expect(texts().at(-1)).toBe('')
+    expect(problemOf(text)).toEqual({ error })
+    // For tabs that do not know the field yet.
+    expect(text).toContain('"type":"error"')
+  })
+
+  it('never tells a model of it later', async () => {
     respond = failures[0]![1]
-    await post({
-      provider: 'openai',
-      model: 'gpt-4o',
-      apiKey: 'K',
-      content: 'Q3',
+    await post(turn)
+    respond = () => openAiStream('A4')
+    await post({ ...turn, content: 'Q4' })
+
+    const { input } = outbound.at(-1)!.body
+    expect(JSON.stringify(input)).toMatch(/Q3.*Q4/)
+    expect(JSON.stringify(input)).not.toMatch(/Incorrect|MID: \\+"new5/)
+  })
+
+  it('replaces the content once something was said before it', async () => {
+    rows[1]!.cutOff = true
+    respond = () => openAiStream('half', { error: 'Overloaded' })
+    const { text } = await post(regenerate)
+
+    expect(texts()[1]).toBe('half')
+    expect(rows[1]).toMatchObject({
+      error: { code: 'unavailable', detail: 'Overloaded' },
+    })
+    expect(rows[1]!.cutOff).toBeUndefined()
+    expect(problemOf(text)).toEqual({
+      error: { code: 'unavailable', detail: 'Overloaded' },
     })
 
-    expect(texts().at(-1)).toContain('Incorrect API key')
+    respond = () => openAiStream('whole')
+    await post(regenerate)
+    expect(texts()[1]).toBe('whole')
+    expect(rows[1]!.error).toBeUndefined()
   })
+
+  it('stores no key that the provider quotes', async () => {
+    respond = () => Response.json({
+      error: { message: 'Wrong: sk-0123456789' },
+    }, { status: 401 })
+    const { text } = await post({ ...turn, apiKey: 'sk-0123456789' })
+
+    expect(rows.at(-1)!.error!.detail).toBe('Wrong: [key removed]')
+    expect(JSON.stringify(rows) + text).not.toContain('sk-0123456789')
+  })
+})
+
+describe('a reply that reached its token limit', () => {
+  const cut = () => openAiStream('half', undefined, 'max_output_tokens')
+
+  it('says so, until it is generated again', async () => {
+    respond = cut
+    const { text } = await post(regenerate)
+    expect(rows[1]).toMatchObject({ cutOff: true, isStreaming: false })
+    expect(problemOf(text)).toEqual({ cutOff: true })
+
+    respond = () => openAiStream('whole')
+    expect(problemOf((await post(regenerate)).text)).toEqual({})
+    expect(texts()[1]).toBe('whole')
+    expect(rows[1]!.cutOff).toBeUndefined()
+  })
+})
+
+it('a failed tool call is no failure of the reply', async () => {
+  respond = () => {
+    respond = () => openAiStream('Sorry')
+    return new Response([
+      {
+        type: 'response.created',
+        response: { id: 'r', created_at: 0, model: 'gpt-4o' },
+      },
+      {
+        type: 'response.output_item.done',
+        output_index: 0,
+        item: {
+          type: 'function_call',
+          id: 'f',
+          call_id: 'c',
+          name: 'nope',
+          arguments: '{}',
+          status: 'completed',
+        },
+      },
+      {
+        type: 'response.completed',
+        response: {
+          usage: { input_tokens: 1, output_tokens: 1 },
+        },
+      },
+    ].map(event => `data: ${JSON.stringify(event)}\n\n`).join(''), {
+      headers: { 'content-type': 'text/event-stream' },
+    })
+  }
+  const { text } = await post({
+    ...turn,
+    modelOptions: { tools: true },
+  })
+
+  expect(texts().at(-1)).toBe('Sorry')
+  expect(rows.at(-1)!.parts).toContainEqual(expect.objectContaining({ toolName: 'nope', state: 'output-error' }))
+  expect(rows.at(-1)!.error).toBeUndefined()
+  expect(problemOf(text)).toEqual({})
+})
+
+it('a reply whose action died says so beside its text', async () => {
+  rows[1] = {
+    ...rows[1]!,
+    isStreaming: true,
+    streamId: 's1',
+  }
+  await (messageFunctions as any).resolveStuckStreamMessages._handler(ctx, {})
+
+  expect(rows[1]).toMatchObject({
+    error: { code: 'timedOut' },
+    isStreaming: false,
+  })
+  expect(texts()[1]).toBe('A1 precious')
 })
 
 describe('while the provider has not answered yet', () => {
@@ -738,13 +875,6 @@ describe('while the provider has not answered yet', () => {
 })
 
 describe('a new turn beside an edit', () => {
-  const turn = {
-    provider: 'openai',
-    model: 'gpt-4o',
-    apiKey: 'K',
-    content: 'Q3',
-  }
-
   it('is refused without a trace while the edit awaits its first output', async () => {
     let answer!: (response: Response) => void
     respond = () => new Promise<Response>((resolve) => { answer = resolve })
@@ -813,12 +943,6 @@ describe('the end of a reply', () => {
     }), {
       headers: { 'content-type': 'text/event-stream' },
     })
-  }
-  const turn = {
-    provider: 'openai',
-    model: 'gpt-4o',
-    apiKey: 'K',
-    content: 'Q3',
   }
   const runMutation = ctx.runMutation
   afterEach(() => {
@@ -1045,6 +1169,12 @@ describe('a start that fails after the row was opened', () => {
 
     expect(rows.filter(row => row.isStreaming)).toEqual([])
     expect(setInterval).not.toHaveBeenCalled()
+    if (name === 'new turn') {
+      expect(rows.at(-1)).toMatchObject({
+        parts: [],
+        error: { code: 'notStarted' },
+      })
+    }
     if (name === 'regenerate') {
       expect(rows[1]!.parts).toEqual([
         { type: 'text', text: 'A1 precious' },
@@ -1192,7 +1322,8 @@ describe('an endpoint that ignores the output limit it was given', { timeout: 30
 
     expect(status).toBe(200)
     expect(isAborted).toBe(true)
-    expect(texts().at(-1)).toMatch(/^Hi\..*longer than 100000 characters$/s)
+    expect(texts().at(-1)).toMatch(/^Hi\./)
+    expect(rows.at(-1)!.cutOff).toBe(true)
     expect(rows.at(-1)!.isStreaming).toBe(false)
     expect(bytes(rows.at(-1))).toBeLessThan(700_000)
   })
@@ -1205,12 +1336,14 @@ describe('an endpoint that ignores the output limit it was given', { timeout: 30
           expression: '1'.repeat(90_000),
         })),
       ],
+      true,
     ],
     [
       'very many',
       Array.from({ length: 5000 }, (_, index) => toolCall(index, '{}')),
+      true,
     ],
-  ])('cannot fill the reply with tool calls either: %s', async (_name, calls) => {
+  ])('cannot fill the reply with tool calls either: %s', async (_name, calls, outcome) => {
     respond = () => new Response([
       ...calls.map(delta => ({ delta })),
       { delta: {}, finish_reason: 'tool_calls' },
@@ -1226,7 +1359,7 @@ describe('an endpoint that ignores the output limit it was given', { timeout: 30
     await post({ ...agent, content: 'Q3' })
 
     expect(outbound).toHaveLength(1)
-    expect(texts().at(-1)).toContain('longer than 100000 characters')
+    expect(rows.at(-1)!.error?.detail ?? rows.at(-1)!.cutOff).toBe(outcome)
     expect(rows.at(-1)!.isStreaming).toBe(false)
     expect(bytes(rows.at(-1))).toBeLessThan(700_000)
   })
@@ -1239,7 +1372,7 @@ describe('an endpoint that ignores the output limit it was given', { timeout: 30
     }, { status: 402 })
     await post({ ...agent, content: 'Q3' })
 
-    expect(texts().at(-1)!.length).toBeLessThan(200)
+    expect(rows.at(-1)!.error!.detail).toHaveLength(1000)
     expect(rows.at(-1)!.isStreaming).toBe(false)
   })
 
@@ -1259,12 +1392,16 @@ describe('an endpoint that ignores the output limit it was given', { timeout: 30
       () => endless([
         text('Hi.'),
       ], text('.'), 1000),
+      { cutOff: true },
     ],
     [
       'never answers',
       () => new Promise<Response>(() => {}),
+      {
+        error: { code: 'timedOut', detail: 'The reply took longer than 5 minutes' },
+      },
     ],
-  ])('is given up after 5 minutes: %s', async (_name, answer) => {
+  ])('is given up after 5 minutes: %s', async (_name, answer, outcome) => {
     vi.useFakeTimers()
     try {
       respond = answer
@@ -1274,8 +1411,7 @@ describe('an endpoint that ignores the output limit it was given', { timeout: 30
 
       await vi.advanceTimersByTimeAsync(2 * 60_000)
       await done
-      expect(texts().at(-1)).toContain('longer than 5 minutes')
-      expect(rows.at(-1)!.isStreaming).toBe(false)
+      expect(rows.at(-1)).toMatchObject({ ...outcome, isStreaming: false })
     }
     finally {
       vi.useRealTimers()
@@ -1370,6 +1506,32 @@ describe('files sent with earlier messages', () => {
     const first = outbound.at(-1)!.body.input.slice(0, 5)
     await post({ ...agent, content: 'Q4' }, { storage })
     expect(outbound.at(-1)!.body.input.slice(0, 5)).toEqual(first)
+  })
+
+  it('are not sent again after the provider refused them, except to try that question again', async () => {
+    const turnWithFile = {
+      ...ask,
+      attachments: [
+        file('cat'),
+      ],
+    }
+    for (const [status, isSentAgain] of [
+      [400, false],
+      [429, true],
+    ] as const) {
+      respond = () => Response.json({
+        error: { message: 'no' },
+      }, { status })
+      await post(turnWithFile, { storage })
+      const failed = rows.at(-1)!._id
+      respond = () => openAiStream('new')
+
+      await post({ ...agent, content: 'Q4' }, { storage })
+      expect(sent('cat')).toBe(isSentAgain)
+      await post({ ...agent, regenerateMessageId: failed }, { storage })
+      expect(sent('cat')).toBe(true)
+      rows = rows.slice(0, 4)
+    }
   })
 
   it('look the same in the turn they are sent with, which reads them once', async () => {

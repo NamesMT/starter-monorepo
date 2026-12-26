@@ -99,6 +99,11 @@ export function toUiMessage(message: Doc<'messages'>, header?: string, files: Pr
   return { id: message._id, role: message.role, parts }
 }
 
+/** Whether this is a reply that failed before it said anything. The error itself is never sent to a model. */
+export function hasOnlyError({ error, parts }: Pick<Doc<'messages'>, 'error' | 'parts'>) {
+  return !!error && !parts.some(part => part.type === 'dynamic-tool' || (part.type === 'text' && part.text))
+}
+
 /**
  * Builds the model prompt from stored messages.
  *
@@ -107,7 +112,7 @@ export function toUiMessage(message: Doc<'messages'>, header?: string, files: Pr
  * by `ignoreIncompleteToolCalls` instead of being sent as invalid input.
  */
 export async function buildModelMessages(messages: readonly Doc<'messages'>[], files?: PromptFiles): Promise<ModelMessage[]> {
-  const uiMessages = await Promise.all(messages.map(async message => toUiMessage(message, await buildMetadataHeader(message), files)))
+  const uiMessages = await Promise.all(messages.filter(message => !hasOnlyError(message)).map(async message => toUiMessage(message, await buildMetadataHeader(message), files)))
 
   return await convertToModelMessages(uiMessages, {
     ignoreIncompleteToolCalls: true,

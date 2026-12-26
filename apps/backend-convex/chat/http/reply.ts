@@ -1,4 +1,4 @@
-import type { ChatPart, ChatStreamMetadata } from '@local/common/src/chat'
+import type { ChatPart, ChatReplyError, ChatStreamMetadata } from '@local/common/src/chat'
 import type { LanguageModel, ModelMessage, UIMessageChunk } from 'ai'
 import type { Id } from '../../convex/_generated/dataModel'
 import type { ActionCtx } from '../../convex/_generated/server'
@@ -7,10 +7,11 @@ import { appendReasoningPart, appendTextPart, isCustomProviderId, upsertToolPart
 import { createUIMessageStreamResponse, stepCountIs, streamText, toUIMessageStream } from 'ai'
 import { throttle } from 'kontroll'
 import { internal } from '../../convex/_generated/api'
-import { getErrorMessage, normalizePossibleSDKError } from '../../utils/error'
-import { withProviderErrorAsText } from '../utils/agent'
+import { getErrorMessage } from '../../utils/error'
+import { withProviderErrorInStream } from '../utils/agent'
 import { cachingCallProviderOptions, cachingStrategyFor, withAnthropicCacheBreakpoints } from '../utils/caching'
 import { buildSystemPrompt } from '../utils/message'
+import { toReplyError } from '../utils/reply-error'
 import { withReplyLimit } from '../utils/reply-limit'
 import { chatTools } from '../utils/tools'
 
@@ -63,11 +64,10 @@ export async function startReply(args: ReplyArgs) {
 export async function closeFailedStart(ctx: ActionCtx, streamId: string, replaces = false) {
   await ctx.runMutation(internal.messages.finishStreaming, {
     streamId,
-    parts: replaces
-      ? undefined
-      : [
-          { type: 'text', text: 'Error encountered, the reply could not be started' },
-        ],
+    ...(!replaces && {
+      parts: [],
+      error: { code: 'notStarted' },
+    }),
   })
 }
 
@@ -100,14 +100,15 @@ function respondWithAiStream({
 
   /** Set once the reply is finalized; stops the throttled save from overwriting it. */
   let settled = false
-  /** The model said something, as opposed to a provider failure reported as text. */
   let hasOutput = false
-  let providerFailed = false
+  /** How it ended, if not well. Never a part, as those go back to the model. */
+  let replyError: ChatReplyError | undefined
+  let isCutOff = false
   /** Output reached the database, so what this reply replaces is gone. */
   let isStored = false
   let saveInterval = MIN_SAVE_INTERVAL_MS
   function saveOutput() {
-    hasOutput ||= !providerFailed
+    hasOutput = true
     doSave()
   }
   function doSave() {
@@ -137,6 +138,13 @@ function respondWithAiStream({
     )
   }
 
+  /** All there is to store at the end. */
+  const finalContent = () => ({
+    parts: jsonClone(parts),
+    error: replyError,
+    cutOff: isCutOff || undefined,
+  })
+
   /** The last save of a stopped reply. */
   async function saveStopped() {
     settled = true
@@ -146,7 +154,7 @@ function respondWithAiStream({
     const kept = await ctx.runMutation(internal.messages.updateStreamingMessage, {
       messageId: streamingMessageId,
       streamId,
-      parts: jsonClone(parts),
+      ...finalContent(),
       isStreaming: false,
     })
     isStored ||= kept
@@ -196,10 +204,10 @@ function respondWithAiStream({
     : prompt
   const cacheProviderOptions = cachingCallProviderOptions(cachingStrategy, threadId)
 
-  const onProviderFailed = () => { providerFailed = true }
   const result = streamText({
-    // Provider failures are converted to normal text output, see `withProviderErrorAsText`.
-    model: withReplyLimit(withProviderErrorAsText(languageModel, onProviderFailed), onProviderFailed),
+    model: withReplyLimit(withProviderErrorInStream(languageModel)),
+    // Would repeat a call whose stream begins with an error, and keep the user waiting to hear of it.
+    maxRetries: 0,
     instructions: cacheable.instructions,
     messages: cacheable.messages,
     ...(cacheProviderOptions
@@ -277,8 +285,10 @@ function respondWithAiStream({
         console.warn(`[chat] usage ${provider}/${model}: in=${chunk.totalUsage.inputTokens} noCache=${noCacheTokens} cacheRead=${cacheReadTokens} cacheWrite=${cacheWriteTokens}`)
       }
     },
-    // Errors are surfaced as `error` parts on `result.stream`; just log them here.
-    onError: ({ error }) => { console.error('[chat] model stream error:', error) },
+    onError: ({ error }) => {
+      console.error('[chat] model stream error:', error)
+      replyError = toReplyError(error)
+    },
   })
 
   const uiStream = toUIMessageStream({
@@ -294,31 +304,27 @@ function respondWithAiStream({
         streamId,
       } satisfies ChatStreamMetadata
       : undefined,
-    onError: (error) => {
-      // A user-requested stop aborts the call, which surfaces here as an abort error. It is
-      // not a failure, so it is not written into the reply.
-      if (cancelController.signal.aborted)
-        return 'Stopped'
-
-      const normalized = normalizePossibleSDKError(error)
-      const errorMessage = getErrorMessage(normalized) ?? 'Unknown error'
-      appendTextPart(parts, `\n\nError encountered, stream stopped: ${normalized?.name
-        ? `[${normalized.name}]: `
-        : ''}${errorMessage}`)
-      doSave()
-      return errorMessage
-    },
-    onEnd: async () => {
+    // Also asked for the text of a failed tool call, which does not end the reply.
+    onError: error => cancelController.signal.aborted
+      ? 'Stopped'
+      : toReplyError(error).detail!,
+    onEnd: async ({ outcome, finishReason }) => {
       stopCancelWatch()
+      isCutOff = finishReason === 'length'
+      // A failure of the stream itself is no part of it. One that a stop caused is none.
+      if (cancelController.signal.aborted)
+        replyError = undefined
+      else if (outcome.status === 'failed')
+        replyError ??= toReplyError(outcome.error)
 
       // The final content goes with the closing mutation: a throttled save may be dropped or still
       // in flight, and closing clears `streamId`, which makes a late one a no-op. A replacement
       // without output sends none, so it is abandoned.
       settled = true
-      const finalParts = replaces && !hasOutput
-        ? undefined
-        : jsonClone(parts)
-      const finished = await ctx.runMutation(internal.messages.finishStreaming, { streamId, parts: finalParts })
+      const finished = await ctx.runMutation(internal.messages.finishStreaming, {
+        streamId,
+        ...(!replaces || hasOutput) && finalContent(),
+      })
       isStored ||= finished
 
       // Stopped, and ended by itself before the poll noticed.
@@ -333,16 +339,20 @@ function respondWithAiStream({
 
   // Reported once everything is saved, in a chunk of its own: a stop can win against output already
   // streamed, and an aborted stream carries no `finish`.
-  const reportedStream = replaces
-    ? uiStream.pipeThrough(new TransformStream<UIMessageChunk, UIMessageChunk>({
-        flush: (controller) => {
-          controller.enqueue({
-            type: 'message-metadata',
-            messageMetadata: { discarded: !isStored } satisfies Partial<ChatStreamMetadata>,
-          })
-        },
-      }))
-    : uiStream
+  const reportedStream = uiStream.pipeThrough(new TransformStream<UIMessageChunk, UIMessageChunk>({
+    flush: (controller) => {
+      controller.enqueue({
+        type: 'message-metadata',
+        messageMetadata: {
+          discarded: replaces
+            ? !isStored
+            : undefined,
+          error: replyError,
+          cutOff: isCutOff || undefined,
+        } satisfies Partial<ChatStreamMetadata>,
+      })
+    },
+  }))
 
   // Last, so a throw above cannot leave the poll running.
   startCancelWatch()
