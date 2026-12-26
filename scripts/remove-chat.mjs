@@ -27,7 +27,9 @@ const paths = [
   'apps/backend-convex/convex/files.ts',
   'apps/backend-convex/convex/messages.ts',
   'apps/backend-convex/convex/threads.ts',
+  'apps/frontend/e2e/account.spec.ts',
   'apps/frontend/e2e/chat.spec.ts',
+  'apps/frontend/playwright.account.config.ts',
   'docs/CHAT.md',
   'locals/common/src/chat.test.ts',
   'locals/common/src/chat.ts',
@@ -86,6 +88,15 @@ const edits = [
   [
     'apps/frontend/package.json',
     ...dropLines('"@local/nuxt-layer-chat": "workspace:*",'),
+    ...dropMentions('"test:e2e:account"'),
+  ],
+  [
+    'apps/frontend/playwright.config.ts',
+    ...dropMentions('playwright.account.config.ts', 'account.spec.ts'),
+  ],
+  [
+    '.github/workflows/quickcheck.yml',
+    ...dropMentions('# Signs in for real', 'test:e2e:account'),
   ],
 
   [
@@ -111,6 +122,11 @@ const edits = [
       'messages: typeof messages;',
       'threads: typeof threads;',
     ),
+  ],
+  [
+    'apps/backend-convex/dev-auth.ts',
+    [/^\/\/ Chat keeps API keys with it\.\n(?:.+\n){2}/m, ''],
+    [`import { randomBytes } from 'node:crypto'\n`, ''],
   ],
   [
     'apps/backend-convex/tsconfig.json',
@@ -160,6 +176,9 @@ const edits = [
     'docs/WORKFLOWS.md',
     ...dropMentions('- **AI chat**'),
     [' The chat test is skipped if the dev server runs without Convex.', ''],
+    ...dropMentions('test:e2e:account'),
+    [', one of them with [local sign-in](#local-sign-in)', ''],
+    [' Threads stay, because the people\'s ids are fixed.', ''],
   ],
   [
     'apps/backend-convex/README.md',

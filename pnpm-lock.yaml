@@ -303,6 +303,9 @@ catalogs:
     '@workos-inc/node':
       specifier: ^12.6.0
       version: 12.6.0
+    '@workos/emulate':
+      specifier: 0.25.0
+      version: 0.25.0
     ai:
       specifier: 7.1.9
       version: 7.1.9
@@ -563,6 +566,9 @@ importers:
       '@workos-inc/node':
         specifier: 'catalog:'
         version: 12.6.0
+      '@workos/emulate':
+        specifier: 'catalog:'
+        version: 0.25.0
       arktype:
         specifier: 'catalog:'
         version: 3.0.11
@@ -2386,6 +2392,12 @@ packages:
 
   '@grammyjs/types@5.2.0':
     resolution: {integrity: sha512-URnzUV3rBEkEtsHz/+/na8uDJS45eD0vXGM73Ucps2nKpdVfhT4+EyYV8lDftazVRoWN2mT2hjMzMEbSPURBhA==}
+
+  '@hono/node-server@2.2.0':
+    resolution: {integrity: sha512-eRiJ2DMgLE5RPSUmU/MApJpXf5TqK3RnGdqXldPExzX/90FdXN4o92r4TDSXowMSEJ6HSNJB6XfBiuiGsqdP4g==}
+    engines: {node: '>=22.12.0'}
+    peerDependencies:
+      hono: ^4 || ^5.0.0-0
 
   '@hono/standard-validator@0.4.3':
     resolution: {integrity: sha512-JwGs2ScQ8sVurnvbw++wFdcH9uC/+P+cAeCf4UpBzov8eOUSi+HIFROT/drOfKm2q1y3mxpB0oLEwi7mTL5h+Q==}
@@ -5107,6 +5119,11 @@ packages:
     resolution: {integrity: sha512-XlNmNTa9B771FEw50KVO+Tc+ZL3u+v7qOLF28VbBpakNAYHW75ACKspMaQ0z1qlJ2sxIec4YwCUMJ+Cge3cEJg==}
     engines: {node: '>=22.11.0'}
 
+  '@workos/emulate@0.25.0':
+    resolution: {integrity: sha512-TfFLxL7QuS17G2iAqjznjTM4PMugwkE+UmRnjL3gMx24wuxUjqApvbU/txLAkq48b4ZxP+l5J+zhHSCudocAEA==}
+    engines: {node: '>=22.11'}
+    hasBin: true
+
   '@xtuc/ieee754@1.2.0':
     resolution: {integrity: sha512-DX8nKgqcGwsc0eJSqYt5lwP4DH5FlHnmuWWBRy7X0NcaGR0ZtuyeESgMwTYVEtxmsNGY+qit4QYT/MIYTOTPeA==}
 
@@ -5142,6 +5159,15 @@ packages:
     resolution: {integrity: sha512-VFgy7LafoNyz55BG+7CK0fHTaplhimu4my0GZOKmHFO6p/J0t4KXPwh2dxUKgKsobzrUTANxzGCzyXLYyXjw7A==}
     cpu: [x64]
     os: [win32]
+
+  '@zxcvbn-ts/core@2.2.1':
+    resolution: {integrity: sha512-Cg1JyRpCDIF+Dh3nauqygmmCYxogNVZDxSn+9PgkPD1HZ2QiJe4elruVJrGmYRS7muGmZ1hNJq8ySQdPv6GHaw==}
+
+  '@zxcvbn-ts/language-common@2.0.1':
+    resolution: {integrity: sha512-P+v5MA/UNc9nb3FEOEoDgTyIGQc2vLc6m04pdf5YyuNOzrL0iNANhECk2TUp62JbrjouJVodqhMH0j1a8/24Bg==}
+
+  '@zxcvbn-ts/language-en@2.1.0':
+    resolution: {integrity: sha512-I3n4AAbArjPAZtwCrk9MQnSrcj5+9rq8sic2rUU44fP5QaR17Vk8zDt61+R9dnP9ZRsj09aAUYML4Ash05qZjQ==}
 
   abbrev@3.0.1:
     resolution: {integrity: sha512-AO2ac6pjRB3SJmGJo+v5/aK6Omggp6fsLrs6wN9bd35ulu4cCwaAU9+7ZhXjeqHVkaHThLuzH0nZr0YpCDhygg==}
@@ -5359,6 +5385,10 @@ packages:
     engines: {node: '>=6.0.0'}
     hasBin: true
 
+  bcryptjs@3.0.3:
+    resolution: {integrity: sha512-GlF5wPWnSa/X5LKM1o0wz0suXIINz1iHRLvTS+sLyi7XPbe5ycmYI3DlZqVGZZtDgl4DmasFg7gOB3JYbphV5g==}
+    hasBin: true
+
   bindings@1.5.0:
     resolution: {integrity: sha512-p2q/t/mhvuOj/UeLlV6566GD/guowlr0hHxClI0W9m7MWYkL1F0hLo+0Aexs9HSPCtR1SXQ0TD3MMKrXZajbiQ==}
 
@@ -5439,6 +5469,10 @@ packages:
 
   chalk@5.3.0:
     resolution: {integrity: sha512-dLitG79d+GV1Nb/VYcCDFivJeK1hiukt9QjRNVOsUtTy1rR1YJsmpGGTZ3qJos+uw7WmWF4wUwBd9jxjocFC2w==}
+    engines: {node: ^12.17.0 || ^14.13 || >=16.0.0}
+
+  chalk@5.6.2:
+    resolution: {integrity: sha512-7NzBL0rN6fMUW+f7A6Io4h40qQlG+xGmtMxfbnH/K7TAtt8JQWVQK+6g0UXKMeVJoyV5EkkNsErQ8pVD3bLHbA==}
     engines: {node: ^12.17.0 || ^14.13 || >=16.0.0}
 
   change-case@5.4.4:
@@ -6385,6 +6419,10 @@ packages:
     resolution: {integrity: sha512-wR8dO/fx+z8C5exuem1e7BKOWvjsuzvjS/tvA/Xu3Z1zQqJGcXrPzXbcAiaMgp2KjreEROcTkmnnisrcmJ2hYQ==}
     hasBin: true
 
+  fastest-levenshtein@1.0.16:
+    resolution: {integrity: sha512-eRnCtTTtGZFpQCwhJiUOuxPQWRXVKYDn0b2PeHfXL6/Zi53SLAzAHfVhVWK2AryC/WH05kGfxhFIPvTF0SXQzg==}
+    engines: {node: '>= 4.9.1'}
+
   fastq@1.20.1:
     resolution: {integrity: sha512-GGToxJ/w1x32s/D2EKND7kTil4n8OVk/9mycTc4VDza13lOvpUZTGX3mFSCtV9ksdGBVzvsyAVLM6mHFThxXxw==}
 
@@ -6687,6 +6725,10 @@ packages:
     resolution: {integrity: sha512-rwG4FxZTaTh8CHg3kkDzI9ZM1g4vV43Uxm/PDwQH8os5SNOMXPzI5nmCStV6no2PM7XcGrwOg6SzVyNQHoqcnw==}
     peerDependencies:
       hono: ^4.11.2 || ^5.0.0
+
+  hono@4.13.28:
+    resolution: {integrity: sha512-LasKPaq2ZPkVTAOZj374th7lD1UXJx3Pl6dBmGzMi1KAoLd9JIiRABP8mlA3oKKF5JQmVD3EtBMUjVY6CtCwtw==}
+    engines: {node: '>=16.9.0'}
 
   hono@5.0.5:
     resolution: {integrity: sha512-mvf36xYOsOlniL5LK7y1wyFKoF3YjoMDn82/IXNgTsYy9XXkpgr3/sfasrgo+ezNMwFjdS9uTOIjiHvtSztumw==}
@@ -10568,6 +10610,10 @@ snapshots:
       vue: 3.5.48(typescript@6.0.3)
 
   '@grammyjs/types@5.2.0': {}
+
+  '@hono/node-server@2.2.0(hono@4.13.28)':
+    dependencies:
+      hono: 4.13.28
 
   '@hono/standard-validator@0.4.3(@standard-schema/spec@1.1.0)(hono@5.0.5)':
     dependencies:
@@ -14501,6 +14547,18 @@ snapshots:
 
   '@workos-inc/node@12.6.0': {}
 
+  '@workos/emulate@0.25.0':
+    dependencies:
+      '@hono/node-server': 2.2.0(hono@4.13.28)
+      '@zxcvbn-ts/core': 2.2.1
+      '@zxcvbn-ts/language-common': 2.0.1
+      '@zxcvbn-ts/language-en': 2.1.0
+      bcryptjs: 3.0.3
+      chalk: 5.6.2
+      hono: 4.13.28
+      semver: 7.8.6
+      yaml: 2.9.1
+
   '@xtuc/ieee754@1.2.0': {}
 
   '@xtuc/long@4.2.2': {}
@@ -14522,6 +14580,14 @@ snapshots:
 
   '@yuku-toolchain/win32-x64@0.30.2':
     optional: true
+
+  '@zxcvbn-ts/core@2.2.1':
+    dependencies:
+      fastest-levenshtein: 1.0.16
+
+  '@zxcvbn-ts/language-common@2.0.1': {}
+
+  '@zxcvbn-ts/language-en@2.1.0': {}
 
   abbrev@3.0.1: {}
 
@@ -14705,6 +14771,8 @@ snapshots:
 
   baseline-browser-mapping@2.11.44: {}
 
+  bcryptjs@3.0.3: {}
+
   bindings@1.5.0:
     dependencies:
       file-uri-to-path: 1.0.0
@@ -14791,6 +14859,8 @@ snapshots:
   chai@6.3.0: {}
 
   chalk@5.3.0: {}
+
+  chalk@5.6.2: {}
 
   change-case@5.4.4: {}
 
@@ -15738,6 +15808,8 @@ snapshots:
       strnum: 2.5.1
       xml-naming: 0.3.0
 
+  fastest-levenshtein@1.0.16: {}
+
   fastq@1.20.1:
     dependencies:
       reusify: 1.1.0
@@ -16145,6 +16217,8 @@ snapshots:
       - zod
       - zod-openapi
       - zod-to-json-schema
+
+  hono@4.13.28: {}
 
   hono@5.0.5: {}
 

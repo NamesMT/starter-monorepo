@@ -10,6 +10,7 @@ AI chat, its tradeoffs and limits: [`docs/CHAT.md`](./docs/CHAT.md).
 pnpm install
 pnpm run dev:noConvex # sites and API: the usual choice when not touching chat
 pnpm run dev          # the same with Convex, after its first run (apps/backend-convex/README.md)
+pnpm run dev:auth     # the same, with sign-in and no account: docs/WORKFLOWS.md#local-sign-in
 pnpm run lint:fix     # fix what ESLint can fix, everywhere
 pnpm run quickcheck   # lint and types
 pnpm run check        # also tests: CI and releases run this

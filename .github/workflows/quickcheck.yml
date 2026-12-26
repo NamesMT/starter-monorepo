@@ -66,6 +66,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm -F=frontend exec playwright install --with-deps chromium
       - run: pnpm -F=frontend test:e2e
+      # Signs in for real, with WorkOS's emulator and Convex on this machine.
+      - run: pnpm -F=frontend test:e2e:account
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

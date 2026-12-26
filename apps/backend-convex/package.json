@@ -10,6 +10,7 @@
     "test:types": "tsc",
     "dev": "convex dev",
     "dev:prepare": "convex dev --once",
+    "dev:prepareAuth": "tsx dev-auth.ts",
     "_deploy": "convex deploy -y"
   },
   "dependencies": {

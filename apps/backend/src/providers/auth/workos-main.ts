@@ -1,5 +1,6 @@
 import type { WorkOSOptions } from '@workos-inc/node'
 import type { HonoJsonWebKey } from 'hono/utils/jwt/jws'
+import { DetailedError } from '@namesmt/utils'
 import { WorkOS } from '@workos-inc/node'
 import { env } from 'std-env'
 import { requireEnv } from '#src/helpers/env.js'
@@ -14,10 +15,20 @@ const workOSEnvs = [
 const missingWorkOSEnvs = () => workOSEnvs.filter(name => !env[name])
 
 /**
+ * `WORKOS_API_URL` is for WorkOS's emulator, where anyone can sign in as anyone. Only for development,
+ * so a deployment that has it by mistake has no sign-in, instead of one that lets everybody in.
+ */
+const isEmulatorRefused = () => !!env.WORKOS_API_URL && env.NODE_ENV !== 'development'
+const EMULATOR_REFUSED = 'WORKOS_API_URL is only for development (NODE_ENV=development), sign-in is off'
+
+/**
  * Reports a half-finished setup at startup, since requests only fail once someone signs in.
  * The two addresses alone do not count: the committed env files set them.
  */
 export function reportPartialWorkOSConfig() {
+  if (isEmulatorRefused())
+    console.error(EMULATOR_REFUSED)
+
   const missingEnvs = missingWorkOSEnvs()
   if (missingEnvs.length && (env.WORKOS_CLIENT_ID || env.WORKOS_API_KEY))
     console.error(`WorkOS is only partly configured, sign-in will not work. Missing env: ${missingEnvs.join(', ')}`)
@@ -25,7 +36,7 @@ export function reportPartialWorkOSConfig() {
 
 /** Whether sign-in can work, so that a frontend can say so instead of offering it. */
 export function isWorkOSConfigured() {
-  return missingWorkOSEnvs().length === 0
+  return missingWorkOSEnvs().length === 0 && !isEmulatorRefused()
 }
 
 /** Created on first use, so only the routes that need WorkOS fail when it is not configured. */
@@ -39,9 +50,19 @@ export const getRefreshWorkOS = lazy(() => createWorkOS({ timeout: 3000, maxRetr
 
 function createWorkOS(options: WorkOSOptions = {}) {
   requireEnv('Authentication', 'AUTH_NOT_CONFIGURED', workOSEnvs)
+  if (isEmulatorRefused())
+    throw new DetailedError(EMULATOR_REFUSED, { statusCode: 503, code: 'AUTH_NOT_CONFIGURED' })
 
+  const emulator = env.WORKOS_API_URL
+    ? new URL(env.WORKOS_API_URL)
+    : undefined
   return new WorkOS(env.WORKOS_API_KEY!, {
     clientId: env.WORKOS_CLIENT_ID!,
+    ...emulator && {
+      apiHostname: emulator.hostname,
+      port: Number(emulator.port) || undefined,
+      https: emulator.protocol === 'https:',
+    },
     ...options,
   })
 }

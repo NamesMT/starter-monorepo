@@ -7,6 +7,7 @@
 | `pnpm install` | Also generates the translations and Nuxt's types, which lint and the tests read |
 | `pnpm run dev:noConvex` | Starts everything except Convex, and ignores a Convex deployment you set up earlier |
 | `pnpm run dev` | Starts everything. Needs Convex's [first run](../apps/backend-convex/README.md#first-run) once |
+| `pnpm run dev:auth` | Starts everything with [local sign-in](#local-sign-in), which needs no account anywhere |
 | `pnpm run quickcheck` | Lint and types |
 | `pnpm run check` | Lint, types and tests, and reports every package that fails. CI and releases run it |
 | `pnpm run lint:fix` | Fixes what ESLint can fix, everywhere |
@@ -20,11 +21,20 @@
 
 **Settings.** Copy an app's `.env.dev` to `.env.dev.local`, which git ignores, for your own values. For builds and deployments the files are `.env.prod` and `.env.prod.local`. The frontends don't read `.env`.
 
-**Sign-in** is off until it has your `WORKOS_*` keys: set them in `apps/backend/.env.dev.local`. In the WorkOS dashboard, add `https://127.0.0.1:3300/api/auth/callback` as a redirect URI.
+**Sign-in** is off until it has your `WORKOS_*` keys. To try it without them, use [local sign-in](#local-sign-in). For your own WorkOS account, set them in `apps/backend/.env.dev.local`. In the WorkOS dashboard, add `https://127.0.0.1:3300/api/auth/callback` as a redirect URI.
 
 **Editor.** In VS Code, run **TypeScript: Select TypeScript Version** on a `.ts` file and choose the workspace's version.
 
 **Dev container.** `.devcontainer` is for VS Code and Codespaces. It has not been tried in Codespaces yet. If you change its image, don't use Alpine: Cloudflare's local runtime doesn't run there.
+
+### Local sign-in
+
+`pnpm run dev:auth` starts everything with [WorkOS's emulator](https://github.com/workos/emulate) in place of WorkOS, and Convex on your machine. Nothing needs an account or a key. Sign in as `ann@example.com` or `bob@example.com`. Add more people in `apps/backend/scripts/workos-emulator.ts`.
+
+- **It has no protection:** anyone who reaches it can sign in as anyone. It only listens on your machine, and the API refuses it (`WORKOS_API_URL`) unless `NODE_ENV` is `development`: then sign-in is off, and the log says why.
+- **It takes the place of your settings** while it runs: the `WORKOS_*` ones in `apps/backend/.env.emulator` win over your files. In Convex it overwrites `CUSTOM_JWT_*`, so set those again when you go back to WorkOS. It stops if Convex is set up in the cloud, and says what to do. An address of Convex in `apps/frontend/.env.dev.local` stays in use: remove it.
+- **A restart of the emulator** ends all sessions. Threads stay, because the people's ids are fixed.
+- **After signing out** you see an answer of the emulator, `{"success":true}`. WorkOS would send you back to the site.
 
 ### Local HTTPS
 
@@ -72,6 +82,7 @@ For the browser tests, start these servers first and set `E2E_BASE_URL=https://1
 - Tests are Vitest, one setup per package. The backend's call the real app with `app.request()`.
 - Frontend tests can't use Nuxt's auto-imports or `useRuntimeConfig`, so put logic to test in plain functions.
 - `pnpm -F=frontend test:e2e` runs Playwright, with your running dev servers or its own. It is not part of `check`, but CI runs it. The chat test is skipped if the dev server runs without Convex. To test a deployed site, set `E2E_BASE_URL`. Install its browser once with `pnpm -F=frontend exec playwright install chromium`.
+- `pnpm -F=frontend test:e2e:account` signs in for real and tests what an account keeps, with your running `dev:auth` or servers of its own. Stop other dev servers first. It adds the test's AI provider to Convex as `CHAT_PRIVATE_PROVIDER_ORIGINS`; if `dev:auth` runs already, set that to `http://127.0.0.1:4199` yourself.
 - `pnpm -F=backend with-services test` tests against real databases: see [Database and storage](../apps/backend/README.md#database-and-storage).
 
 ## Turborepo
@@ -86,7 +97,7 @@ All workflows are in `.github/workflows/`.
 
 | Workflow | Runs | Does |
 | --- | --- | --- |
-| `quickcheck.yml` | Pushes and pull requests to `main` | `pnpm run check`, the backend's tests against real databases, and the browser tests. If those fail, their report with traces is in the run's artifacts |
+| `quickcheck.yml` | Pushes and pull requests to `main` | `pnpm run check`, the backend's tests against real databases, and the browser tests, one of them with [local sign-in](#local-sign-in). If those fail, their report with traces is in the run's artifacts |
 | `init.yml` | The same | Makes a project with `pnpm run init` in each variant, then checks and builds it |
 | `docker.yml` | The same | Builds the image and checks the running container. Publishes nothing |
 | `frontend-to-gh-pages.yml` | By hand | Checks, then publishes the site. Uncomment its `push` block to automate it |
@@ -146,6 +157,7 @@ Delete the folder, then what refers to it. Then run `node scripts/workspace-yaml
 - **Rust**, or a sample package: see [Remove a sample](../packages/README.md#remove-a-sample).
 - **`apps/backend-convex`**:
   - `apps/backend`: `src/providers/baas`, `src/api/dummy/convexTasks.ts` and their uses in `src/api/$.ts`, `src/api/dummy/hello.ts`, `src/dev.ts`, and `test/convexTasks.test.ts`.
+  - The root script `dev:auth`: remove its first command, up to `&&`.
   - `apps/frontend`: `ConvexIntegrationTest.vue` with its use in `pages/test.vue` and `test/tasks-form.test.ts`, and `getConvexEnvs` in `nuxt.config.ts`.
   - `locals/nuxt-layer-common`: `app/plugins/initConvex.ts`, `app/utils/convex.ts`, `test/convex-auth.test.ts` and the `convex*` entries in `nuxt.config.ts`. `token` in `app/plugins/auth.ts` is only for Convex.
   - Everywhere: the `backend-convex` and `convex*` dependencies, the `tsconfig.json` references, the `*CONVEX*` variables in `.env*`, `.dev.vars.example`, `Dockerfile`, `sst.config.ts`, `wrangler.jsonc` and `apps/frontend/playwright.config.ts`, its block and ignored files in `eslint.config.js`, and the `dev:noConvex` and `deploy:convex` scripts.

@@ -79,6 +79,8 @@ catalog:
   '@vueuse/nuxt': ^15.1.0
   '@vueuse/router': ^15.1.0
   '@workos-inc/node': ^12.6.0
+  # Still 0.x, so any version may change it.
+  '@workos/emulate': 0.25.0
   # Newer ones need a `@vercel/oidc` without provenance, which `trustPolicy` rejects.
   ai: 7.1.9
   ai-fallback: ^3.0.0

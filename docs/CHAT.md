@@ -71,6 +71,7 @@ node -e "process.stdout.write(crypto.randomBytes(32).toString('base64'))" | pnpm
 ```
 
 Without the secret, a new key stays in the open page only and is gone when that is reloaded.
+`pnpm run dev:auth` makes one for Convex on your machine if it has none.
 
 - **What a sealed key is good for:** the account, provider, address and type it was entered for, until it
   expires: after 90 days, or 7 for a guest. Guests have to switch on "Remember on this device".

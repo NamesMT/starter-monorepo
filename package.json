@@ -18,6 +18,7 @@
     "check": "node scripts/verify-release.mjs && turbo run lint lint:root test:types test --continue",
     "dev": "dotenvx run -f locals/common/dev/tls.env -f .env -- turbo run dev:prepare && dotenvx run -f locals/common/dev/tls.env -f .env -- turbo run dev",
     "dev:noConvex": "dotenvx run --env SKIP_CONVEX=1 -f locals/common/dev/tls.env -f .env -- turbo run dev --filter=!backend-convex",
+    "dev:auth": "dotenvx run -f apps/backend/.env.emulator -- pnpm -F=backend-convex run dev:prepareAuth && dotenvx run -f apps/backend/.env.emulator -f locals/common/dev/tls.env -f .env -- turbo run dev dev:emulator",
     "devSST": "dotenvx run -f .env.sst -f locals/common/dev/tls.env -f .env -- pnpm dlx sst@^4.17.2 dev \"pnpm -F=frontend run dev\"",
     "dev:worker": "wrangler dev",
     "build": "dotenvx run -- turbo run build",

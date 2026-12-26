@@ -44,7 +44,13 @@
     // Passed to dev tasks only, so `build` and `deploy` verify TLS even if the shell sets it.
     "dev": {
       "cache": false,
-      "passThroughEnv": ["NODE_TLS_REJECT_UNAUTHORIZED", "SKIP_CONVEX"],
+      "passThroughEnv": ["NODE_TLS_REJECT_UNAUTHORIZED", "SKIP_CONVEX", "WORKOS_*"],
+      "persistent": true
+    },
+    // WorkOS's emulator, for `pnpm run dev:auth`
+    "dev:emulator": {
+      "cache": false,
+      "passThroughEnv": ["WORKOS_*"],
       "persistent": true
     },
     "dev:prepare": {

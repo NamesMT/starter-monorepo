@@ -17,6 +17,8 @@ const devServer = {
 
 export default defineConfig({
   testDir: './e2e',
+  // Needs other servers, see `playwright.account.config.ts`.
+  testIgnore: 'account.spec.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

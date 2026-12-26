@@ -12,7 +12,7 @@ CUSTOM_JWT_JWKS_URL=https://api.workos.com/sso/jwks/client_01JW6JMTP3CCKVBR5V7K8
 CUSTOM_JWT_CLIENT_ID=client_01JW6JMTP3CCKVBR5V7K8BT6R4
 ```
 
-Set them exactly as shown, each with the command [below](#environment): guests then can use everything. For sign-in, put your own WorkOS client ID in both places.
+Set them exactly as shown, each with the command [below](#environment): guests then can use everything. For sign-in, put your own WorkOS client ID in both places. To try sign-in without WorkOS, run `pnpm run dev:auth` instead of all this: see [Local sign-in](../../docs/WORKFLOWS.md#local-sign-in).
 
 Then also add an `aud` field with that ID to the client's **JWT Template** in the WorkOS dashboard: Convex [checks it](https://docs.convex.dev/auth/authkit/#debugging-authentication).
 
