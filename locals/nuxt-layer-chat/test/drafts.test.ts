@@ -1,15 +1,13 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { effectScope, ref, shallowRef } from 'vue'
 import { useComposerDraft } from '../app/composables/useComposerDraft'
-import { claimDrafts, readDraft, removeDrafts, writeDraft } from '../app/utils/chat/drafts'
-import { leavingAccount } from '../app/utils/chat/thread-ownership'
+import { allowDrafts, claimDrafts, readDraft, removeDrafts, writeDraft } from '../app/utils/chat/drafts'
 import { markThreadReceived } from '../app/utils/chat/utils'
 
 const ANN = 'account:ann'
 
 beforeEach(() => {
   localStorage.clear()
-  leavingAccount.value = undefined
 })
 
 /** A composer with `threadId` open. Its files are only names here. */
@@ -37,15 +35,23 @@ function openComposer({ owner = 'guest', threadId = '' }: { owner?: string | nul
   }
 }
 
-it('removes one owner\'s drafts, and stores no new one while that account leaves', () => {
+it('removes one owner\'s drafts, and stores no new one, from any tab, until that account signs in again', () => {
   writeDraft(ANN, 'a', 'hers')
   writeDraft('account:ann2', 'a', 'another\'s')
   writeDraft('guest', '', 'a guest\'s')
 
-  leavingAccount.value = 'ann'
   removeDrafts(ANN)
   writeDraft(ANN, 'a', 'hers')
-  expect(Object.values({ ...localStorage })).toEqual(['another\'s', 'a guest\'s'])
+  expect(readDraft(ANN, 'a')).toBe('')
+  expect(readDraft('account:ann2', 'a')).toBe('another\'s')
+  expect(readDraft('guest', '')).toBe('a guest\'s')
+
+  allowDrafts('account:ann2')
+  writeDraft(ANN, 'a', 'hers')
+  expect(readDraft(ANN, 'a')).toBe('')
+  allowDrafts(ANN)
+  writeDraft(ANN, 'a', 'hers')
+  expect(readDraft(ANN, 'a')).toBe('hers')
 })
 
 it('gives a guest\'s drafts to the account that signs in, but none of a received thread', () => {

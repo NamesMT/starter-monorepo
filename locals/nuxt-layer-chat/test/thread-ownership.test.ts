@@ -5,7 +5,7 @@ import { computed, defineComponent, h, nextTick, onScopeDispose, reactive, ref, 
 import ChatRootApp from '../app/components/chat/ChatRootApp.vue'
 import ChatSidebar from '../app/components/chat/ChatSidebar.vue'
 import { keyOwner } from '../app/utils/chat/api-keys'
-import { readDraft, removeDrafts, writeDraft } from '../app/utils/chat/drafts'
+import { allowDrafts, readDraft, removeDrafts, writeDraft } from '../app/utils/chat/drafts'
 import { claimThread } from '../app/utils/chat/thread'
 import { comesFromSomeoneElse, forgetAccountThreads, isThreadClaimable, isThreadForgotten, isThreadRemovable, isThreadVisible, leavingAccount, mergeThreads } from '../app/utils/chat/thread-ownership'
 import { forgetLockerKey, getLockerKey, markThreadReceived, setLockerKey, threadReceiver, withholdLockerKeys } from '../app/utils/chat/utils'
@@ -558,6 +558,7 @@ describe('the end of a session', () => {
     vi.stubGlobal('leavingAccount', leavingAccount)
     vi.stubGlobal('keyOwner', keyOwner)
     vi.stubGlobal('removeDrafts', removeDrafts)
+    vi.stubGlobal('allowDrafts', allowDrafts)
     const { default: plugin } = await import('../app/plugins/init')
     ;(plugin as any).setup({
       vueApp: { _context: null },

@@ -44,6 +44,8 @@ export default defineNuxtPlugin({
       watchEffect(() => {
         if ($auth.known)
           rememberSignedIn($auth.loggedIn)
+        if ($auth.user)
+          allowDrafts(keyOwner($auth.user.id))
       })
       // A session can also end by itself or in another tab. `$auth` only changes when the API said so.
       watch(() => $auth.user?.id, (_, accountId) => {
