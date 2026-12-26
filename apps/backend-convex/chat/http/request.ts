@@ -1,7 +1,8 @@
 import type { ChatAttachment } from '@local/common/src/chat'
 import type { Context, Next } from 'hono'
-import type { Id } from '../../convex/_generated/dataModel'
+import type { Doc, Id } from '../../convex/_generated/dataModel'
 import type { ActionCtx } from '../../convex/_generated/server'
+import type { PromptFiles } from '../utils/message'
 import { attachmentTotalSizeError, CHAT_ATTACHMENT_LIMITS, CHAT_INPUT_LIMITS, isApiKeyText, isCustomProviderId, matchesAttachmentAccept, MAX_API_KEY_LENGTH } from '@local/common/src/chat'
 import { ConvexError } from 'convex/values'
 import { z } from 'zod'
@@ -110,6 +111,16 @@ export interface ResolvedAttachment {
   data: Uint8Array
 }
 
+/** A stored file, or null when it is gone. */
+async function getStoredFile(ctx: ActionCtx, storageId: string) {
+  try {
+    return await ctx.storage.get(storageId as Id<'_storage'>)
+  }
+  catch {
+    return null
+  }
+}
+
 /**
  * Validates the client-provided attachment references against the actual stored
  * blobs and the model capabilities, returning the bytes for the model call.
@@ -137,13 +148,7 @@ export async function resolveAttachments(
       throw new ConvexError('Duplicate attachment')
     seenStorageIds.add(attachment.storageId)
 
-    let blob: Blob | null
-    try {
-      blob = await ctx.storage.get(attachment.storageId as Id<'_storage'>)
-    }
-    catch {
-      blob = null
-    }
+    const blob = await getStoredFile(ctx, attachment.storageId)
     if (!blob)
       throw new ConvexError(`Attachment "${attachment.name}" was not found or has expired`)
 
@@ -171,4 +176,41 @@ export async function resolveAttachments(
   }
 
   return resolved
+}
+
+/**
+ * The files of these messages that a prompt can have: newest first, of the accepted types, and
+ * together no more than one message can have, as all are in memory at once.
+ *
+ * The first file that is too much ends it. A smaller, older one could still fit, but a later file
+ * would push it out again, and each such change makes the provider's cached prompt useless.
+ */
+export async function loadPromptFiles(
+  ctx: ActionCtx,
+  messages: readonly Doc<'messages'>[],
+  accept: readonly string[],
+  loaded: readonly ResolvedAttachment[] = [],
+): Promise<PromptFiles> {
+  const files = new Map<string, Uint8Array>()
+  let totalSize = 0
+
+  const newestFirst = messages.flatMap(message => message.attachments ?? []).reverse()
+  for (const { storageId, name, type, size } of newestFirst) {
+    if (!matchesAttachmentAccept(type, name, accept))
+      continue
+
+    totalSize += size
+    if (attachmentTotalSizeError(totalSize))
+      break
+
+    // One at a time, so that memory never holds two copies of all.
+    const known = loaded.find(({ meta }) => meta.storageId === storageId)
+    const blob = known
+      ? undefined
+      : await getStoredFile(ctx, storageId)
+    if (known || blob)
+      files.set(storageId, known?.data ?? new Uint8Array(await blob!.arrayBuffer()))
+  }
+
+  return files
 }

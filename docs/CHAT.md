@@ -111,6 +111,7 @@ These are tradeoffs, not oversights — change them knowingly.
 - **No per-part `state`.** Whether a reply is still streaming is `message.isStreaming`. A second copy inside each part would need one more write after the response ended, when Convex may already have stopped the action.
 - **History window, not summarization.** The prompt has the last 40 messages, and only those are read. Deterministic and cheap; summarization would need an extra model call that can fail mid-conversation.
 - **Providers get no account id and no full name.** Each question carries the nickname, or else the first name, and an id that only tells the authors of that thread apart. People with the share link see the name, never the account id. Names in messages from before stay as they were stored.
+- **Files are sent again with every turn**, also for regenerate and edit, so the user's key pays for their tokens each time. Newest first, up to 10 MiB together, which is what one message can have and what fits in the memory of a Convex action. The first file that is too much and all older ones stay out, so that a file that left does not come back and the provider's cached prompt stays usable. For each one left out, also because the model does not take it or it is gone, the model gets a note with its name and type.
 - **Regenerate rewrites in place.** It replays the thread without that reply and reuses the same message row, so a regenerated turn keeps its position and id instead of appending a second answer. It calls the provider that wrote the reply, with that provider's key; a request naming another provider is refused.
 - **Old content goes only when new content arrives.** Regenerate and edit mark their reply `awaitingOutput`; its first saved output discards what it replaces, in one mutation. If the provider fails, the user stops, or the action dies before that, the thread stays as it was and the error is shown as a toast. The mutation that opens the reply also refuses a second one, and a new turn is refused while an edit waits, since it would answer the text being replaced; the composer gets that message back.
 - **Edit rewrites in place and drops what followed.** Editing a user message deletes every later message, because those answered text that no longer exists. Keeping them would leave the thread contradicting itself. There is no undo.
@@ -207,11 +208,6 @@ old, because a file is uploaded before its message is sent.
 ## Known gaps
 
 - **Stopping is cooperative**, so it lands within `CANCEL_POLL_MS` rather than instantly, and tokens burned inside that window are still spent.
-- **Attachment bytes are sent once.** `toUiMessage` emits no file parts, so an attachment reaches
-  the model on the turn it was sent and is absent from every later turn's prompt — a follow-up
-  question about an image is answered from text alone. Fixing it means re-reading each referenced
-  blob into the prompt (cost, and a stored file can disappear), which is a deliberate tradeoff
-  rather than an oversight.
 
 ## Why not `@ai-sdk/vue`
 

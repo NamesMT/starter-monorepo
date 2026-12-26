@@ -1283,6 +1283,112 @@ describe('an endpoint that ignores the output limit it was given', { timeout: 30
   })
 })
 
+describe('files sent with earlier messages', () => {
+  const MiB = 1024 * 1024
+  const file = (storageId: string, size = 1, type = 'image/png') => ({
+    storageId,
+    name: `${storageId}.${type.split('/')[1]}`,
+    type,
+    size,
+  }) as any
+  /** Its bytes are its id, so the prompt shows which file it has. */
+  const storage = {
+    get: vi.fn(async (id: string) => id.startsWith('gone')
+      ? null
+      : new Blob([id], { type: 'image/png' })),
+  }
+  const agent = {
+    provider: 'openai',
+    model: 'gpt-4o',
+    apiKey: 'K',
+    attachmentAccept: ['image/*'],
+  }
+  const ask = { ...agent, content: 'Q3' }
+  const prompt = () => JSON.stringify(outbound.at(-1)!.body)
+  const sent = (id: string) => prompt().includes(btoa(id))
+  const note = (id: string) => prompt().includes(`[attached file: ${id}.png, image/png, not included]`)
+
+  beforeEach(() => {
+    storage.get.mockClear()
+    respond = () => openAiStream('new')
+  })
+
+  it.each([
+    ['a new turn', ask],
+    [
+      'regenerate',
+      { ...agent, regenerateMessageId: 'a1' },
+    ],
+    [
+      'an edit',
+      { ...agent, content: 'Q1 edited', editMessageId: 'u1' },
+    ],
+  ])('are in the prompt again: %s', async (_name, fields) => {
+    rows[0]!.attachments = [
+      file('cat'),
+    ]
+    expect((await post(fields, { storage })).status).toBe(200)
+
+    expect(sent('cat')).toBe(true)
+    expect(prompt()).not.toContain('not included')
+  })
+
+  it('are named instead when the model does not take them or they are gone', async () => {
+    rows[0]!.attachments = [
+      file('cat'),
+      file('gone'),
+      {
+        ...file('odd', 1, 'application/pdf'),
+        name: 'a"\nb].pdf',
+      },
+    ]
+    await post(ask, { storage })
+    expect(sent('cat')).toBe(true)
+    expect(note('gone')).toBe(true)
+    expect(prompt()).toContain('[attached file: a b).pdf, application/pdf, not included]')
+    expect(storage.get.mock.calls.flat()).not.toContain('odd')
+
+    storage.get.mockClear()
+    await post({ provider: 'hosted', model: 'auto/free', content: 'Q4' }, { storage })
+    expect(note('cat')).toBe(true)
+    expect(storage.get).not.toHaveBeenCalled()
+  })
+
+  it('are taken newest first up to the limit of one message, and one left out stays out', async () => {
+    rows[0]!.attachments = [
+      file('small', 1 * MiB),
+      file('big', 6 * MiB),
+    ]
+    rows[2]!.attachments = [
+      file('newest', 5 * MiB),
+    ]
+    await post(ask, { storage })
+    // "small" would still fit, but could then go again when a later file changes what does.
+    expect(['small', 'big', 'newest'].filter(sent)).toEqual(['newest'])
+    expect(['small', 'big', 'newest'].filter(note)).toEqual(['small', 'big'])
+
+    const first = outbound.at(-1)!.body.input.slice(0, 5)
+    await post({ ...agent, content: 'Q4' }, { storage })
+    expect(outbound.at(-1)!.body.input.slice(0, 5)).toEqual(first)
+  })
+
+  it('look the same in the turn they are sent with, which reads them once', async () => {
+    await post({
+      ...ask,
+      attachments: [
+        file('cat'),
+      ],
+    }, { storage })
+    const question = (body: any) => body.input.find((message: any) => JSON.stringify(message).includes('Q3'))
+    expect(sent('cat')).toBe(true)
+    expect(storage.get).toHaveBeenCalledTimes(1)
+
+    const first = question(outbound.at(-1)!.body)
+    await post({ ...agent, content: 'Q4' }, { storage })
+    expect(question(outbound.at(-1)!.body)).toEqual(first)
+  })
+})
+
 describe('a request the caller got wrong', () => {
   const attachment = (storageId: string) => ({
     storageId,

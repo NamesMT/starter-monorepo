@@ -1,7 +1,7 @@
-import type { ModelMessage, UserContent } from 'ai'
+import type { ModelMessage } from 'ai'
 import type { HonoWithConvex } from 'convex-helpers/server/hono'
 import type { UserIdentity } from 'convex/server'
-import type { Doc, Id } from '../../convex/_generated/dataModel'
+import type { Doc } from '../../convex/_generated/dataModel'
 import type { ActionCtx } from '../../convex/_generated/server'
 import type { Turn } from './reply'
 import type { ChatRequest, ResolvedAttachment } from './request'
@@ -18,7 +18,7 @@ import { buildModelMessages } from '../utils/message'
 import { rateLimiter } from '../utils/rate-limiter'
 import { openApiKey, sealApiKey } from '../utils/sealed-key'
 import { closeFailedStart, startReply } from './reply'
-import { acceptLegacyForm, chatRequestSchema, resolveAttachments, sealRequestSchema } from './request'
+import { acceptLegacyForm, chatRequestSchema, loadPromptFiles, resolveAttachments, sealRequestSchema } from './request'
 
 export const chatApp: HonoWithConvex<ActionCtx> = new Hono()
 chatApp
@@ -82,6 +82,23 @@ interface PrepareArgs {
   userIdentity: UserIdentity | null
 }
 
+/** The files the model takes, as far as anybody told. */
+function attachmentAcceptOf(request: ChatRequest, { provider, model }: Pick<ChatRequest, 'provider' | 'model'> = request) {
+  return provider === 'hosted'
+    ? getHostedAttachmentAccept(model)
+    : request.attachmentAccept
+}
+
+/**
+ * The prompt of these messages with their files. Capped to a recent window, so a long thread cannot
+ * grow the prompt (and its cost) without bound. One stored message can expand into several prompt
+ * messages (an assistant turn plus its tool results).
+ */
+async function buildPrompt(ctx: ActionCtx, history: Doc<'messages'>[], accept: readonly string[], loaded?: ResolvedAttachment[]) {
+  const messages = windowChatHistory(history)
+  return await buildModelMessages(messages, await loadPromptFiles(ctx, messages, accept, loaded))
+}
+
 function newStreamId() {
   return `stream-${Date.now()}_${randomStr(4)}`
 }
@@ -106,7 +123,7 @@ async function prepareRegenerate({ ctx, request, thread, userIdentity }: Prepare
   // Only the turns before this reply: it is answering the message that prompted it, so
   // including later messages would make the model reply to the newest one instead.
   const history = await ctx.runQuery(internal.messages.historyBefore, { messageId: target._id })
-  const messagesContext = await buildModelMessages(windowChatHistory(history))
+  const messagesContext = await buildPrompt(ctx, history, attachmentAcceptOf(request, target))
 
   const streamId = newStreamId()
   await ctx.runMutation(internal.messages.restartStreamingMessage, { messageId: target._id, streamId })
@@ -144,12 +161,10 @@ async function prepareEdit({ ctx, request, thread, userIdentity }: PrepareArgs, 
   const parts = [
     { type: 'text' as const, text: content },
   ]
-  const messagesContext = await buildModelMessages(
-    windowChatHistory([
-      ...history,
-      { ...target, parts },
-    ]),
-  )
+  const messagesContext = await buildPrompt(ctx, [
+    ...history,
+    { ...target, parts },
+  ], attachmentAcceptOf(request))
 
   const streamId = newStreamId()
   const streamingMessageId = await ctx.runMutation(internal.messages.editUserMessageAndRestart, {
@@ -181,9 +196,7 @@ async function prepareNewTurn({ ctx, request, thread, userIdentity }: PrepareArg
     throw new ConvexError('The message is empty')
 
   // Both before the mutation, so a rejected request leaves no trace.
-  const accept = provider === 'hosted'
-    ? getHostedAttachmentAccept(model)
-    : request.attachmentAccept
+  const accept = attachmentAcceptOf(request)
   const languageModel = getAgentModel(request)
   const attachments = await resolveAttachments(ctx, request.attachments, accept)
 
@@ -203,7 +216,8 @@ async function prepareNewTurn({ ctx, request, thread, userIdentity }: PrepareArg
 
   let messagesContext: ModelMessage[]
   try {
-    messagesContext = await buildTurnContext(ctx, { replyId, attachments })
+    const history = await ctx.runQuery(internal.messages.historyBefore, { messageId: replyId })
+    messagesContext = await buildPrompt(ctx, history, accept, attachments)
   }
   catch (error) {
     await closeFailedStart(ctx, streamId)
@@ -222,38 +236,4 @@ async function prepareNewTurn({ ctx, request, thread, userIdentity }: PrepareArg
     streamingMessageId: replyId,
     userMessageId,
   }
-}
-
-/** The prompt for a new turn: the thread up to the just stored user message, with its files. */
-async function buildTurnContext(
-  ctx: ActionCtx,
-  { replyId, attachments }: { replyId: Id<'messages'>, attachments: ResolvedAttachment[] },
-) {
-  const history = await ctx.runQuery(internal.messages.historyBefore, { messageId: replyId })
-
-  // Capped to a recent window so a long thread cannot grow the prompt (and its cost) without
-  // bound. One stored message can expand into several prompt messages (an assistant turn plus its
-  // tool results).
-  const messagesContext = await buildModelMessages(windowChatHistory(history))
-
-  const lastMessage = messagesContext.at(-1)
-  if (attachments.length > 0 && lastMessage?.role === 'user') {
-    const text = typeof lastMessage.content === 'string'
-      ? lastMessage.content
-      : (lastMessage.content.find(part => part.type === 'text') as { text?: string } | undefined)?.text ?? ''
-
-    const userContent: UserContent = [
-      { type: 'text', text },
-    ]
-    for (const attachment of attachments) {
-      userContent.push({
-        type: 'file',
-        data: attachment.data,
-        mediaType: attachment.meta.type,
-      })
-    }
-    lastMessage.content = userContent
-  }
-
-  return messagesContext
 }

@@ -1,6 +1,7 @@
-import type { PersonalContext } from '@local/common/src/chat'
-import type { ModelMessage, UIMessage } from 'ai'
+import type { ChatAttachment, ChatPart, PersonalContext } from '@local/common/src/chat'
+import type { FilePart, ModelMessage, UIMessage } from 'ai'
 import type { Doc } from '../../convex/_generated/dataModel'
+import { appendTextPart } from '@local/common/src/chat'
 import { convertToModelMessages } from 'ai'
 
 /**
@@ -50,16 +51,31 @@ export async function buildMetadataHeader(message: Pick<Doc<'messages'>, '_id' |
   return lines.join('\n')
 }
 
+/** The bytes of the stored files that go into a prompt, by storage id. */
+export type PromptFiles = ReadonlyMap<string, Uint8Array>
+
+/** Tells the model of a file that it does not get. */
+function missingFileNote({ name, type }: ChatAttachment) {
+  const value = (text: string) => headerValue(text).replaceAll('[', '(').replaceAll(']', ')')
+  return `[attached file: ${value(name)}, ${value(type)}, not included]`
+}
+
 /**
  * Rebuilds a stored message as a UI message, prefixing the `MM` metadata header onto its
- * first text part.
+ * first text part. Its attachments follow, or a note for each that is not in `files`.
  *
  * Tool calls keep their position relative to text and reasoning, which is what lets
  * `convertToModelMessages` pair each call with its own result.
  */
-export function toUiMessage(message: Doc<'messages'>, header?: string): UIMessage {
+export function toUiMessage(message: Doc<'messages'>, header?: string, files: PromptFiles = new Map()): UIMessage {
   // Stored parts mirror the SDK's on purpose; the two must stay in step.
-  const parts = [...message.parts] as UIMessage['parts']
+  const parts = message.parts.map(part => ({ ...part })) as UIMessage['parts']
+  const attachments = message.attachments ?? []
+
+  // In the text itself, as not every endpoint takes a message of several parts.
+  const notes = attachments.filter(({ storageId }) => !files.has(storageId)).map(missingFileNote)
+  if (notes.length)
+    appendTextPart(parts as ChatPart[], `\n\n${notes.join('\n')}`)
 
   if (header) {
     const firstText = parts.findIndex(part => part.type === 'text')
@@ -68,6 +84,16 @@ export function toUiMessage(message: Doc<'messages'>, header?: string): UIMessag
       parts.unshift({ type: 'text', text: header })
     else
       parts[firstText] = { type: 'text', text: `${header}\n${(parts[firstText] as { text: string }).text}` }
+  }
+
+  for (const { storageId, type } of attachments) {
+    const data = files.get(storageId)
+    if (data) {
+      parts.push({
+        type: 'data-file',
+        data: { type: 'file', data, mediaType: type } satisfies FilePart,
+      })
+    }
   }
 
   return { id: message._id, role: message.role, parts }
@@ -80,10 +106,13 @@ export function toUiMessage(message: Doc<'messages'>, header?: string): UIMessag
  * tool-call/tool-result pairing rules, and a call that never produced a result is dropped
  * by `ignoreIncompleteToolCalls` instead of being sent as invalid input.
  */
-export async function buildModelMessages(messages: readonly Doc<'messages'>[]): Promise<ModelMessage[]> {
-  const uiMessages = await Promise.all(messages.map(async message => toUiMessage(message, await buildMetadataHeader(message))))
+export async function buildModelMessages(messages: readonly Doc<'messages'>[], files?: PromptFiles): Promise<ModelMessage[]> {
+  const uiMessages = await Promise.all(messages.map(async message => toUiMessage(message, await buildMetadataHeader(message), files)))
 
-  return await convertToModelMessages(uiMessages, { ignoreIncompleteToolCalls: true })
+  return await convertToModelMessages(uiMessages, {
+    ignoreIncompleteToolCalls: true,
+    convertDataPart: part => part.data as FilePart,
+  })
 }
 
 export function buildSystemPrompt(
