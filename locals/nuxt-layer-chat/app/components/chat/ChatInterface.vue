@@ -4,7 +4,7 @@ import type { AgentObject, ChatAttachment, ChatPart, ChatReplyError } from '@loc
 import type { ChatStreamProblem } from '@local/common/src/chatStream'
 import type { Id } from 'backend-convex/convex/_generated/dataModel'
 import type { ChatAttachmentItem, ChatAttachmentManager } from '#layers/nuxt-layer-chat/app/utils/chat/attachments'
-import { chatErrorKey, getMessageText } from '@local/common/src/chat'
+import { chatErrorKey, getMessageText, isViewKey } from '@local/common/src/chat'
 import { applyStreamChunk, readStreamMetadata, readStreamProblem, readStreamVerdict } from '@local/common/src/chatStream'
 import { randomStr } from '@namesmt/utils'
 import { useConvexClient } from 'convex-vue'
@@ -53,6 +53,12 @@ watchImmediate([threadIdRef, isFetching], ([threadId], [oldThreadId]) => {
 })
 
 const isThreadFrozen = computed(() => chatContext.activeThread.value?.frozen)
+const lockerKey = useLockerKey(threadIdRef)
+/** Opened by a link that only lets others read. */
+const isThreadReadOnly = computed(() => {
+  const thread = chatContext.activeThread.value
+  return !!thread && isViewKey(lockerKey.value) && !isThreadOwner(thread, $auth.user?.id, lockerKey.value)
+})
 /**
  * Whether this browser may rewrite the thread's history.
  *
@@ -62,12 +68,7 @@ const isThreadFrozen = computed(() => chatContext.activeThread.value?.frozen)
  */
 const canRewriteThread = computed(() => {
   const thread = chatContext.activeThread.value
-  if (!thread)
-    return false
-
-  return thread.userId
-    ? thread.userId === $auth.user?.id
-    : true
+  return !!thread && isThreadOwner(thread, $auth.user?.id, lockerKey.value)
 })
 
 const attachments = useChatAttachments()
@@ -267,12 +268,19 @@ async function handleSubmit({ input, files = attachments, isAutomatic = false }:
   isSubmitting.value = true
 
   try {
-    // Only a branch of a frozen thread can take new messages.
+    const isClosed = isThreadFrozen.value || isThreadReadOnly.value
+    if (isClosed) {
+      await until(isFetching).toBe(false, { timeout: 5000 })
+      if (isFetching.value || threadIdRef.value !== threadId)
+        return keep()
+    }
+
+    // Only a branch of such a thread can take new messages, or a new thread if there is nothing to branch.
     const lastStored = messages.value.findLast(message => message._id)
-    if (isThreadFrozen.value && lastStored && !await _branchThreadFromMessage(lastStored, open))
+    if (isClosed && lastStored && !await _branchThreadFromMessage(lastStored, open))
       return keep()
 
-    if (!threadIdRef.value && !await startThread(userInput || files.items.value[0]?.name || 'New chat', open))
+    if ((!threadIdRef.value || (isClosed && !lastStored)) && !await startThread(userInput || files.items.value[0]?.name || 'New chat', open))
       return keep()
 
     const currentThreadId = threadIdRef.value as Id<'threads'>
@@ -749,11 +757,11 @@ whenever(sendMessageRef, (input) => {
           />
 
           <IUIMaybeGlassCard
-            v-if="isThreadFrozen"
+            v-if="isThreadFrozen || isThreadReadOnly"
             class="text-sm font-medium mx-auto px-4 py-2 border flex gap-2 w-fit items-center"
           >
-            <div class="i-hugeicons:snow text-primary" />
-            <div>{{ $t('chat.thread.frozenWithDescription') }}</div>
+            <div class="text-primary shrink-0" :class="isThreadReadOnly ? 'i-hugeicons:view' : 'i-hugeicons:snow'" />
+            <div>{{ isThreadReadOnly ? $t('chat.thread.readOnly') : $t('chat.thread.frozenWithDescription') }}</div>
           </IUIMaybeGlassCard>
 
           <div class="pb-48" />
@@ -765,6 +773,7 @@ whenever(sendMessageRef, (input) => {
       v-bind="{ nearTopBottom, lenisRef, attachments, waiting, isSubmitting }"
       v-model:chat-input="chatInput"
       :is-streaming="isReplying"
+      :can-stop="!isThreadReadOnly"
       @submit="(payload) => isReplying ? waitForReply(payload.input) : handleSubmit(payload)"
       @edit-waiting="returnWaiting()"
       @remove-waiting="removeWaiting"

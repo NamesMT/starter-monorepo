@@ -1,6 +1,6 @@
 import { ConvexError, v } from 'convex/values'
 import { query } from '../../../convex/_generated/server'
-import { assertThreadAccess } from './utils'
+import { assertThreadAccess, isViewKeyOf } from './utils'
 
 // TODO: maybe allow threads sharing of a whole account or remove userId arg
 export const listByUser = query({
@@ -22,6 +22,7 @@ export const listByUser = query({
       .withIndex('by_user_id_and_timestamp', q => q.eq('userId', userId ?? userIdentity?.subject))
       .order('desc')
       .collect()
+      .then(threads => threads.map(t => ({ ...t, viewKey: undefined })))
   },
 })
 
@@ -35,7 +36,7 @@ export const listBySessionId = query({
       .withIndex('by_session_id', q => q.eq('sessionId', args.sessionId))
       .order('desc')
       .collect()
-      .then(threads => threads.map(t => ({ ...t, lockerKey: undefined })))
+      .then(threads => threads.map(t => ({ ...t, lockerKey: undefined, viewKey: undefined })))
   },
 })
 
@@ -51,9 +52,17 @@ export const get = query({
     if (!thread)
       throw new ConvexError('Thread not found')
 
-    await assertThreadAccess(ctx, { thread, lockerKey: args.lockerKey })
+    await assertThreadAccess(ctx, { thread, lockerKey: args.lockerKey, isReading: true })
 
-    // Whoever has the share link gets this, and the session id would list the owner's other threads.
-    return { ...thread, sessionId: '' }
+    return {
+      ...thread,
+      // Whoever has a share link gets this, and the session id would list the owner's other threads.
+      sessionId: '',
+      // One link must not lead to the other.
+      viewKey: undefined,
+      lockerKey: isViewKeyOf(thread, args.lockerKey)
+        ? undefined
+        : thread.lockerKey,
+    }
   },
 })

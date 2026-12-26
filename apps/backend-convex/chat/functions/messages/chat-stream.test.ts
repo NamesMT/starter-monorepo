@@ -113,8 +113,8 @@ async function run(reference: any, args: any): Promise<any> {
     // The rate limiter component.
     return limit(args.name)
   }
-  if (name === 'threads:get')
-    return await (threadFunctions as any).get._handler(functionCtx, args)
+  if (name === 'threads:getForWriting')
+    return await (threadFunctions as any).getForWriting._handler(functionCtx, args)
   if (!name.startsWith('messages:'))
     return undefined
   return await (messageFunctions as any)[name.slice('messages:'.length)]._handler(functionCtx, args)
@@ -1662,6 +1662,7 @@ describe('a request the caller got wrong', () => {
   // The handlers above only see such an id if the validators let it through.
   it.each([
     ['threads.get', (threadFunctions as any).get, 'threadId'],
+    ['threads.getForWriting', (threadFunctions as any).getForWriting, 'threadId'],
     ['messages.getById', (messageFunctions as any).getById, 'messageId'],
   ])('accepts any string as the id: %s', (_name, fn, arg) => {
     expect(JSON.parse(fn.exportArgs()).value[arg].fieldType.type).toBe('string')

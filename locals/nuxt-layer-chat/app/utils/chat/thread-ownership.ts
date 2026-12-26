@@ -1,4 +1,5 @@
 import type { Doc } from 'backend-convex/convex/_generated/dataModel'
+import { isViewKey } from '@local/common/src/chat'
 import { until } from '@vueuse/core'
 import { useIDBKeyval } from '@vueuse/integrations/useIDBKeyval'
 import { effectScope, shallowRef, toRaw } from 'vue'
@@ -24,6 +25,13 @@ export function isThreadVisible(thread: Thread, viewerId: string | undefined, re
   return receiver
     ? receiver === viewerId
     : !thread.userId || receiver === ''
+}
+
+/** Whether the thread is the viewer's to change: their account's, or a guest's whose key they hold. */
+export function isThreadOwner(thread: Pick<Thread, 'userId'>, viewerId: string | undefined, lockerKey: string | undefined) {
+  return thread.userId
+    ? thread.userId === viewerId
+    : !isViewKey(lockerKey)
 }
 
 /** Whether signing in makes the thread the user's. A received one stays with whoever shared it. */

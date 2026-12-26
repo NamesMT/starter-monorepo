@@ -10,7 +10,7 @@ const locales = getLocales()
       <Button
         class="uppercase"
         variant="ghost" size="icon"
-        :aria-label="$ts('language')"
+        :aria-label="`${$ts('language')}: ${locale?.substring(0, 2)}`"
       >
         {{ locale?.substring(0, 2) }}
       </Button>

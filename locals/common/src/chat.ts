@@ -131,6 +131,13 @@ export interface ChatStepStartPart {
 
 export type ChatPart = ChatTextPart | ChatReasoningPart | ChatToolPart | ChatStepStartPart
 
+/** What starts the key of a link that only lets others read a thread. */
+export const VIEW_KEY_PREFIX = 'view_'
+
+export function isViewKey(lockerKey: string | undefined) {
+  return !!lockerKey?.startsWith(VIEW_KEY_PREFIX)
+}
+
 /** Concatenated text of a message, ignoring reasoning and tool parts. */
 export function getMessageText(parts: readonly ChatPart[] | undefined): string {
   if (!parts?.length)

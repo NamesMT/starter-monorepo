@@ -104,7 +104,7 @@ async function send(page: Page, text: string) {
   await page.getByRole('button', { name: 'Send message' }).click()
 }
 
-test('an account keeps its thread and API key, takes both along at sign-out, and shows neither to the next person', async ({ page }) => {
+test('an account keeps its thread and API key, takes both along at sign-out, and shows neither to the next person', async ({ page, browser, baseURL }) => {
   test.setTimeout(180_000)
   using provider = await startProvider()
   const question = 'A question only for this account?'
@@ -128,10 +128,13 @@ test('an account keeps its thread and API key, takes both along at sign-out, and
     await page.keyboard.press('Escape')
   })
 
+  let streamUrl: string
   await test.step('make a thread', async () => {
     await page.getByRole('button', { name: 'auto/free' }).click()
     await page.getByRole('menuitem', { name: 'test-model' }).click()
+    const request = page.waitForRequest('**/api/chat/stream')
     await send(page, question)
+    streamUrl = (await request).url()
     await expect(page.getByText(ANSWER)).toBeVisible({ timeout: 30_000 })
   })
   await expect(page).toHaveURL(/\/chat\/\w+/)
@@ -143,6 +146,38 @@ test('an account keeps its thread and API key, takes both along at sign-out, and
     await send(page, 'Once more')
     await expect(page.getByText(ANSWER)).toHaveCount(2, { timeout: 30_000 })
     expect(provider.keys).toEqual([`Bearer ${API_KEY}`, `Bearer ${API_KEY}`])
+  })
+
+  await test.step('a link for reading shows it to a guest, who cannot change it', async () => {
+    await page.getByRole('button', { name: 'Thread options' }).first().press('Enter')
+    await page.getByRole('menuitem', { name: 'Share thread' }).click()
+    await page.getByRole('button', { name: 'Confirm' }).click()
+    const link = await page.getByRole('alertdialog').getByRole('textbox').inputValue()
+    const lockerKey = new URL(link).searchParams.get('lockerKey')!
+    expect(lockerKey).toMatch(/^view_/)
+    await page.keyboard.press('Escape')
+
+    const context = await browser.newContext({ baseURL, ignoreHTTPSErrors: true })
+    const guestPage = await context.newPage()
+    await guestPage.goto(link)
+    await expect(guestPage.getByText(ANSWER)).toHaveCount(2, { timeout: 30_000 })
+    await expect(guestPage.getByText('You can only read this thread.')).toBeVisible()
+    await expect(guestPage.getByRole('button', { name: 'Regenerate' })).toHaveCount(0)
+    await context.close()
+
+    const guest = new ConvexHttpClient(process.env.CONVEX_URL!)
+    const access = { threadId, lockerKey }
+    await expect(guest.mutation(api.threads.rename, { ...access, title: 'Mine' })).rejects.toThrow('not authorized')
+    const refused = await page.request.post(streamUrl, {
+      data: {
+        ...access,
+        provider: 'hosted',
+        model: 'auto/free',
+        content: 'Hello',
+      },
+    })
+    expect(await refused.text()).toContain('not authorized')
+    expect(await guest.query(api.messages.countByThread, access)).toBe(4)
   })
 
   // Shows that the checks below look for the right things.

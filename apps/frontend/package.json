@@ -17,6 +17,7 @@
     "postinstall": "nuxt prepare"
   },
   "devDependencies": {
+    "@axe-core/playwright": "catalog:",
     "@dotenvx/dotenvx": "catalog:",
     "@local/common": "workspace:*",
     "@local/common-vue": "workspace:*",

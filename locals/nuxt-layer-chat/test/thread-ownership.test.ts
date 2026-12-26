@@ -7,7 +7,17 @@ import ChatSidebar from '../app/components/chat/ChatSidebar.vue'
 import { keyOwner } from '../app/utils/chat/api-keys'
 import { allowDrafts, readDraft, removeDrafts, writeDraft } from '../app/utils/chat/drafts'
 import { claimThread } from '../app/utils/chat/thread'
-import { comesFromSomeoneElse, forgetAccountThreads, isThreadClaimable, isThreadForgotten, isThreadRemovable, isThreadVisible, leavingAccount, mergeThreads } from '../app/utils/chat/thread-ownership'
+import {
+  comesFromSomeoneElse,
+  forgetAccountThreads,
+  isThreadClaimable,
+  isThreadForgotten,
+  isThreadOwner,
+  isThreadRemovable,
+  isThreadVisible,
+  leavingAccount,
+  mergeThreads,
+} from '../app/utils/chat/thread-ownership'
 import { forgetLockerKey, getLockerKey, markThreadReceived, setLockerKey, threadReceiver, withholdLockerKeys } from '../app/utils/chat/utils'
 
 const db = vi.hoisted(() => ({ threads: [] as any[], fails: false }))
@@ -242,7 +252,10 @@ it('does not hand out the key of a thread that is hidden, until it is shown agai
 })
 
 describe('opening a share link', () => {
-  async function open(opened: any, viewerId?: string) {
+  /** `keys`: what each key gives access to, as the server says. */
+  async function open(opened: any, viewerId?: string, key = 'key', keys: Record<string, object> = {
+    [key]: { lockerKey: 'key' },
+  }) {
     vi.stubGlobal('defineNuxtRouteMiddleware', (run: unknown) => run)
     vi.stubGlobal('useRuntimeConfig', () => ({
       public: { convexUrl: 'x' },
@@ -251,13 +264,21 @@ describe('opening a share link', () => {
       $auth: { user: viewerId && { id: viewerId } },
     }))
     vi.stubGlobal('useConvexClient', () => ({
-      query: async () => ({ ...opened, lockerKey: 'key' }),
+      query: async (_query: unknown, { lockerKey }: { lockerKey: string }) => {
+        if (!keys[lockerKey])
+          throw new Error('not authorized')
+        return {
+          ...opened,
+          ...keys[lockerKey],
+        }
+      },
     }))
     vi.stubGlobal('until', () => ({
       toBeTruthy: async () => {},
     }))
     Object.entries({
       comesFromSomeoneElse,
+      isThreadVisible,
       getLockerKey,
       threadReceiver,
       markThreadReceived,
@@ -269,9 +290,52 @@ describe('opening a share link', () => {
       params: {
         all: [opened._id],
       },
-      query: { lockerKey: 'key' },
+      query: { lockerKey: key },
     })
   }
+
+  it('saves the key of a link for reading, and never makes its thread the viewer\'s', async () => {
+    await open(thread('theirs'), undefined, 'view_1', { view_1: {} })
+    expect(getLockerKey('theirs')).toBe('view_1')
+    expect(threadReceiver('theirs')).toBe('')
+    expect(isThreadOwner(thread('theirs'), undefined, 'view_1')).toBe(false)
+
+    // Later with one for writing
+    await open(thread('theirs'), undefined, 'key', {
+      key: { lockerKey: 'key' },
+    })
+    expect(getLockerKey('theirs')).toBe('key')
+  })
+
+  it('keeps the key for writing when a link for reading is opened, as long as it works', async () => {
+    db.threads = [
+      thread('mine'),
+    ]
+    setLockerKey('mine', 'key')
+    const keys = {
+      view_1: {},
+      key: { lockerKey: 'key' },
+    }
+    await open(thread('mine'), undefined, 'view_1', keys)
+    expect([
+      getLockerKey('mine'),
+      threadReceiver('mine'),
+    ]).toEqual(['key', undefined])
+
+    await open(thread('mine'), undefined, 'view_1', { view_1: {} })
+    expect([
+      getLockerKey('mine'),
+      threadReceiver('mine'),
+    ]).toEqual(['view_1', ''])
+  })
+
+  it('leaves an account\'s own thread as it is when its link for reading is opened', async () => {
+    await open(thread('account', 'ann'), 'ann', 'view_1', { view_1: {} })
+    expect([
+      getLockerKey('account'),
+      threadReceiver('account'),
+    ]).toEqual([undefined, undefined])
+  })
 
   it('marks a guest\'s thread as received and saves its key', async () => {
     await open(thread('theirs'), 'ann')

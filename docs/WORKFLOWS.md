@@ -82,6 +82,7 @@ For the browser tests, start these servers first and set `E2E_BASE_URL=https://1
 - Tests are Vitest, one setup per package. The backend's call the real app with `app.request()`.
 - Frontend tests can't use Nuxt's auto-imports or `useRuntimeConfig`, so put logic to test in plain functions.
 - `pnpm -F=frontend test:e2e` runs Playwright, with your running dev servers or its own. It is not part of `check`, but CI runs it. The chat test is skipped if the dev server runs without Convex. To test a deployed site, set `E2E_BASE_URL`. Install its browser once with `pnpm -F=frontend exec playwright install chromium`.
+- `expectAccessible(page)` from `apps/frontend/e2e/axe.ts` checks a page with [axe](https://github.com/dequelabs/axe-core) against WCAG 2.2 AA. The tests do this for each page in light and dark colors: add yours to `accessibility.spec.ts`.
 - `pnpm -F=frontend test:e2e:account` signs in for real and tests what an account keeps, with your running `dev:auth` or servers of its own. Stop other dev servers first. It adds the test's AI provider to Convex as `CHAT_PRIVATE_PROVIDER_ORIGINS`; if `dev:auth` runs already, set that to `http://127.0.0.1:4199` yourself.
 - `pnpm -F=backend with-services test` tests against real databases: see [Database and storage](../apps/backend/README.md#database-and-storage).
 

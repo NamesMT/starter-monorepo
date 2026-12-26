@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Doc } from 'backend-convex/convex/_generated/dataModel'
+import { toast } from 'vue-sonner'
 import {
   ContextMenu,
   ContextMenuContent,
@@ -25,9 +26,12 @@ const emit = defineEmits<{
 }>()
 
 const { $auth, $init } = useNuxtApp()
+const convex = useConvexClient()
+const { ts } = useI18n()
 const sidebarContext = useSidebar()
 
-const isOwner = computed(() => !thread.userId || thread.userId === $auth.user?.id)
+const lockerKey = useLockerKey(() => thread._id)
+const isOwner = computed(() => isThreadOwner(thread, $auth.user?.id, lockerKey.value))
 const isRemovable = computed(() => isThreadRemovable(thread, { viewerId: $auth.user?.id, sessionId: $init.sessionId }, threadReceiver))
 
 const isRenameOpen = ref(false)
@@ -51,12 +55,23 @@ function del({ shiftKey }: MouseEvent) {
     isDeleteOpen.value = true
 }
 
+async function download() {
+  try {
+    await downloadThread(convex, thread, ts)
+  }
+  catch (error) {
+    console.error('Failed to download the thread:', error)
+    toast.error(ts('chat.toast.downloadFailed'))
+  }
+}
+
 /** The same for the button and the context menu. */
 const menuItems = computed<{ label: string, run: (event: MouseEvent) => void, canSkipDialog?: boolean }[]>(() => [
   {
     label: pinned ? 'chat.thread.unpin' : 'chat.thread.pin',
     run: () => emit('togglePin'),
   },
+  { label: 'chat.thread.download', run: download },
   ...isOwner.value
     ? [
         {

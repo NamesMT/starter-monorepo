@@ -13,7 +13,7 @@ export const listByThread = query({
     if (!thread)
       throw new ConvexError('Thread not found')
 
-    await assertThreadAccess(ctx, { thread, lockerKey: args.lockerKey })
+    await assertThreadAccess(ctx, { thread, lockerKey: args.lockerKey, isReading: true })
 
     const messages = await ctx.db
       .query('messages')
@@ -37,7 +37,7 @@ export const countByThread = query({
     if (!thread)
       throw new ConvexError('Thread not found')
 
-    await assertThreadAccess(ctx, { thread, lockerKey: args.lockerKey })
+    await assertThreadAccess(ctx, { thread, lockerKey: args.lockerKey, isReading: true })
 
     return await countMessages(ctx, thread)
   },
@@ -57,7 +57,7 @@ export const latestIdByThread = query({
     if (!thread)
       throw new ConvexError('Thread not found')
 
-    await assertThreadAccess(ctx, { thread, lockerKey: args.lockerKey })
+    await assertThreadAccess(ctx, { thread, lockerKey: args.lockerKey, isReading: true })
 
     // Two, because the last one can be the hidden reply of a pending edit, and there is only one.
     const last = await ctx.db
@@ -84,7 +84,7 @@ export const get = query({
     if (!thread)
       throw new ConvexError('Thread not found')
 
-    await assertThreadAccess(ctx, { thread, lockerKey: args.lockerKey })
+    await assertThreadAccess(ctx, { thread, lockerKey: args.lockerKey, isReading: true })
 
     return await toClientMessage(ctx, message)
   },

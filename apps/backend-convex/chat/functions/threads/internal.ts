@@ -1,8 +1,27 @@
 import { clearUndefined } from '@namesmt/utils'
-import { v } from 'convex/values'
+import { ConvexError, v } from 'convex/values'
 import { internal } from '../../../convex/_generated/api'
-import { internalMutation } from '../../../convex/_generated/server'
+import { internalMutation, internalQuery } from '../../../convex/_generated/server'
 import { deleteInBatches } from '../shared/batch-delete'
+import { assertThreadAccess } from './utils'
+
+/** The thread, if the caller may write in it. For actions, as `get` is also for those who only read. */
+export const getForWriting = internalQuery({
+  args: {
+    // As in `get`
+    threadId: v.string(),
+    lockerKey: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const threadId = ctx.db.normalizeId('threads', args.threadId)
+    const thread = threadId && await ctx.db.get('threads', threadId)
+    if (!thread)
+      throw new ConvexError('Thread not found')
+
+    await assertThreadAccess(ctx, { thread, lockerKey: args.lockerKey })
+    return thread
+  },
+})
 
 export const updateThreadInfo = internalMutation({
   args: {

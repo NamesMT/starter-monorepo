@@ -11,7 +11,7 @@ import { randomStr } from '@namesmt/utils'
 import { ConvexError } from 'convex/values'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
-import { api, internal } from '../../convex/_generated/api'
+import { internal } from '../../convex/_generated/api'
 import { assertThreadOwner } from '../functions/threads/utils'
 import { getAgentModel, getHostedAttachmentAccept } from '../utils/agent'
 import { buildModelMessages } from '../utils/message'
@@ -34,7 +34,7 @@ chatApp
       throw new ConvexError({ msg: 'Not authenticated' })
 
     // Checks the id and the permission
-    const thread = await c.env.runQuery(api.threads.get, { threadId: request.threadId, lockerKey })
+    const thread = await c.env.runQuery(internal.threads.getForWriting, { threadId: request.threadId, lockerKey })
 
     // One after another, so a refused request takes nothing from the limit everybody shares.
     await rateLimiter.limit(c.env, 'aiChat', { key: userIdentity?.subject ?? lockerKey, throws: true })

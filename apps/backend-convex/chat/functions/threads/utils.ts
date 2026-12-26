@@ -6,8 +6,13 @@ export interface AssertThreadAccessArgs {
   thread: Doc<'threads'>
   lockerKey?: Doc<'threads'>['lockerKey']
   userIdentity?: UserIdentity | null
+  /** The caller changes nothing in the thread, so the key of a read-only link is enough. */
+  isReading?: boolean
 }
-export async function assertThreadAccess(ctx: GenericActionCtx<any> | GenericQueryCtx<any> | GenericMutationCtx<any>, { thread, lockerKey, userIdentity }: AssertThreadAccessArgs) {
+export async function assertThreadAccess(ctx: GenericActionCtx<any> | GenericQueryCtx<any> | GenericMutationCtx<any>, { thread, lockerKey, userIdentity, isReading }: AssertThreadAccessArgs) {
+  if (isReading && isViewKeyOf(thread, lockerKey))
+    return
+
   // Authorize by lockerKey
   const authorizedByLockerKey = !!(lockerKey && thread.lockerKey === lockerKey)
 
@@ -23,6 +28,10 @@ export async function assertThreadAccess(ctx: GenericActionCtx<any> | GenericQue
 
     throw new ConvexError('You are not authorized to view this thread')
   }
+}
+
+export function isViewKeyOf(thread: { viewKey?: string }, lockerKey: string | undefined) {
+  return !!lockerKey && thread.viewKey === lockerKey
 }
 
 /**

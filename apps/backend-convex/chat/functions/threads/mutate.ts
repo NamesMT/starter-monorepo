@@ -1,7 +1,9 @@
+import type { Id } from '../../../convex/_generated/dataModel'
+import type { MutationCtx } from '../../../convex/_generated/server'
 import { ConvexError, v } from 'convex/values'
 import { internal } from '../../../convex/_generated/api'
 import { mutation } from '../../../convex/_generated/server'
-import { generateLockerKey } from '../../utils/locker-key'
+import { generateLockerKey, generateViewKey } from '../../utils/locker-key'
 import { rateLimiter } from '../../utils/rate-limiter'
 import { deleteInBatches } from '../shared/batch-delete'
 import { assertThreadAccess, assertThreadOwner, canRotateAnonymousLockerKey } from './utils'
@@ -102,7 +104,12 @@ export const branchThreadFromMessage = mutation({
     if (!thread)
       throw new ConvexError('Thread not found')
 
-    await assertThreadAccess(ctx, { thread, lockerKey: args.lockerKey, userIdentity })
+    await assertThreadAccess(ctx, {
+      thread,
+      lockerKey: args.lockerKey,
+      userIdentity,
+      isReading: true,
+    })
 
     const messages = (await ctx.db.query('messages')
       .withIndex('by_thread_and_timestamp', q => q.eq('threadId', thread._id).lte('timestamp', message.timestamp))
@@ -227,39 +234,68 @@ export const migrateToUser = mutation({
   },
 })
 
+/** The thread, if the caller may change who can open it. */
+async function getShareableThread(ctx: MutationCtx, { threadId, currentLockerKey }: { threadId: Id<'threads'>, currentLockerKey?: string }) {
+  const thread = await ctx.db.get('threads', threadId)
+  if (!thread)
+    throw new ConvexError('Thread not found')
+
+  const userIdentity = await ctx.auth.getUserIdentity()
+
+  // A claimed thread is owned by its user: an owner may set the first share key, and a
+  // key holder may not take it over. Only the anonymous case falls through to key proof.
+  if (thread.userId) {
+    if (thread.userId !== userIdentity?.subject)
+      throw new ConvexError('Only the thread owner can change its share key')
+  }
+  else if (!canRotateAnonymousLockerKey(thread, currentLockerKey)) {
+    throw new ConvexError('You are not authorized to change this thread\'s share key')
+  }
+  return thread
+}
+
+const shareArgs = {
+  threadId: v.id('threads'),
+  /**
+   * The thread's current key, when the caller is not signed in.
+   *
+   * A guest has no identity to prove ownership with, so holding the key is the only proof
+   * available — and for an anonymous thread the holder of the key already has every other
+   * right over it, rotation included.
+   */
+  currentLockerKey: v.optional(v.string()),
+}
+
 export const setLockerKey = mutation({
-  args: {
-    threadId: v.id('threads'),
-    /**
-     * The thread's current key, when the caller is not signed in.
-     *
-     * A guest has no identity to prove ownership with, so holding the key is the only proof
-     * available — and for an anonymous thread the holder of the key already has every other
-     * right over it, rotation included.
-     */
-    currentLockerKey: v.optional(v.string()),
-  },
+  args: shareArgs,
   handler: async (ctx, args) => {
-    const thread = await ctx.db.get('threads', args.threadId)
-    if (!thread)
-      throw new ConvexError('Thread not found')
-
-    const userIdentity = await ctx.auth.getUserIdentity()
-
-    // A claimed thread is owned by its user: an owner may set the first share key, and a
-    // key holder may not take it over. Only the anonymous case falls through to key proof.
-    if (thread.userId) {
-      if (thread.userId !== userIdentity?.subject)
-        throw new ConvexError('Only the thread owner can change its share key')
-    }
-    else if (!canRotateAnonymousLockerKey(thread, args.currentLockerKey)) {
-      throw new ConvexError('You are not authorized to change this thread\'s share key')
-    }
-
+    const thread = await getShareableThread(ctx, args)
     const lockerKey = generateLockerKey()
 
-    await ctx.db.patch('threads', args.threadId, { lockerKey })
+    await ctx.db.patch('threads', thread._id, {
+      lockerKey,
+      // Whoever had the old key while the thread was a guest's could have made this one.
+      viewKey: undefined,
+    })
 
     return { lockerKey }
+  },
+})
+
+/** The key of the link that only lets others read, made when there is none. */
+export const getViewKey = mutation({
+  args: {
+    ...shareArgs,
+    /** Makes a new one, so the earlier link stops working. */
+    isNew: v.optional(v.boolean()),
+  },
+  handler: async (ctx, { isNew, ...args }) => {
+    const thread = await getShareableThread(ctx, args)
+    if (thread.viewKey && !isNew)
+      return { viewKey: thread.viewKey }
+
+    const viewKey = generateViewKey()
+    await ctx.db.patch('threads', thread._id, { viewKey })
+    return { viewKey }
   },
 })

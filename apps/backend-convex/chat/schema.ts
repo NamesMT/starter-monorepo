@@ -20,6 +20,8 @@ export const chatTables = {
     timestamp: v.number(),
     userId: v.optional(v.string()),
     lockerKey: v.optional(v.string()),
+    /** Like `lockerKey`, but only for reading. Never sent out with the thread. */
+    viewKey: v.optional(v.string()),
     parentThread: v.optional(v.id('threads')),
     frozen: v.optional(v.boolean()),
     /** Visible messages. Threads made before this existed get it with their next message. */

@@ -171,3 +171,8 @@ export async function threadSetLockerKey(convex: ConvexClient | ConvexHttpClient
     currentLockerKey,
   })
 }
+
+/** The key of the link that only lets others read. `isNew` replaces it, so the earlier link stops working. */
+export async function threadGetViewKey(convex: ConvexClient | ConvexHttpClient, args: ThreadSetLockerKeyArgs & { isNew?: boolean }) {
+  return await convex.mutation(api.threads.getViewKey, args)
+}

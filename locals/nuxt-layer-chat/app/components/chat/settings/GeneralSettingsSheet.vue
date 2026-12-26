@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { createCustomProviderId, isCustomProviderId } from '@local/common/src/chat'
+import { toast } from 'vue-sonner'
 import { useChatGlobalsContext } from '#layers/nuxt-layer-chat/app/components/chat/ChatGlobalsProvider.vue'
 import Input from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/input/Input.vue'
 import {
@@ -14,10 +15,11 @@ import { Textarea } from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui
 
 const { $auth } = useNuxtApp()
 const sidebarContext = useSidebar()
-const { agentsSettings, apiKeyOwner } = useChatContext()
+const convex = useConvexClient()
+const { agentsSettings, apiKeyOwner, visibleThreads } = useChatContext()
 const { generalSettingsOpen } = useChatGlobalsContext()
 const { locale } = useI18nLocale()
-const { getLocales, switchLocale } = useI18n()
+const { getLocales, switchLocale, ts } = useI18n()
 const locales = getLocales()
 const computedNextLocale = computed(() => {
   const currentLocaleIndex = locales.findIndex(lO => lO.code === locale.value)
@@ -47,7 +49,16 @@ for (const provider of supportedProvidersCommon) {
 const providers = computed(() => [
   ...supportedProvidersCommon,
   ...Object.keys(agentsSettings.value.providers).filter(isCustomProviderId),
-].map(id => ({ id, setting: agentsSettings.value.providers[id]! })))
+].map((id) => {
+  const setting = agentsSettings.value.providers[id]!
+  return {
+    id,
+    setting,
+    name: setting.custom
+      ? customProviderName(setting.custom, ts('chat.provider.custom'))
+      : ts(`chat.provider.${id}`),
+  }
+}))
 
 /** Its dialog opens by itself. */
 const addedProviderId = ref<string>()
@@ -79,6 +90,19 @@ const nicknameRef = useChatNickname()
 // Personal context is persisted alongside the rest of the agents settings (issue #44).
 agentsSettings.value.personalContext ??= {}
 const personalContext = computed(() => agentsSettings.value.personalContext!)
+
+const isDownloading = ref(false)
+async function downloadAll() {
+  isDownloading.value = true
+  try {
+    const missing = await downloadThreads(convex, visibleThreads.value)
+    if (missing)
+      toast.error(ts('chat.toast.downloadIncomplete', { count: missing }))
+  }
+  finally {
+    isDownloading.value = false
+  }
+}
 
 const [DefineKbd, ReuseKbd] = createReusableTemplate()
 const [DefineShortcutLi, ReuseShortcutLi] = createReusableTemplate<{ title: string, keys: string[] }>()
@@ -112,10 +136,9 @@ const [DefineShortcutLi, ReuseShortcutLi] = createReusableTemplate<{ title: stri
           </div>
 
           <div class="flex gap-2 items-center">
-            <div class="text-sm font-medium shrink-0">
-              {{ $t('nickname') }}
-            </div>
+            <Label for="chat_nickname" class="shrink-0">{{ $t('nickname') }}</Label>
             <Input
+              id="chat_nickname"
               v-model="nicknameRef"
               :placeholder="$auth.loggedIn ? $auth.user.fullName : 'Anonymous'"
               type="text"
@@ -133,16 +156,18 @@ const [DefineShortcutLi, ReuseShortcutLi] = createReusableTemplate<{ title: stri
             </p>
 
             <div class="gap-1 grid">
-              <Label class="text-xs">{{ $t('chat.settings.general.personalContext.aboutYou') }}</Label>
+              <Label for="chat_aboutYou" class="text-xs">{{ $t('chat.settings.general.personalContext.aboutYou') }}</Label>
               <Textarea
+                id="chat_aboutYou"
                 v-model="personalContext.aboutYou" class="text-xs min-h-16"
                 :placeholder="$ts('chat.settings.general.personalContext.aboutYouPlaceholder')"
               />
             </div>
 
             <div class="gap-1 grid">
-              <Label class="text-xs">{{ $t('chat.settings.general.personalContext.customInstructions') }}</Label>
+              <Label for="chat_customInstructions" class="text-xs">{{ $t('chat.settings.general.personalContext.customInstructions') }}</Label>
               <Textarea
+                id="chat_customInstructions"
                 v-model="personalContext.customInstructions" class="text-xs min-h-16"
                 :placeholder="$ts('chat.settings.general.personalContext.customInstructionsPlaceholder')"
               />
@@ -160,16 +185,16 @@ const [DefineShortcutLi, ReuseShortcutLi] = createReusableTemplate<{ title: stri
           </SheetHeader>
 
           <div
-            v-for="{ id, setting } of providers"
+            v-for="{ id, setting, name } of providers"
             :key="id"
             class="flex gap-2 items-center justify-between"
           >
             <div class="min-w-0 truncate">
-              {{ setting.custom ? customProviderName(setting.custom, $ts('chat.provider.custom')) : $t(`chat.provider.${id}`) }}
+              {{ name }}
             </div>
 
             <div class="flex shrink-0 gap-2 items-center">
-              <Switch v-model="setting.enabled" :disabled="!setting.enabled && !isProviderUsable(setting)">
+              <Switch v-model="setting.enabled" :aria-label="name" :disabled="!setting.enabled && !isProviderUsable(setting)">
                 <template #thumb>
                   <div class="i-hugeicons:zap" />
                 </template>
@@ -178,7 +203,7 @@ const [DefineShortcutLi, ReuseShortcutLi] = createReusableTemplate<{ title: stri
                 :name="id" :settings="setting" :default-open="id === addedProviderId"
                 @remove="removeProvider(id)"
               >
-                <Button variant="ghost" size="icon" :aria-label="$ts('settings')">
+                <Button variant="ghost" size="icon" :aria-label="`${$ts('settings')}: ${name}`">
                   <div class="i-hugeicons:configuration-01 size-5" />
                 </Button>
               </ProviderSettingsDialog>
@@ -190,6 +215,13 @@ const [DefineShortcutLi, ReuseShortcutLi] = createReusableTemplate<{ title: stri
             {{ $t('chat.settings.providers.addCustom') }}
           </Button>
         </div>
+
+        <hr>
+
+        <Button variant="outline" size="sm" :disabled="isDownloading || !visibleThreads.length" @click="downloadAll">
+          <div :class="isDownloading ? 'spinner' : 'i-hugeicons:download-01'" class="size-4" />
+          {{ $t('chat.settings.general.downloadAll') }}
+        </Button>
       </div>
 
       <SheetFooter>

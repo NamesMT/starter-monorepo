@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test'
 import { Buffer } from 'node:buffer'
 import process from 'node:process'
 import { expect, test } from '@playwright/test'
+import { expectAccessible } from './axe'
 
 test.describe('toasts', () => {
   test.use({
@@ -957,4 +958,111 @@ test.describe('a message sent while a reply runs', () => {
     await chat.openThread('a')
     await expect(chat.composer).toHaveValue('For a')
   })
+})
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the chat is accessible in ${colorScheme} colors, with its dialogs`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme })
+    const message = (id: string, role: string, text: string) => ({
+      _id: id,
+      _creationTime: 1,
+      threadId: 'a',
+      role,
+      timestamp: 1,
+      provider: 'hosted',
+      model: 'auto/free',
+      parts: [
+        { type: 'reasoning', text: 'Thinking' },
+        { type: 'text', text },
+      ],
+    })
+    await openChat(page, '/chat/a', {
+      messages: {
+        a: [
+          message('q', 'user', 'A question?'),
+          message('r', 'assistant', '# A title\n\nSome `code` and a [link](https://example.com).\n\n```ts\nconst answer = 42 // yes\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |'),
+        ],
+      },
+    })
+    await expect(page.locator('pre .line').first()).toContainText('const answer = 42')
+    await expectAccessible(page)
+
+    await page.getByRole('button', { name: 'Thread options' }).first().press('Enter')
+    await expect(page.getByRole('menu')).toBeVisible()
+    await expectAccessible(page, '[role=menu]')
+
+    await page.getByRole('menuitem', { name: 'Share thread' }).click()
+    await expect(page.getByRole('alertdialog')).toBeVisible()
+    await expectAccessible(page, '[role=alertdialog]')
+    await page.keyboard.press('Escape')
+
+    await page.keyboard.press('Control+g')
+    await expect(page.getByRole('dialog', { name: 'General Settings' })).toBeVisible()
+    await expectAccessible(page, '[role=dialog]:has(h2)')
+
+    await page.getByRole('button', { name: 'Add custom provider' }).click()
+    await expect(page.getByLabel('Base URL')).toBeVisible()
+    await expectAccessible(page, '[role=dialog]:has(#provider-settings-dialog_baseURL)')
+  })
+}
+
+test('a link for reading shows the thread, and a new message continues in a copy', async ({ page }) => {
+  const question = {
+    _id: 'q',
+    _creationTime: 1,
+    threadId: 'theirs',
+    role: 'user',
+    timestamp: 1,
+    provider: 'hosted',
+    model: 'auto/free',
+    parts: [
+      { type: 'text', text: 'Their question' },
+    ],
+  }
+  const thread = {
+    _id: 'theirs',
+    _creationTime: 1,
+    title: 'Their thread',
+    timestamp: 9,
+    sessionId: '',
+  }
+  let branched: unknown
+  await page.route(/convex\.cloud\/api\/query/, route => route.fulfill({
+    json: { status: 'success', value: thread },
+  }))
+  const { composer, sent } = await openChat(page, '/chat/theirs?lockerKey=view_1', {
+    messages: {
+      theirs: [question],
+      copy: [
+        { ...question, threadId: 'copy' },
+      ],
+    },
+    answers: {
+      'threads:get': () => thread,
+      'threads:branchThreadFromMessage': (args) => {
+        branched = args
+        return { threadId: 'copy', lockerKey: 'mine' }
+      },
+    },
+  })
+
+  await expect(page.getByText('Their question')).toBeVisible()
+  await expect(page.getByText('You can only read this thread.')).toBeVisible()
+  await page.getByText('Their question').hover()
+  await expect(page.getByRole('button', { name: 'Edit message' })).toBeHidden()
+
+  await composer.fill('My answer')
+  await composer.press('Enter')
+  await expect(page).toHaveURL(/\/chat\/copy$/)
+  await expect.poll(sent).toEqual(['copy: My answer'])
+  expect(branched).toMatchObject({ messageId: 'q', lockerKey: 'view_1' })
+  await expect(page.getByText('You can only read this thread.')).toBeHidden()
+})
+
+test('a thread can be downloaded', async ({ page }) => {
+  await openChat(page, '/chat/a')
+  await page.getByRole('button', { name: 'Thread options' }).first().press('Enter')
+  const download = page.waitForEvent('download')
+  await page.getByRole('menuitem', { name: 'Download thread' }).click()
+  expect((await download).suggestedFilename()).toBe('Thread a.md')
 })

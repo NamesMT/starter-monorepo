@@ -32,8 +32,13 @@ export default defineNuxtConfig({
       include: [
         'debug',
         'shiki',
+        '@shikijs/core',
+        '@shikijs/engine-javascript',
+        '@shikijs/transformers',
         'remark-emoji',
       ],
+      // Hundreds of small modules. Finding them at the first code block would reload the page.
+      exclude: ['@shikijs/langs', '@shikijs/themes'],
     },
   },
 
@@ -45,6 +50,8 @@ export default defineNuxtConfig({
       noApiRoute: true,
       // The default engine is a 160 KB WebAssembly file.
       shikiEngine: 'javascript',
+      // The default ones have too little contrast.
+      theme: { default: 'github-light-default', dark: 'github-dark-default' },
       langs: bundledLanguagesInfo.map(l => l.id) as BundledLanguage[],
     },
     keepComments: true,

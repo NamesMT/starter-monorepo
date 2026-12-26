@@ -5,7 +5,7 @@ import { Button } from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/b
 import { Input } from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/input'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/tooltip'
 import { dropThread, readDraft, writeDraft } from '../app/utils/chat/drafts'
-import { isThreadRemovable } from '../app/utils/chat/thread-ownership'
+import { isThreadOwner, isThreadRemovable } from '../app/utils/chat/thread-ownership'
 import { forgetLockerKey, getLockerKey, markThreadReceived, setLockerKey, threadReceiver } from '../app/utils/chat/utils'
 
 vi.mock('#layers/nuxt-layer-common/app/lib/shadcn/components/ui/sidebar', () => ({
@@ -24,6 +24,10 @@ const calls = {
   renameThread: vi.fn(async (_convex: unknown, { title }: { title: string }) => title.trim()),
   navigateTo: vi.fn(async () => {}),
   threadSetLockerKey: vi.fn(async () => ({ lockerKey: 'new' })),
+  threadGetViewKey: vi.fn(async (_convex: unknown, { isNew }: { isNew: boolean }) => ({
+    viewKey: isNew ? 'view_2' : 'view_1',
+  })),
+  downloadThread: vi.fn(async () => {}),
 }
 
 beforeEach(() => {
@@ -33,7 +37,7 @@ beforeEach(() => {
 })
 
 /** The row of a thread in the sidebar, seen by Ann. */
-async function mountRow(thread: Record<string, unknown>) {
+async function mountRow(thread: Record<string, unknown>, lockerKey = 'key') {
   threads.value = [
     {
       _id: 't',
@@ -69,10 +73,11 @@ async function mountRow(thread: Record<string, unknown>) {
     useI18n: () => ({
       ts: (key: string) => key,
     }),
-    useLockerKey: () => vue.ref('key'),
+    useLockerKey: () => vue.ref(lockerKey),
     getLockerKey,
     setLockerKey,
     forgetLockerKey,
+    isThreadOwner,
     isThreadRemovable,
     getConvexErrorMessage: (error: Error) => error.message,
     threadReceiver,
@@ -172,6 +177,7 @@ describe.each(['context', 'button'] as const)('the menu opened from the %s', (fr
   it('offers only what the viewer may do', async () => {
     const own = [
       'chat.thread.pin',
+      'chat.thread.download',
       'chat.thread.rename',
       'chat.thread.share',
       'chat.thread.freeze',
@@ -185,7 +191,7 @@ describe.each(['context', 'button'] as const)('the menu opened from the %s', (fr
     markThreadReceived('t', 'ann')
     const received = await mountRow({ userId: 'bob' })
     await openers[from](received)
-    expect(menuTexts()).toEqual(['chat.thread.pin', 'chat.thread.remove'])
+    expect(menuTexts()).toEqual(['chat.thread.pin', 'chat.thread.download', 'chat.thread.remove'])
     expect(received.find('[aria-label="chat.thread.delete"]').exists()).toBe(false)
   })
 
@@ -205,11 +211,71 @@ it('asks again before it shows the link a second time', async () => {
   for (const _ of [1, 2]) {
     await openers.button(row)
     await press(menuItem('share'), 'Enter')
-    expect(dialog()!.querySelector('input')).toBeNull()
+    expect(dialog()!.querySelector('input:not([type=radio])')).toBeNull()
     await clickButton('confirm')
-    expect(dialog()!.querySelector('input')).not.toBeNull()
+    expect(dialog()!.querySelector('input:not([type=radio])')).not.toBeNull()
     await press(document.activeElement!, 'Escape')
   }
+})
+
+it('offers who only reads a guest\'s thread nothing that changes it', async () => {
+  markThreadReceived('t', '')
+  await openers.button(await mountRow({}, 'view_1'))
+  expect(menuTexts()).toEqual(['chat.thread.pin', 'chat.thread.download', 'chat.thread.remove'])
+})
+
+it('shares for reading unless writing is chosen, and replaces only the link that is shown', async () => {
+  const shownLink = () => dialog()!.querySelector<HTMLInputElement>('input:not([type=radio])')?.value
+  await openers.button(await mountRow({}))
+  await press(menuItem('share'), 'Enter')
+  await clickButton('confirm')
+  expect(shownLink()).toContain('/chat/t?lockerKey=view_1')
+  await clickButton('chat.alert.shareThread.newLink')
+  expect(shownLink()).toContain('lockerKey=view_2')
+  expect(calls.threadSetLockerKey).not.toHaveBeenCalled()
+
+  dialog()!.querySelector<HTMLInputElement>('input[value=write]')!.click()
+  await settle()
+  expect(shownLink()).toBeUndefined()
+  await clickButton('confirm')
+  expect(shownLink()).toContain('lockerKey=key')
+  await clickButton('chat.alert.shareThread.newLink')
+  expect(calls.threadSetLockerKey).toHaveBeenCalledOnce()
+})
+
+it('offers the link for reading first every time, also on Shift-click', async () => {
+  const copy = vi.fn(async (_text: string) => true)
+  vi.stubGlobal('copyTextToClipboard', copy)
+  const row = await mountRow({})
+  await openers.button(row)
+  await press(menuItem('share'), 'Enter')
+  dialog()!.querySelector<HTMLInputElement>('input[value=write]')!.click()
+  await press(document.activeElement!, 'Escape')
+
+  await openers.button(row)
+  menuItem('share').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true }))
+  await settle()
+  expect(copy.mock.calls).toEqual([
+    [
+      expect.stringContaining('lockerKey=view_1'),
+    ],
+  ])
+
+  await openers.button(row)
+  await press(menuItem('share'), 'Enter')
+  expect(dialog()!.querySelector<HTMLInputElement>('input[value=read]')!.checked).toBe(true)
+})
+
+it('does not let the choice change while its link is made', async () => {
+  let finish!: (key: { viewKey: string }) => void
+  calls.threadGetViewKey.mockImplementationOnce(() => new Promise(resolve => finish = resolve))
+  await openers.button(await mountRow({}))
+  await press(menuItem('share'), 'Enter')
+  await clickButton('confirm')
+  expect(dialog()!.querySelector('fieldset')!.disabled).toBe(true)
+  finish({ viewKey: 'view_1' })
+  await settle()
+  expect(dialog()!.querySelector('fieldset')!.disabled).toBe(false)
 })
 
 describe('renaming', () => {

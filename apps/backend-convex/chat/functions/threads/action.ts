@@ -1,7 +1,7 @@
 import { createOpenRouter } from '@openrouter/ai-sdk-provider'
 import { generateText } from 'ai'
 import { v } from 'convex/values'
-import { api, internal } from '../../../convex/_generated/api'
+import { internal } from '../../../convex/_generated/api'
 import { action } from '../../../convex/_generated/server'
 import { providerFetch, withCleanErrors } from '../../utils/provider-call'
 import { rateLimiter } from '../../utils/rate-limiter'
@@ -20,7 +20,7 @@ export const generateTitle = action({
 
     // Spends the deployment's own OpenRouter key, so the access check must run first: only a
     // thread the caller can prove access to reaches the model call.
-    const thread = await ctx.runQuery(api.threads.get, { threadId: args.threadId, lockerKey: args.lockerKey })
+    const thread = await ctx.runQuery(internal.threads.getForWriting, { threadId: args.threadId, lockerKey: args.lockerKey })
     if (thread.isRenamed)
       return
 

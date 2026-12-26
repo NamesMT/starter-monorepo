@@ -4,8 +4,8 @@ The AI chat lives in `apps/backend-convex/chat` (model calls, persistence) and t
 
 It is made for a person, a family or a small group who host it themselves:
 
-- Guests can chat without an account. Threads can be shared by link, and several people can write in one at the same time.
-- Threads can be renamed, branched, pinned and frozen. A reply goes on after a reload, and the next question can be sent while it runs.
+- Guests can chat without an account. Threads can be shared by link, for reading only or so that several people write in one at the same time.
+- Threads can be renamed, branched, pinned, frozen and downloaded. A reply goes on after a reload, and the next question can be sent while it runs.
 - It answers without an AI key through a [free chain](#the-hosted-free-tier). Users can add their own keys for the built-in providers, and [any compatible one](#custom-providers).
 
 ## Shape
@@ -38,8 +38,13 @@ and `assertThreadAccess` then lets `lockerKey` stand in for identity.
 Consequences:
 
 - Whoever holds a guest thread's key **is** that guest. A signed-in user's thread stays theirs: with
-  its share link others can read and write, but not edit, regenerate, rename, freeze or delete. **New link** in
-  the share dialog replaces the key, which ends the access of everyone who has the old link.
+  the link for writing others can read and write, but not edit, regenerate, rename, freeze or delete.
+- The link for reading, which the share dialog offers first, carries another key: `threads.viewKey`, made when it is
+  first asked for. It shows the thread with its files, also what is added later, and nothing else: only functions that pass `isReading` to
+  `assertThreadAccess` accept it. A message sent there continues in a copy of the reader's own. Whoever has
+  this link never learns the other key, and those who may only write never learn this one.
+- **New link** in the share dialog replaces the key of the shown kind, which ends the access of everyone who has
+  that link. A new link for writing also ends the one for reading, which others could have made while the thread was a guest's.
 - Signing in makes the guest's own threads part of the account, but never a thread that was opened by its
   share link: that one stays with the person who shared it. The browser remembers who opened it (`received_<id>` in
   `localStorage`), so this also holds for a guest who opens a link and signs in later. The mark can't tell
@@ -58,6 +63,12 @@ Consequences:
 - A new thread's title is written by `openrouter/free` with the deployment's `OPENROUTER_API_KEY`, from
   the first 200 characters of the first message, whichever provider the user picked. Without that key the
   message itself stays the title. A title that the owner set by hand is never replaced (`threads.isRenamed`).
+
+## Downloads
+
+**Download thread** in a thread's menu saves its questions and answers as Markdown, without thinking and tool calls.
+**Download all chats** in the settings saves the messages of the listed threads, with thinking and tool calls, as one JSON file. Both name
+files by their Convex address, which works for anyone who has it, until the file is deleted.
 
 ## Users' own API keys
 

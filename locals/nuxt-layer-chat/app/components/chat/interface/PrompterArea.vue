@@ -10,6 +10,8 @@ const props = defineProps<{
   lenisRef: undefined | { $el: HTMLElement, lenis: Lenis }
   /** True while a reply of the thread is still being written: a message then waits for its end. */
   isStreaming: boolean
+  /** Who only reads the thread cannot stop its reply, so their message has to wait for its end. */
+  canStop: boolean
   attachments: ChatAttachmentManager
   /** The message that waits for the reply to end. */
   waiting?: { text: string, files: ChatAttachmentItem[] }
@@ -143,7 +145,7 @@ function focusUnlessMobile() {
             {{ props.waiting.files.map(file => file.name).join(', ') }}
           </div>
         </div>
-        <Button variant="ghost" size="sm" :disabled="props.isSubmitting" @click="emit('sendWaiting'); focusUnlessMobile()">
+        <Button v-if="canStop" variant="ghost" size="sm" :disabled="props.isSubmitting" @click="emit('sendWaiting'); focusUnlessMobile()">
           {{ $t('chat.waiting.sendNow') }}
         </Button>
         <Button
@@ -217,7 +219,7 @@ function focusUnlessMobile() {
           </div>
           <div class="flex shrink-0 gap-2 items-center">
             <Button
-              v-if="isStreaming"
+              v-if="isStreaming && canStop"
               variant="destructive"
               size="icon"
               :title="$t('chat.stopGenerating')"
