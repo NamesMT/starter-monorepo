@@ -1,6 +1,10 @@
 # Changelog
 
 
+## sample-rust-depends@0.1.1
+
+[compare changes](https://github.com/NamesMT/starter-monorepo/compare/sample-rust-depends@0.1.0...sample-rust-depends@0.1.1)
+
 ## sample-rust-depends@0.1.0
 
 
