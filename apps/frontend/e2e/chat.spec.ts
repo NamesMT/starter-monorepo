@@ -702,6 +702,17 @@ test('a removed thread stays removed, also with others in the list', async ({ pa
   await expect(row).toBeHidden()
   await expect(chat.composer).toBeFocused()
 
+  // The browser stores it a moment later, and a reload would be faster.
+  await expect.poll(() => page.evaluate(() => new Promise((resolve) => {
+    const open = indexedDB.open('keyval-store')
+    open.onsuccess = () => {
+      const all = open.result.transaction('keyval').objectStore('keyval').getAll()
+      all.onsuccess = () => {
+        open.result.close()
+        resolve(JSON.stringify(all.result))
+      }
+    }
+  }))).not.toContain('received')
   await page.reload()
   await expect(page.getByRole('link', { name: 'Thread other' })).toBeVisible()
   await expect(row).toBeHidden()
