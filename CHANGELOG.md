@@ -1,6 +1,38 @@
 # Changelog
 
 
+## v6.1.0
+
+Safer keys and sign-out, and projects can now take in later versions of the template.
+
+### New
+
+- **Encrypted API keys.** The keys that chat users save for their AI providers are encrypted by the server, so nothing in the browser can read them. They expire, belong to one account, and can be removed when signing out. See [Users' own API keys](https://github.com/NamesMT/starter-monorepo/blob/v6.1.0/docs/CHAT.md#users-own-api-keys).
+- **Updates from the template.** A new project records its version and answers in `.template.json`, and Git merges later versions into it. See [the steps](https://github.com/NamesMT/starter-monorepo/blob/v6.1.0/docs/WORKFLOWS.md#update-from-the-template).
+- **Pages that need sign-in:** `definePageMeta({ middleware: 'signed-in' })`.
+- **One build for any address,** when the site and its API share one.
+- **Rust at the root:** one Cargo workspace with a pinned version.
+- **A tidy catalog:** `node scripts/workspace-yaml.mjs` drops the versions that nothing uses.
+- **Request logs** with an id, as JSON in production and without queries.
+
+### Fixed
+
+- On a shared browser, chats of one account no longer show up for the next person.
+- Signing in returns to the exact page, with its query and hash.
+- Errors of AI providers no longer contain the key or the prompt, and redirects of providers are not followed.
+- A message that is refused, new or edited, goes back to where you typed it.
+
+### Upgrading from v6.0.0
+
+- **Chat:** set `CHAT_KEY_SECRET` on Convex, or new API keys are gone when the page is reloaded. Users are asked once which of their saved keys to keep.
+- **Translations** are written directly in the sheets: Lingo.dev and `pnpm run i18n` are gone. A test checks the placeholders.
+- **Signing out:** call `signOut()`, not the API's address, so that personal data is cleared first.
+- **Node:** 24.15 or later, or 26.
+- **Dev ports** are fixed: a server stops with a message when its port is taken.
+- **`.template.json`:** projects made before this version don't have one, and must write it by hand to use the update steps.
+
+[All changes](https://github.com/NamesMT/starter-monorepo/compare/v6.0.0...v6.1.0)
+
 ## v6.0.0
 
 starter-monorepo is now a multi-purpose starter: take the full web stack, or strip it down to what you need. TypeScript, Rust, anything.
