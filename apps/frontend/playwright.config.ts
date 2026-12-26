@@ -20,6 +20,8 @@ export default defineConfig({
   // Needs other servers, see `playwright.account.config.ts`.
   testIgnore: 'account.spec.ts',
   fullyParallel: true,
+  // The longest tests need more than the default 30 s on CI's machines.
+  timeout: 60_000,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI

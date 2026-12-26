@@ -3,7 +3,8 @@ import { ConvexClient } from 'convex/browser'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { reactive, watch } from 'vue'
 
-const wait = (ms = 20) => new Promise(resolve => setTimeout(resolve, ms))
+/** Lets simulated time pass, so that a slow machine changes nothing. */
+const wait = () => vi.advanceTimersByTimeAsync(20)
 const NO_TIME = 'AAAAAAAAAAA='
 
 /** Two tokens of the same person: `id` tells them apart. */
@@ -88,6 +89,7 @@ let onRefresh: () => void
 const refreshAuth = vi.fn(async () => onRefresh())
 
 beforeEach(() => {
+  vi.useFakeTimers()
   server.valid.clear()
   server.signedInWith = undefined
   server.attempts = 0
@@ -117,7 +119,10 @@ beforeEach(() => {
   vi.stubGlobal('watch', watch)
 })
 afterEach(async () => {
-  await client.close()
+  const closed = client.close()
+  await wait()
+  await closed
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
