@@ -1,6 +1,10 @@
 # Changelog
 
 
+## @namesmt/starter-monorepo-depends@0.1.2
+
+[compare changes](https://github.com/NamesMT/starter-monorepo/compare/@namesmt/starter-monorepo-depends@0.1.1...@namesmt/starter-monorepo-depends@0.1.2)
+
 ## @namesmt/starter-monorepo-depends@0.1.1
 
 [compare changes](https://github.com/NamesMT/starter-monorepo/compare/@namesmt/starter-monorepo-depends@0.1.0...@namesmt/starter-monorepo-depends@0.1.1)
