@@ -5,3 +5,7 @@ members = [
   "packages/sample-rust",
   "packages/sample-rust-depends"
 ]
+
+[profile.release]
+# Messages of panics otherwise name folders of the machine that built it.
+trim-paths = "all"
