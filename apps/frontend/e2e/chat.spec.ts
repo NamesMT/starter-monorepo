@@ -160,13 +160,17 @@ test('a share link asks for its thread and opens the chat', async ({ page }) => 
 })
 
 /** The parts of Convex and of the chat endpoint that the page needs, with replies that a test writes itself. */
-async function openChat(page: Page, path: string, { userId, takesFiles = false, threads = ['a', 'b'], messages = {} }: {
+async function openChat(page: Page, path: string, { userId, takesFiles = false, stored = {}, threads = ['a', 'b'], messages = {}, answers: ownAnswers }: {
   userId?: string
   /** Selects a model that takes files. */
   takesFiles?: boolean
+  /** What the browser has from before: `database` in IndexedDB, `texts` in `localStorage`. */
+  stored?: { database?: Record<string, unknown>, texts?: Record<string, string> }
   threads?: string[]
   /** Stored messages, by thread. */
   messages?: Record<string, object[]>
+  /** Of other Convex functions, by path. */
+  answers?: Record<string, (args: any) => unknown>
 } = {}) {
   const user = { id: userId as string | undefined }
   await page.route('**/api/auth/authState', route => route.fulfill({
@@ -221,6 +225,7 @@ async function openChat(page: Page, path: string, { userId, takesFiles = false, 
     'files:generateUploadUrl': () => 'https://example-animal-123.convex.cloud/upload',
   }
   answers['threads:listByUser'] = answers['threads:listBySessionId']!
+  Object.assign(answers, ownAnswers)
   const answer = (udfPath: string, [args]: unknown[]) => answers[udfPath]?.(args) ?? null
   await page.route('**/upload', route => route.fulfill({
     json: { storageId: 'stored' },
@@ -277,34 +282,42 @@ async function openChat(page: Page, path: string, { userId, takesFiles = false, 
   })
 
   if (takesFiles) {
+    stored.database = {
+      ...stored.database,
+      'chat/agentsSettings': {
+        selectedAgent: 'custom:x/a-model-with-a-long-name',
+        providers: {
+          'custom:x': {
+            enabled: true,
+            custom: { type: 'openai', baseURL: 'https://api.example.com' },
+            models: {
+              'a-model-with-a-long-name': {
+                enabled: true,
+                attachments: ['text/plain'],
+              },
+            },
+          },
+        },
+      },
+    }
+  }
+  if (stored.database || stored.texts) {
     await page.route('**/blank', route => route.fulfill({ contentType: 'text/html', body: '' }))
     await page.goto('/blank')
-    await page.evaluate(() => new Promise<void>((resolve) => {
+    await page.evaluate(({ database = {}, texts }) => new Promise<void>((resolve) => {
+      Object.assign(localStorage, texts)
       const open = indexedDB.open('keyval-store')
       open.onupgradeneeded = () => open.result.createObjectStore('keyval')
       open.onsuccess = () => {
         const transaction = open.result.transaction('keyval', 'readwrite')
-        transaction.objectStore('keyval').put({
-          selectedAgent: 'custom:x/a-model-with-a-long-name',
-          providers: {
-            'custom:x': {
-              enabled: true,
-              custom: { type: 'openai', baseURL: 'https://api.example.com' },
-              models: {
-                'a-model-with-a-long-name': {
-                  enabled: true,
-                  attachments: ['text/plain'],
-                },
-              },
-            },
-          },
-        }, 'chat/agentsSettings')
+        for (const [key, value] of Object.entries(database))
+          transaction.objectStore('keyval').put(value, key)
         transaction.oncomplete = () => {
           open.result.close()
           resolve()
         }
       }
-    }))
+    }), stored)
   }
 
   const composer = page.getByRole('textbox', { name: 'Type your message here' })
@@ -324,6 +337,7 @@ async function openChat(page: Page, path: string, { userId, takesFiles = false, 
       mimeType: 'text/plain',
       buffer: Buffer.from(name),
     }),
+    link: (id: string) => page.getByRole('link', { name: `Thread ${id}` }),
     openThread: async (id: string) => {
       await page.getByRole('link', { name: `Thread ${id}` }).click()
       await expect(page).toHaveURL(new RegExp(`/chat/${id}$`))
@@ -347,11 +361,12 @@ async function openChat(page: Page, path: string, { userId, takesFiles = false, 
         send({ type: 'finish' })
         send({
           type: 'message-metadata',
-          messageMetadata: error
-            ? {
-                error: { code: 'key', detail: error },
-              }
-            : {},
+          messageMetadata: {
+            discarded: false,
+            ...error && {
+              error: { code: 'key', detail: error },
+            },
+          },
         })
         stream.close()
       }
@@ -605,6 +620,49 @@ test.describe('an unsent message', () => {
     expect(await stored()).toContain('Of a guest')
   })
 
+  test('outlives a session that ends by itself, also with another tab open', async ({ page, context }) => {
+    test.slow()
+    const chat = await openChat(page, '/chat/a', {
+      userId: 'ann',
+      // Not yet: its answer could store the list again that both tabs have to drop.
+      answers: {
+        'threads:listBySessionId': () => null,
+      },
+    })
+    const other = await openChat(await context.newPage(), '/chat/b', { userId: 'ann' })
+    await chat.composer.fill('Ann\'s')
+    await expect(page.getByRole('link', { name: 'Thread a' })).toBeVisible()
+
+    chat.user.id = undefined
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await expect(page.getByText('Login to enjoy more!')).toBeVisible()
+    await expect(other.link('a')).toBeHidden()
+    expect(await page.evaluate(() => ({ ...localStorage }))).toMatchObject({ 'chat/draft/account:ann/a': 'Ann\'s' })
+  })
+
+  test('goes when the account has no such thread any more', async ({ page }) => {
+    const thread = (id: string) => ({
+      _id: id,
+      _creationTime: 1,
+      title: `Thread ${id}`,
+      timestamp: 1,
+      userId: 'ann',
+    })
+    const chat = await openChat(page, '/chat/b', {
+      userId: 'ann',
+      threads: ['b'],
+      stored: {
+        database: {
+          'chat/threads': ['a', 'b'].map(thread),
+        },
+        texts: { 'chat/draft/account:ann/a': 'For a', 'chat/draft/account:ann/b': 'For b' },
+      },
+    })
+    await expect(chat.composer).toHaveValue('For b')
+    await expect.poll(() => page.evaluate(() => JSON.stringify(localStorage))).not.toContain('For a')
+    expect(await page.evaluate(() => JSON.stringify(localStorage))).toContain('For b')
+  })
+
   test('goes with its thread', async ({ page }) => {
     const chat = await openChat(page, '/chat/a')
     await chat.composer.fill('For a')
@@ -616,6 +674,103 @@ test.describe('an unsent message', () => {
     await expect(page.getByRole('link', { name: 'Thread a' })).toBeHidden()
     expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('For a')
   })
+})
+
+test('a removed thread stays removed, also with others in the list', async ({ page }) => {
+  const guestThread = (id: string) => ({
+    _id: id,
+    _creationTime: 1,
+    title: `Thread ${id}`,
+    timestamp: 1,
+    sessionId: 'before',
+  })
+  const chat = await openChat(page, '/chat', {
+    threads: [],
+    stored: {
+      database: {
+        'chat/threads': ['received', 'other'].map(guestThread),
+        'chat/pinnedThreadIds': ['received', 'other'],
+      },
+      texts: { locker_received: 'key', received_received: '', locker_other: 'key' },
+    },
+  })
+  const row = page.getByRole('listitem').filter({ hasText: 'Thread received' })
+  await row.hover()
+  await row.getByRole('button', { name: 'Thread options' }).click()
+  await page.getByRole('menuitem', { name: 'Remove from my list' }).click()
+  await page.getByRole('button', { name: 'Confirm' }).press('Enter')
+  await expect(row).toBeHidden()
+  await expect(chat.composer).toBeFocused()
+
+  await page.reload()
+  await expect(page.getByRole('link', { name: 'Thread other' })).toBeVisible()
+  await expect(row).toBeHidden()
+})
+
+/** Written by `role`, which is also its text and id. */
+function storedMessage(threadId: string, role: 'user' | 'assistant', extra = {}) {
+  return {
+    _id: role,
+    _creationTime: 1,
+    threadId,
+    role,
+    provider: 'hosted',
+    model: 'any',
+    parts: [
+      { type: 'text', text: role },
+    ],
+    ...extra,
+  }
+}
+
+for (const [saved, extra] of [
+  ['was', {}],
+  [
+    'was not',
+    { stoppedStreamId: 's1' },
+  ],
+] as const) {
+  test(`a stopped reply that ${saved} saved does not hold back what waits for the next one`, async ({ page }) => {
+    const chat = await openChat(page, '/chat/a', {
+      messages: {
+        a: [
+          storedMessage('a', 'user'),
+          storedMessage('a', 'assistant', { stoppedStreamId: 's1' }),
+        ],
+      },
+      answers: {
+        'messages:get': () => storedMessage('a', 'assistant', extra),
+      },
+    })
+    await chat.log.getByRole('article').last().hover()
+    await page.getByRole('button', { name: 'Regenerate' }).click()
+    await expect(chat.stopButton).toBeVisible()
+    await chat.composer.fill('Next')
+    await chat.composer.press('Enter')
+    await expect(chat.composer).toHaveValue('')
+    await chat.reply(0, 'Better', { end: true })
+    await expect.poll(chat.sent).toEqual(['a: ', 'a: Next'])
+  })
+}
+
+test('a reply that still starts in another thread is no reason to refuse a regenerate', async ({ page }) => {
+  const chat = await openChat(page, '/chat/a', {
+    messages: {
+      b: [
+        storedMessage('b', 'user'),
+        storedMessage('b', 'assistant'),
+      ],
+    },
+  })
+  await chat.composer.fill('First')
+  await chat.composer.press('Enter')
+  await expect.poll(chat.sent).toEqual(['a: First'])
+  await chat.openThread('b')
+  await chat.log.getByRole('article').last().hover()
+  await page.getByRole('button', { name: 'Regenerate' }).click()
+  await expect.poll(chat.sent).toEqual(['a: First', 'b: '])
+  await chat.reply(1, 'Again', { end: true })
+  await expect(chat.log).toContainText('Again')
 })
 
 test.describe('a message sent while a reply runs', () => {
@@ -679,13 +834,15 @@ test.describe('a message sent while a reply runs', () => {
     await expect(chat.composer).toBeFocused()
 
     await chat.queue('Third')
-    await chat.waiting.getByRole('button', { name: 'Remove message' }).click()
+    await chat.waiting.getByRole('button', { name: 'Remove message' }).press('Enter')
     await expect(chat.waiting).toBeHidden()
+    await expect(chat.composer).toBeFocused()
 
     await chat.queue('Fourth')
-    await chat.waiting.getByRole('button', { name: 'Send now' }).click()
+    await chat.waiting.getByRole('button', { name: 'Send now' }).press('Enter')
     await expect.poll(chat.sent).toEqual(['a: First', 'a: Fourth'])
     await expect(chat.waiting).toBeHidden()
+    await expect(chat.composer).toBeFocused()
 
     // Both have to end.
     await chat.queue('Fifth')
@@ -741,6 +898,34 @@ test.describe('a message sent while a reply runs', () => {
     await expect(chat.waiting).toBeHidden()
     await page.waitForTimeout(300)
     expect(await chat.sent()).toEqual(['a: First', 'a: Second: a.txt'])
+  })
+
+  test('is kept when the page is left while its files upload', async ({ page }) => {
+    const chat = await startReply(page, { takesFiles: true })
+    await page.route('**/upload', () => {})
+    await chat.attach('a.txt')
+    await chat.queue('Second')
+    await chat.composer.fill('typed')
+    await chat.reply(0, 'Answer', { end: true })
+    await expect(chat.waiting.getByRole('button', { name: 'Remove message' })).toBeDisabled()
+    // Also when it is not the open thread's any more.
+    await chat.openThread('b')
+    await page.reload()
+    await expect(chat.composer).toHaveValue('')
+    await chat.openThread('a')
+    await expect(chat.composer).toHaveValue('Second\ntyped')
+  })
+
+  test('is kept for the account whose session ends by itself', async ({ page }) => {
+    const chat = await startReply(page, { userId: 'ann' })
+    await chat.queue('Second')
+    await chat.composer.fill('typed')
+    chat.user.id = undefined
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await expect(page.getByText('Login to enjoy more!')).toBeVisible()
+    await expect(chat.composer).toHaveValue('')
+    await expect(chat.waiting).toBeHidden()
+    expect(await page.evaluate(() => ({ ...localStorage }))).toMatchObject({ 'chat/draft/account:ann/a': 'Second\ntyped' })
   })
 
   test('is never sent to another thread', async ({ page }) => {

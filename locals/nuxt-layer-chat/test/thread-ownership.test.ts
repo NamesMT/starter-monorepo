@@ -347,6 +347,8 @@ describe('the sidebar of a signed-in user', () => {
       leavingAccount,
       mergeThreads,
       getLockerKey,
+      keyOwner,
+      writeDraft,
     }).forEach(([name, value]) => vi.stubGlobal(name, value))
 
     const ThreadListItem = defineComponent({
@@ -414,6 +416,8 @@ describe('the sidebar of a signed-in user', () => {
       thread('deleted', 'ann'),
       thread('bob', 'bob'),
     ])
+    writeDraft('account:ann', 'deleted', 'unsent')
+    writeDraft('account:ann', 'bob', 'unsent')
     const listed = shallowRef<any>()
     const sidebar = mountSidebar(threads, listed, async () => {})
     expect(sidebar.listed()).toEqual(['deleted'])
@@ -422,11 +426,13 @@ describe('the sidebar of a signed-in user', () => {
     listed.value = null
     await settle()
     expect(sidebar.listed()).toEqual(['deleted'])
+    expect(readDraft('account:ann', 'deleted')).toBe('unsent')
 
     listed.value = []
     await settle()
     expect(sidebar.listed()).toEqual([])
     expect(ids(threads.value)).toEqual(['bob'])
+    expect(['deleted', 'bob'].map(id => readDraft('account:ann', id))).toEqual(['', 'unsent'])
   })
 })
 

@@ -4,11 +4,14 @@ import * as vue from 'vue'
 import { Button } from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/button'
 import { Input } from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/input'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/tooltip'
+import { dropThread, readDraft, writeDraft } from '../app/utils/chat/drafts'
 import { isThreadRemovable } from '../app/utils/chat/thread-ownership'
 import { forgetLockerKey, getLockerKey, markThreadReceived, setLockerKey, threadReceiver } from '../app/utils/chat/utils'
 
 vi.mock('#layers/nuxt-layer-common/app/lib/shadcn/components/ui/sidebar', () => ({
-  useSidebar: () => ({}),
+  useSidebar: () => ({
+    isMobile: { value: false },
+  }),
 }))
 
 enableAutoUnmount(afterEach)
@@ -57,7 +60,12 @@ async function mountRow(thread: Record<string, unknown>) {
     }),
     useConvexClient: () => ({}),
     useThreadIdRef: () => vue.ref('t'),
-    useChatContext: () => ({ threads, pinnedThreadIds }),
+    useChatContext: () => ({
+      threads,
+      pinnedThreadIds,
+      apiKeyOwner: vue.ref('account:ann'),
+    }),
+    dropThread,
     useI18n: () => ({
       ts: (key: string) => key,
     }),
@@ -241,6 +249,8 @@ describe('renaming', () => {
 it('forgets a received thread with its key, mark and pin, and closes it', async () => {
   markThreadReceived('t', 'ann')
   setLockerKey('t', 'key')
+  writeDraft('account:ann', 't', 'hers')
+  writeDraft('account:bob', 't', 'his')
   await openers.button(await mountRow({ userId: 'bob' }))
   await press(menuItem('remove'), 'Enter')
   expect(threads.value).toHaveLength(1)
@@ -250,6 +260,7 @@ it('forgets a received thread with its key, mark and pin, and closes it', async 
   expect(getLockerKey('t')).toBeUndefined()
   expect(threadReceiver('t')).toBeUndefined()
   expect(pinnedThreadIds.value).toEqual(['other'])
+  expect(['account:ann', 'account:bob'].map(owner => readDraft(owner, 't'))).toEqual(['', 'his'])
   expect(calls.navigateTo).toHaveBeenCalledWith('/chat')
   expect(calls.deleteThread).not.toHaveBeenCalled()
 })

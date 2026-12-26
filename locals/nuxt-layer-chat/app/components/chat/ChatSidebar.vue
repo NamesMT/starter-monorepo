@@ -67,7 +67,13 @@ else {
 }
 
 function _mergeToLocalThreads(tFC: Doc<'threads'>[], userId?: string) {
-  threads.value = JSON.parse(JSON.stringify(mergeThreads(threads.value, tFC, userId, threadReceiver).map(t => ({
+  const merged = mergeThreads(threads.value, tFC, userId, threadReceiver)
+  const mergedIds = new Set(merged.map(thread => thread._id))
+  for (const { _id } of threads.value) {
+    if (!mergedIds.has(_id))
+      writeDraft(keyOwner(userId), _id, '')
+  }
+  threads.value = JSON.parse(JSON.stringify(merged.map(t => ({
     ...t,
     lockerKey: t.lockerKey || getLockerKey(t._id),
   }))))

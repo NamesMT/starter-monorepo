@@ -232,10 +232,7 @@ export function useThreadMessages({ threadIdRef, scrollToBottom }: UseThreadMess
         const reason = getConvexErrorMessage(error as Error)
         if (reason === 'Thread not found') {
           toast.error(ts('chat.toast.threadRemovedExternal'))
-
-          const foundAt = chatContext.threads.value.findIndex(t => t._id === threadId)
-          if (foundAt !== -1)
-            chatContext.threads.value.splice(foundAt, 1)
+          dropThread(chatContext, threadId)
         }
         else if (reason === 'You are not authorized to view this thread') {
           toast.error(ts('chat.toast.threadRefused'))

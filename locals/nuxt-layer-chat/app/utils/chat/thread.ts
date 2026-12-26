@@ -19,11 +19,8 @@ export async function refreshThread(convex: ConvexClient | ConvexHttpClient, { t
         chatContext.threads.value.push(res)
     })
     .catch((e) => {
-      if (getConvexErrorMessage(e) === 'Thread not found') {
-        const foundLocallyAt = chatContext.threads.value.findIndex(t => t._id === threadId)
-        if (foundLocallyAt !== -1)
-          chatContext.threads.value.splice(foundLocallyAt, 1)
-      }
+      if (getConvexErrorMessage(e) === 'Thread not found')
+        dropThread(chatContext, threadId)
     })
 }
 

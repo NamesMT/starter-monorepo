@@ -75,14 +75,7 @@ const {
   text: chatInput,
   add: addToDraft,
   takeAlong,
-  forget: forgetDraft,
 } = useComposerDraft({ threadIdRef, owner: chatContext.apiKeyOwner, attachments })
-
-// Deleted here or elsewhere, or taken off the list.
-watch(() => chatContext.threads.value.map(thread => thread._id), (ids, oldIds) => {
-  const kept = new Set(ids)
-  oldIds.filter(id => !kept.has(id)).forEach(forgetDraft)
-})
 
 /** Guards against a second submit while a previous one is still uploading/sending. */
 const isSubmitting = ref(false)
@@ -112,8 +105,8 @@ const isReplying = computed(() => [...liveStreams].some(({ message }) => message
 /** The text of a message sent while a reply runs. It is of the open thread, and goes when the reply ends. */
 const waitingText = ref<string>()
 const waitingFiles = useChatAttachments()
-/** From here on `handleSubmit` has it, and gives it back if it cannot be sent. */
-let isSendingWaiting = false
+/** Until its request goes out. `handleSubmit` has it, and gives it back if it cannot be sent. */
+let sendingWaiting: { threadId: string, text: string } | undefined
 const waiting = computed(() => waitingText.value === undefined
   ? undefined
   : { text: waitingText.value, files: waitingFiles.items.value })
@@ -130,22 +123,23 @@ function waitForReply(input: string) {
 }
 
 async function sendWaiting({ isAutomatic = false } = {}) {
-  if (isSendingWaiting)
+  if (sendingWaiting)
     return
 
-  isSendingWaiting = true
+  const text = waitingText.value ?? ''
+  sendingWaiting = { threadId: threadIdRef.value, text }
   try {
     // Shown until it is in the list, as its files can take a while.
-    await handleSubmit({ input: waitingText.value ?? '', files: waitingFiles, isAutomatic })
+    await handleSubmit({ input: text, files: waitingFiles, isAutomatic })
   }
   finally {
     waitingText.value = undefined
-    isSendingWaiting = false
+    sendingWaiting = undefined
   }
 }
 
 function returnWaiting(threadId = threadIdRef.value) {
-  if (!waiting.value || isSendingWaiting)
+  if (!waiting.value || sendingWaiting)
     return
 
   const text = waitingText.value!
@@ -175,14 +169,24 @@ watch(() => waiting.value && !isReplying.value && !isSubmitting.value, (isDue) =
 
 // At once, before it could go to another thread or person.
 watch([chatContext.apiKeyOwner, threadIdRef], ([owner], [oldOwner, oldThreadId]) => {
-  if (owner !== oldOwner && oldOwner?.startsWith('account:'))
+  if (owner !== oldOwner && oldOwner?.startsWith('account:')) {
+    const { threadId, text } = sendingWaiting ?? { threadId: oldThreadId, text: waitingText.value ?? '' }
+    writeDraft(oldOwner, threadId, restoreDraft(text, readDraft(oldOwner, threadId)))
     removeWaiting()
-  else if (isSendingWaiting)
+  }
+  else if (sendingWaiting) {
     waitingText.value = undefined
-  else
+  }
+  else {
     returnWaiting(oldThreadId)
+  }
 }, { flush: 'sync' })
-useEventListener('pagehide', () => returnWaiting())
+useEventListener('pagehide', () => {
+  if (sendingWaiting)
+    addToDraft(sendingWaiting.threadId, { text: sendingWaiting.text, files: [] })
+  else
+    returnWaiting()
+})
 
 /** Why no thread could be made. */
 function threadErrorText(error: unknown) {
@@ -571,7 +575,7 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
 
 /** Whether the branch was made, and opened by `open`. */
 async function _branchThreadFromMessage(message: CustomMessage, open = (openThread: () => Promise<void>) => openThread()) {
-  if (isStreaming.value) {
+  if (isReplying.value) {
     toast(ts('chat.toast.busyStreaming'))
     return false
   }
@@ -624,7 +628,7 @@ async function _regenerateMessage({ messageId }: { messageId: string }) {
   if (!canRewriteThread.value)
     return toast.error(ts('chat.toast.notThreadOwner'))
 
-  if (isStreaming.value)
+  if (isReplying.value)
     return toast(ts('chat.toast.busyStreaming'))
 
   const message = findMessageById(messageId)
@@ -636,12 +640,17 @@ async function _regenerateMessage({ messageId }: { messageId: string }) {
   if (isAgentRefused(agent))
     return
 
-  const previous = { parts: message.parts, isStreaming: message.isStreaming }
+  const previous = { parts: message.parts, isStreaming: message.isStreaming, stoppedStreamId: message.stoppedStreamId }
 
   // The reply stays in the list and is cleared in place: removing it would orphan the object
   // the stream writes into (the stream resolves its target by id through `messages`), so the
   // regenerated text would never render.
-  Object.assign(message, { parts: [], isStreaming: true, streamId: undefined })
+  Object.assign(message, {
+    parts: [],
+    isStreaming: true,
+    streamId: undefined,
+    stoppedStreamId: undefined,
+  })
 
   await streamToMessage({
     message,
@@ -662,7 +671,7 @@ async function _editMessage({ messageId, content, setEditing }: { messageId: str
   if (!canRewriteThread.value)
     return toast.error(ts('chat.toast.notThreadOwner'))
 
-  if (isStreaming.value)
+  if (isReplying.value)
     return toast(ts('chat.toast.busyStreaming'))
 
   const message = findMessageById(messageId)

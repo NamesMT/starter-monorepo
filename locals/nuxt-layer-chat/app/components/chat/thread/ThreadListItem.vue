@@ -88,6 +88,13 @@ function returnFocus(event: Event) {
   menuButton.value?.$el.focus({ preventScroll: true })
 }
 
+/** The row is gone too. Not on a phone, where this would open the keyboard. */
+async function focusComposer() {
+  await nextTick()
+  if (!sidebarContext.isMobile.value)
+    document.getElementById('chat_composer')?.focus({ preventScroll: true })
+}
+
 /** Room for the icons, which cannot be inside the link as they are links and buttons themselves. */
 const titleIndent = computed(() => {
   const icons = [thread.parentThread, thread.frozen].filter(Boolean).length
@@ -197,8 +204,8 @@ const titleIndent = computed(() => {
     <template v-if="isOwner">
       <RenameThreadDialog v-model:open="isRenameOpen" :thread @close-auto-focus="returnFocus" />
       <ShareThreadAlertDialog ref="shareDialog" v-model:open="isShareOpen" :thread @close-auto-focus="returnFocus" />
-      <DeleteThreadAlertDialog ref="deleteDialog" v-model:open="isDeleteOpen" :thread @close-auto-focus="returnFocus" />
+      <DeleteThreadAlertDialog ref="deleteDialog" v-model:open="isDeleteOpen" :thread @close-auto-focus="returnFocus" @removed="focusComposer" />
     </template>
-    <RemoveThreadAlertDialog v-if="isRemovable" v-model:open="isRemoveOpen" :thread @close-auto-focus="returnFocus" />
+    <RemoveThreadAlertDialog v-if="isRemovable" v-model:open="isRemoveOpen" :thread @close-auto-focus="returnFocus" @removed="focusComposer" />
   </li>
 </template>

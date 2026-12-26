@@ -17,19 +17,21 @@ const { thread } = defineProps<{
 
 const emit = defineEmits<{
   closeAutoFocus: [event: Event]
+  removed: []
 }>()
 
 const open = defineModel<boolean>('open', { required: true })
 
 const convex = useConvexClient()
 const threadIdRef = useThreadIdRef()
-const { threads } = useChatContext()
+const chatContext = useChatContext()
 
 async function _deleteThread() {
   if (threadIdRef.value === thread._id)
     threadIdRef.value = ''
 
-  threads.value.splice(threads.value.indexOf(thread), 1)
+  dropThread(chatContext, thread._id)
+  emit('removed')
   await deleteThread(convex, {
     threadId: thread._id,
     lockerKey: thread.userId

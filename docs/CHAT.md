@@ -25,8 +25,8 @@ It is made for a person, a family or a small group who host it themselves:
 - A message sent while a reply runs waits above the composer and goes when that ends, or at once with **Send now**. There
   is one: another message is added to it. It is kept in the page only and belongs to the open thread, so it goes back
   to the composer, or to that thread's draft, when the reply is stopped or fails, when it is refused itself,
-  and when another thread is opened or the page is left. A provider's failure is recognized by the text the server
-  writes for it (`isReplyCutShort` in `app/utils/chat/chat.ts`).
+  and when another thread is opened, the page is left or the session ends by itself. A provider's failure is
+  recognized by the text the server writes for it (`isReplyCutShort` in `app/utils/chat/chat.ts`).
 
 ## Anonymous access
 

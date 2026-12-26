@@ -96,6 +96,12 @@ function editWaiting() {
   emit('editWaiting')
   chatTextarea.value?.focus()
 }
+
+/** The button that was used goes away. Not on a phone, where this would open the keyboard. */
+function focusUnlessMobile() {
+  if (!sidebarContext.isMobile.value)
+    chatTextarea.value?.focus()
+}
 </script>
 
 <template>
@@ -137,7 +143,7 @@ function editWaiting() {
             {{ props.waiting.files.map(file => file.name).join(', ') }}
           </div>
         </div>
-        <Button variant="ghost" size="sm" :disabled="props.isSubmitting" @click="emit('sendWaiting')">
+        <Button variant="ghost" size="sm" :disabled="props.isSubmitting" @click="emit('sendWaiting'); focusUnlessMobile()">
           {{ $t('chat.waiting.sendNow') }}
         </Button>
         <Button
@@ -148,7 +154,7 @@ function editWaiting() {
         </Button>
         <Button
           variant="ghost" size="icon" class="shrink-0 size-9" :title="$t('chat.waiting.remove')" :aria-label="$ts('chat.waiting.remove')"
-          :disabled="props.isSubmitting" @click="emit('removeWaiting')"
+          :disabled="props.isSubmitting" @click="emit('removeWaiting'); focusUnlessMobile()"
         >
           <div class="i-hugeicons:cancel-01 size-4" />
         </Button>
@@ -168,6 +174,7 @@ function editWaiting() {
         @drop.prevent="onDrop"
       >
         <textarea
+          id="chat_composer"
           ref="chatTextarea"
           :key="chatContext.interfaceSRK.value"
           v-model="chatInputTA"

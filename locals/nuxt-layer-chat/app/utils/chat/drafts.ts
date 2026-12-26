@@ -1,3 +1,4 @@
+import type { ChatContext } from './chat'
 import { keyOwner } from './api-keys'
 import { restoreDraft } from './chat'
 import { leavingAccount } from './thread-ownership'
@@ -49,6 +50,19 @@ function threadsWithDraft(owner: string) {
 export function removeDrafts(owner: string) {
   for (const threadId of threadsWithDraft(owner))
     localStorage.removeItem(draftKey(owner, threadId))
+}
+
+/**
+ * Takes a thread that is gone off the list, with the draft of who is here now. The list alone does not say that: it also
+ * gets shorter when a session ends, whose drafts stay.
+ */
+export function dropThread({ threads, apiKeyOwner }: Pick<ChatContext, 'threads' | 'apiKeyOwner'>, threadId: string) {
+  const index = threads.value.findIndex(({ _id }) => _id === threadId)
+  // In place: a filtered copy has reactive objects in it, which IndexedDB does not store.
+  if (index !== -1)
+    threads.value.splice(index, 1)
+  if (apiKeyOwner.value)
+    writeDraft(apiKeyOwner.value, threadId, '')
 }
 
 /** Gives what a guest wrote to the account that signs in, like the guest's own threads. */

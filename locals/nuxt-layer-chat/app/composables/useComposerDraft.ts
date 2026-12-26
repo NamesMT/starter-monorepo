@@ -89,28 +89,19 @@ export function useComposerDraft({ threadIdRef, owner, attachments }: UseCompose
     return opened
   }
 
-  /** For a thread that is gone. */
-  function forget(threadId: string) {
-    write(threadId, '')
-    release(files.get(threadId))
-    files.delete(threadId)
-  }
-
-  function release(items: ChatAttachmentItem[] = []) {
-    for (const { previewUrl } of items) {
+  onScopeDispose(() => {
+    isDisposed = true
+    for (const { previewUrl } of [
+      ...files.values(),
+    ].flat()) {
       if (previewUrl)
         URL.revokeObjectURL(previewUrl)
     }
-  }
-  onScopeDispose(() => {
-    isDisposed = true
-    files.forEach(release)
   })
 
   return {
     text,
     add,
     takeAlong,
-    forget,
   }
 }

@@ -17,12 +17,14 @@ const { thread } = defineProps<{
 
 const emit = defineEmits<{
   closeAutoFocus: [event: Event]
+  removed: []
 }>()
 
 const open = defineModel<boolean>('open', { required: true })
 
 const threadIdRef = useThreadIdRef()
-const { threads, pinnedThreadIds } = useChatContext()
+const chatContext = useChatContext()
+const { pinnedThreadIds } = chatContext
 
 /** Only this browser forgets the thread. Its link opens it again. */
 async function removeThread() {
@@ -33,7 +35,8 @@ async function removeThread() {
 
   forgetLockerKey(threadId)
   pinnedThreadIds.value = pinnedThreadIds.value.filter(id => id !== threadId)
-  threads.value = threads.value.filter(({ _id }) => _id !== threadId)
+  dropThread(chatContext, threadId)
+  emit('removed')
 }
 </script>
 
