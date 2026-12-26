@@ -19,6 +19,8 @@ export default defineConfig({
   },
   test: {
     environment: 'happy-dom',
+    // Turbo keeps every core busy, so that a test which loads many components can take seconds.
+    testTimeout: 30_000,
     include: ['app/**/*.test.ts', 'test/**/*.test.ts'],
     // Playwright owns `e2e/` and drives a real browser; vitest must not collect it.
     exclude: ['e2e/**', 'node_modules/**', '.nuxt/**'],

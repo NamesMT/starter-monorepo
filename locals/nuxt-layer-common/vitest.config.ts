@@ -12,4 +12,8 @@ export default defineConfig({
         .replaceAll('import.meta.server', 'globalThis.isServer'),
     },
   ],
+  test: {
+    // Turbo keeps every core busy, so that a test which loads many components can take seconds.
+    testTimeout: 30_000,
+  },
 })
