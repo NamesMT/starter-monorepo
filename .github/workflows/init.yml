@@ -62,7 +62,7 @@ jobs:
           # Only the record, and the one command of the update recipe, may name the template or init.mjs.
           # The last pattern: placeholders are only in English, so that the other languages follow it.
           ! git grep --untracked -nIiE -e 'starter-monorepo|@namesmt/starter|isthe\.top|octopus|panther|client_01|\}\} NamesMT|init\.mjs|pnpm run init|multi-purpose monorepo|strip it down|your project here\.,+[^,[:space:]]' \
-            --and --not -e '^ *node scripts/init\.mjs --from \.\./my-app/\.template\.json$' -- ':!.template.json'
+            --and --not -e '^ *node scripts/init\.mjs --from \.\./my-app/\.template\.json[[:space:]]*$' -- ':!.template.json'
       - name: Look for leftovers of chat
         if: matrix.flags == '--no-chat'
         run: |
