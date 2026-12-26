@@ -24,6 +24,7 @@ const isDev = import.meta.dev
 const sidebarContext = useSidebar()
 const chatContext = useChatContext()
 const { ts } = useI18n()
+const isImeKey = useImeGuard()
 
 const multiStreamConfirmDialogOpen = ref(false)
 const { textarea: chatTextarea, input: chatInputTA } = useTextareaAutosize()
@@ -130,12 +131,12 @@ function handleSubmit({ confirmMultiStream = false } = {}) {
           :aria-label="$ts('chat.typeYourMessageHere')"
           class="px-1.5 pt-1 outline-none bg-transparent min-h-12 resize-none placeholder:text-muted-foreground"
           @keydown.enter.exact="(e) => {
-            if (!sidebarContext.isMobile.value) {
+            if (!sidebarContext.isMobile.value && !isImeKey(e)) {
               e.preventDefault()
               handleSubmit({})
             }
           }"
-          @keydown.enter.ctrl.exact="handleSubmit({})"
+          @keydown.enter.ctrl.exact="(e) => isImeKey(e) || handleSubmit({})"
           @paste="onPaste"
         />
 

@@ -22,6 +22,7 @@ const forwardedProps = useForwardProps(delegatedProps)
 
 const { filterState } = useCommand()
 const { open } = useCSDContext()
+const isImeKey = useImeGuard()
 
 function _newChat() {
   newThreadAndSubmit(filterState.search)
@@ -30,7 +31,11 @@ function _newChat() {
 </script>
 
 <template>
-  <div class="px-3 border-b flex items-center relative" cmdk-input-wrapper>
+  <!-- Captured, as the list and the dialog handle keys too. -->
+  <div
+    class="px-3 border-b flex items-center relative" cmdk-input-wrapper
+    @keydown.capture="(e: KeyboardEvent) => isImeKey(e) && e.stopPropagation()"
+  >
     <div class="mr-3 flex items-center">
       <div class="i-hugeicons:search-01 opacity-50 shrink-0 h-4 w-4" />
       <Slash class="opacity-20 shrink-0 skew-x-[30deg] size-3!" />

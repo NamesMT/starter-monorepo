@@ -17,6 +17,7 @@ const emit = defineEmits<{
 const editing = defineModel<boolean>('editing', { required: true })
 
 const { ts } = useI18n()
+const isImeKey = useImeGuard()
 
 const draft = ref('')
 
@@ -37,6 +38,14 @@ function submit() {
 
   emit('submit', content)
 }
+
+function onEnter(event: KeyboardEvent) {
+  if (isImeKey(event))
+    return
+
+  event.preventDefault()
+  submit()
+}
 </script>
 
 <template>
@@ -45,8 +54,8 @@ function submit() {
       v-model="draft"
       class="text-sm min-h-20"
       :aria-label="$t('chat.message.edit')"
-      @keydown.enter.exact.prevent="submit"
-      @keydown.esc="emit('cancel')"
+      @keydown.enter.exact="onEnter"
+      @keydown.esc="(e: KeyboardEvent) => isImeKey(e) || emit('cancel')"
     />
     <div class="flex gap-2 justify-end">
       <Button variant="ghost" size="sm" @click="emit('cancel')">

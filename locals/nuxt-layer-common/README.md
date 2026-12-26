@@ -23,7 +23,7 @@ See [`apps/frontend`](../../apps/frontend) (full app) and
 | `nuxt.config.ts` | Modules, `experimental`, dev-server TLS, Vite, SEO (with AI Ready and Skew Protection), i18n base, fonts, eslint, telemetry |
 | `app/components` | Shell (`GlobalProvider`, `GlobalRegister` with the notices for a new version and for a failed sign-in), `LiquidGlassDiv`, default `OgImage/Frame.takumi.vue` |
 | `app/lib/shadcn` | The shared shadcn-vue UI kit; toasts are `vue-sonner`, mounted as `<Sonner />` in `GlobalRegister` — call `toast()` / `toast.error()` |
-| `app/composables` | `useLocalState`, `usePageHead` (title and description, for layouts) |
+| `app/composables` | `useLocalState`, `usePageHead` (title and description, for layouts), `useImeGuard` (for Enter and Escape in text fields) |
 | `app/middleware` | `signed-in`, for pages that need sign-in |
 | `app/layouts` | `default` and `basic` layouts |
 | `app/error.vue` | The page for missing addresses and errors. `data: { textKey, retryPath }` in `createError` changes its text and adds "Try again" |

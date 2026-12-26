@@ -1,3 +1,4 @@
+import type { Locator, Page } from '@playwright/test'
 import process from 'node:process'
 import { expect, test } from '@playwright/test'
 
@@ -155,4 +156,223 @@ test('a share link asks for its thread and opens the chat', async ({ page }) => 
 
   expect(await asked).toContain('its-key')
   await expect(page.getByText('Something went wrong')).toBeHidden()
+/** The parts of Convex and of the chat endpoint that the page needs, with replies that a test writes itself. */
+async function openChat(page: Page, path: string, { userId, threads = ['a', 'b'], messages = {} }: {
+  userId?: string
+  threads?: string[]
+  /** Stored messages, by thread. */
+  messages?: Record<string, object[]>
+} = {}) {
+  const user = { id: userId as string | undefined }
+  await page.route('**/api/auth/authState', route => route.fulfill({
+    json: {
+      configured: true,
+      userAuth: user.id
+        ? {
+            id: user.id,
+            fullName: user.id,
+            initials: 'A',
+            permissions: [],
+          }
+        : null,
+      tokens: user.id
+        ? { accessToken: 'a.b.c' }
+        : null,
+    },
+  }))
+  await page.route('**/api/auth/logout', route => route.fulfill({ body: 'signed out' }))
+  await page.addInitScript(() => {
+    const requests: object[] = []
+    const chat = { requests, status: 200, streams: [] as ReadableStreamDefaultController[] }
+    Object.assign(window, { chat })
+    const realFetch = window.fetch
+    window.fetch = async (input, init) => {
+      if (!String(input).endsWith('/api/chat/stream'))
+        return realFetch(input, init)
+
+      requests.push(JSON.parse(init!.body as string))
+      if (chat.status !== 200)
+        return new Response(JSON.stringify({ message: 'Refused' }), { status: chat.status })
+      return new Response(new ReadableStream({
+        start: (controller) => {
+          chat.streams.push(controller)
+          init!.signal!.addEventListener('abort', () => controller.error(new DOMException('Aborted', 'AbortError')))
+        },
+      }))
+    }
+  })
+
+  const answers: Record<string, (args: any) => unknown> = {
+    'threads:listBySessionId': () => threads.map((id, index) => ({
+      _id: id,
+      _creationTime: 1,
+      title: `Thread ${id}`,
+      timestamp: threads.length - index,
+      userId: user.id,
+    })),
+    'threads:create': () => ({ threadId: 'created', lockerKey: 'key' }),
+    'messages:listByThread': ({ threadId }) => messages[threadId] ?? [],
+    'messages:countByThread': ({ threadId }) => messages[threadId]?.length ?? 0,
+    'files:generateUploadUrl': () => 'https://example-animal-123.convex.cloud/upload',
+  }
+  answers['threads:listByUser'] = answers['threads:listBySessionId']!
+  const answer = (udfPath: string, [args]: unknown[]) => answers[udfPath]?.(args) ?? null
+  await page.route('**/upload', route => route.fulfill({
+    json: { storageId: 'stored' },
+    headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' },
+  }))
+  await page.routeWebSocket(/convex\.cloud/, (socket) => {
+    let version = { querySet: 0, identity: 0, ts: 'AAAAAAAAAAA=' }
+    function advance(change: Partial<typeof version>, modifications: object[] = []) {
+      const startVersion = version
+      version = {
+        ...version,
+        ...change,
+      }
+      socket.send(JSON.stringify({
+        type: 'Transition',
+        startVersion,
+        endVersion: version,
+        modifications,
+      }))
+    }
+    socket.onMessage((data) => {
+      const message = JSON.parse(String(data))
+      const { type, requestId, udfPath, args } = message
+      if (type === 'Authenticate')
+        advance({ identity: message.baseVersion + 1 })
+      if (type === 'ModifyQuerySet') {
+        advance({ querySet: message.newVersion }, message.modifications.map((query: any) => query.type === 'Add'
+          ? {
+              type: 'QueryUpdated',
+              queryId: query.queryId,
+              value: answer(query.udfPath, query.args),
+              logLines: [],
+              journal: null,
+            }
+          : { type: 'QueryRemoved', queryId: query.queryId }))
+      }
+      if (type === 'Mutation' || type === 'Action') {
+        socket.send(JSON.stringify({
+          type: `${type}Response`,
+          requestId,
+          success: true,
+          result: answer(udfPath, args),
+          ts: version.ts,
+          logLines: [],
+        }))
+      }
+    })
+  })
+
+  const composer = page.getByRole('textbox', { name: 'Type your message here' })
+  await page.goto(path)
+  const notConfigured = page.getByText('Chat is not set up on this site yet.')
+  await expect(composer.or(notConfigured)).toBeVisible({ timeout: 30_000 })
+  test.skip(!process.env.CI && await notConfigured.isVisible(), 'The site runs without Convex')
+
+  return {
+    user,
+    composer,
+    log: page.getByRole('log'),
+    sendButton: page.getByRole('button', { name: 'Send message' }),
+    stopButton: page.getByRole('button', { name: 'Stop generating' }),
+    openThread: async (id: string) => {
+      await page.getByRole('link', { name: `Thread ${id}` }).click()
+      await expect(page).toHaveURL(new RegExp(`/chat/${id}$`))
+    },
+    /** What was sent to the server, in order. */
+    sent: () => page.evaluate(() => (window as any).chat.requests.map(({ threadId, content, attachments = [] }: any) =>
+      [
+        threadId,
+        content,
+        ...attachments.map((file: any) => file.name),
+      ].join(': '))) as Promise<string[]>,
+    answerWith: (status: number) => page.evaluate((status) => { (window as any).chat.status = status }, status),
+    /** Writes to a reply, and `end` closes it as the server does. */
+    reply: (index: number, text: string, { end = false } = {}) => page.evaluate(([index, text, end]) => {
+      const stream = (window as any).chat.streams[index]
+      const send = (chunk: object) => stream.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(chunk)}\n\n`))
+      send({ type: 'text-delta', delta: text })
+      if (end) {
+        send({ type: 'finish' })
+        stream.close()
+      }
+    }, [index, text, end] as const),
+  }
+}
+
+test.describe('an input method (IME)', () => {
+  /** Enter or Escape as an input method gets it, and right after it in Safari, which ends the composition first. */
+  async function pressWhileComposing(field: Locator, key: string) {
+    await field.evaluate((element, key) => {
+      const press = (init: object) => element.dispatchEvent(new KeyboardEvent('keydown', {
+        key,
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      }))
+      element.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }))
+      press({ isComposing: true })
+      press({ keyCode: 229 })
+      element.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }))
+      press({ keyCode: 13 })
+    }, key)
+  }
+
+  test('does not send the message or the search', async ({ page }) => {
+    const chat = await openChat(page, '/chat/a')
+    await chat.composer.fill('nihao')
+    await pressWhileComposing(chat.composer, 'Enter')
+    await page.waitForTimeout(300)
+    expect(await chat.sent()).toEqual([])
+    await expect(chat.composer).toHaveValue('nihao')
+
+    await page.keyboard.press('Control+k')
+    for (const text of ['no such thread', 'Thread b']) {
+      const search = page.getByRole('dialog').getByRole('textbox')
+      await search.fill(text)
+      await pressWhileComposing(search, 'Enter')
+      await pressWhileComposing(search, 'Escape')
+      await page.waitForTimeout(300)
+      await expect(search).toHaveValue(text)
+    }
+    await expect(page).toHaveURL(/\/chat\/a$/)
+    await page.getByRole('dialog').getByRole('textbox').press('Enter')
+    await expect(page).toHaveURL(/\/chat\/b$/)
+
+    await chat.openThread('a')
+    await chat.composer.press('Enter')
+    await expect.poll(chat.sent).toEqual(['a: nihao'])
+  })
+
+  test('neither saves nor closes an edited message', async ({ page }) => {
+    const chat = await openChat(page, '/chat/a', {
+      messages: {
+        a: [
+          {
+            _id: 'm1',
+            _creationTime: 1,
+            threadId: 'a',
+            role: 'user',
+            parts: [
+              { type: 'text', text: 'Question' },
+            ],
+          },
+        ],
+      },
+    })
+    await chat.log.getByRole('article').hover()
+    await page.getByRole('button', { name: 'Edit message' }).click()
+    const editor = chat.log.getByRole('textbox')
+    await editor.fill('Changed')
+    await pressWhileComposing(editor, 'Enter')
+    await pressWhileComposing(editor, 'Escape')
+    await page.waitForTimeout(300)
+    await expect(editor).toHaveValue('Changed')
+    expect(await chat.sent()).toEqual([])
+
+    await editor.press('Enter')
+    await expect.poll(chat.sent).toEqual(['a: Changed'])
+  })
 })
