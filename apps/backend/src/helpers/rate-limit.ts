@@ -49,11 +49,14 @@ function callerOf(c: Context<HonoEnv>) {
 
 /**
  * Limits how often one caller may use the routes that share this `name`. Use it after `checkAuth()`.
- * Guests are only limited on Cloudflare, see `callerOf`.
+ * Guests are only limited on Cloudflare, see `callerOf`. With `isShared`, all guests elsewhere share one
+ * limit: for routes that nobody misses when others use it up.
  */
-export function rateLimit(name: string) {
+export function rateLimit(name: string, { isShared = false } = {}) {
   const middleware = appFactory.createMiddleware(async (c, next) => {
-    const caller = callerOf(c)
+    const caller = callerOf(c) ?? (isShared
+      ? 'guests'
+      : undefined)
     if (caller) {
       const key = `${name}:${caller}`
       const { success, retryAfter } = c.env?.RATE_LIMITER

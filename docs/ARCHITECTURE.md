@@ -36,6 +36,7 @@ What runs where:
 - **Validation** is ArkType through `customArktypeValidator`. The build and the tests precompile it with `@ark/aot`, so the parser is not shipped; `pnpm run dev` and SST don't. A Type built from runtime values fails the build unless it is marked `// @ark-runtime`.
 - **Errors** thrown as `HTTPException` or as the `DetailedError` of `@namesmt/utils` keep their status and code. Any other answers `INTERNAL_ERROR` outside development, and only the server's log names the cause. That includes the error of another service read with Hono's `parseResponse`, whose class is also called `DetailedError`.
 - **The log** has one line per request: its id, method, path, status and the time until the answer started. Errors have a line with the same id, which the caller gets as `X-Request-Id`; an id that comes with the request is kept, so anyone can choose it. The lines are JSON, and text in development. Queries and tokens are left out, but the host may log whole addresses itself. In a route, log with `logError(c, error)` instead of `console.error`.
+- **Errors of the site** arrive at `POST /api/clientErrors` and are lines with `browser`: the route's pattern, the build and the browser. Anyone can send one, so treat them as hints. See `rateLimit` for how many are taken.
 - **OpenAPI:** `describeRoute` documents a route. The spec is at `/api/openapi/spec.json`, its viewer at `/api/openapi/ui`.
 
 ## Frontend
@@ -48,6 +49,7 @@ What runs where:
 - **Pages that need sign-in** have `definePageMeta({ middleware: 'signed-in' })`. It sends signed-out people to sign in and back to the same page. When the API can't tell who they are, it offers to try again instead. Add `ssr: false` for the page in `routeRules`: otherwise the build contains it, and everyone sees it until the API has answered. The middleware only decides what is shown, so the API has to check with `checkAuth()`, and Convex by itself.
 - **Title and description** of a page are keys in its `definePageMeta({ title, description })`, which each layout applies with `usePageHead()`. Without a description, a page has the site's.
 - **Server rendering:** `nuxt build` works in place of `nuxt generate`, but the session belongs to the API, and Nuxt's server doesn't know it. Sign-in then needs another solution. `NUXT_APP_SECRET`, which the logs mention, only matters for social images made by a server.
+- **Errors that nothing caught** are sent to the API, at most 5 per page load and only by built sites (`plugins/reportErrors.client.ts`). Lost connections, missing pages and browser extensions are left out, and so are cookies, addresses and queries. The message itself is sent as it is, so don't put personal data in the errors you throw. Positions are those of the minified files; `sourcemap: { client: 'hidden' }` in `nuxt.config.ts` makes the maps, which are then public too. `reportErrors: false` in the app config turns it off.
 - **Header links** are `navLinks` in the app config. A layer can add its own, as chat does.
 
 ## Translations

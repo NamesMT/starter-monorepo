@@ -22,11 +22,8 @@ async function open({ frontendUrl = SITE, backendUrl = SITE, isClient = true }) 
     app: { baseURL: '/' },
     public: { frontendUrl, backendUrl },
   }))
-  const plugin = (await import('../app/plugins/rpcApi')).default as unknown as { setup: () => Promise<{ provide: any }> }
-  const { $apiClient, $apiUrl } = await plugin.setup().then(({ provide }) => ({
-    $apiClient: provide.apiClient,
-    $apiUrl: provide.apiUrl,
-  }))
+  const plugin = (await import('../app/plugins/rpcApi')).default as unknown as { setup: () => { provide: any } }
+  const { apiClient: $apiClient, apiUrl: $apiUrl } = plugin.setup().provide
   vi.stubGlobal('useNuxtApp', () => ({ $apiUrl }))
 
   await $apiClient.api.auth.authState.$get()

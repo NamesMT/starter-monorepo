@@ -27,7 +27,7 @@ See [`apps/frontend`](../../apps/frontend) (full app) and
 | `app/middleware` | `signed-in`, for pages that need sign-in |
 | `app/layouts` | `default` and `basic` layouts |
 | `app/error.vue` | The page for missing addresses and errors. `data: { textKey, retryPath }` in `createError` changes its text and adds "Try again" |
-| `app/plugins` | `locale` (the visitor's language), `rpcApi`, `auth`, `initConvex`, `vueQuery` |
+| `app/plugins` | `locale` (the visitor's language), `rpcApi`, `auth`, `initConvex`, `vueQuery`, `reportErrors` (sends uncaught errors to the API's log) |
 | `app/utils` | Generic helpers (`cn`, `hcParse`, auth URLs, convex errors, input placeholders) |
 | `app/assets/css` | Default styling: raw colors (`palette.css`), their roles and the edges of parts (`shadcn.css`) |
 | `server/api` | `/api/*` proxy to `runtimeConfig.public.backendUrl` |

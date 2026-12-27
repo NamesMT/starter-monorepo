@@ -7,8 +7,15 @@ import { appFactory } from './factory.js'
 
 type Level = 'debug' | 'info' | 'error'
 
+/** Where an error of the site happened. */
+interface BrowserInfo {
+  page: string
+  build: string
+  userAgent?: string
+}
+
 /** One line of JSON for the host's log search, readable text in development. */
-function write(level: Level, c: Context<HonoEnv>, fields: { status?: number, durationMs?: number, error?: string }) {
+function write(level: Level, c: Context<HonoEnv>, fields: { status?: number, durationMs?: number, error?: string, browser?: BrowserInfo }) {
   const requestId = c.get('requestId')
   const { method, url } = c.req
   // Without the query, which may hold a sign-in code or a token. Not `c.req.path`: it is decoded, so it could add lines.
@@ -21,7 +28,9 @@ function write(level: Level, c: Context<HonoEnv>, fields: { status?: number, dur
       method,
       path,
       ...fields,
-    }))
+      // `JSON.stringify` keeps these, and some could rewrite a terminal.
+
+    }).replace(/[\u007F-\u009F]/g, ' '))
   }
 
   const { status, durationMs, error } = fields
@@ -59,11 +68,32 @@ function describeError(err: unknown) {
   return inspect(err)
 }
 
+/** Leaves out the queries of addresses, tokens and API keys. */
+function withoutSecrets(text: string) {
+  return text
+    // Addresses in the messages of other libraries.
+    .replace(/(\w:\/\/[^\s?#'"]*)[?#][^\s'"]*/g, '$1')
+    .replace(/\beyJ[\w-]+\.[\w-]+\.[\w-]*/g, '<token>')
+    .replace(/\b(?:g?sk-|gsk_|AIza)[\w-]{16,}/g, '<key>')
+}
+
 /** Logs an error with the request it belongs to. Use it instead of `console.error` wherever there is a request. */
 export function logError(c: Context<HonoEnv>, err: unknown, level: 'debug' | 'error' = 'error') {
-  const error = describeError(err)
-    // Addresses in the messages of other libraries.
-    .replace(/(\w:\/\/[^\s?#'"]*)\?[^\s'"]*/g, '$1')
-    .replace(/\beyJ[\w-]+\.[\w-]+\.[\w-]*/g, '<token>')
-  write(level, c, { error })
+  write(level, c, {
+    error: withoutSecrets(describeError(err)),
+  })
+}
+
+/** Logs an error that a browser reported. Its line has `browser`, as anyone can send one. */
+export function logBrowserError(c: Context<HonoEnv>, error: string, { page, build }: Pick<BrowserInfo, 'page' | 'build'>) {
+  write('error', c, {
+    // For the text in development, which is no JSON.
+    // eslint-disable-next-line no-control-regex
+    error: withoutSecrets(error).replace(/[\u0000-\u0009\u000B-\u001F\u007F-\u009F]/g, ' '),
+    browser: {
+      page,
+      build,
+      userAgent: c.req.header('user-agent')?.slice(0, 300),
+    },
+  })
 }

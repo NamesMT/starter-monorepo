@@ -5,8 +5,8 @@ import { withoutTrailingSlash } from 'ufo'
 
 export default defineNuxtPlugin({
   name: 'local-rpcApi',
-  parallel: true,
-  async setup() {
+  enforce: 'pre',
+  setup() {
     const requestUrl = useRequestURL()
     const runtimeConfig = useRuntimeConfig()
     // If the frontend and backend domain are on the same domain, we will call the proxy instead of the backendUrl directly

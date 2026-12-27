@@ -2,6 +2,7 @@ import { describeRoute } from 'hono-openapi'
 import { appFactory } from '#src/helpers/factory.js'
 import { apiRoute } from './$$'
 import { authApp } from './auth/$'
+import { clientErrorsRoute } from './clientErrors'
 import { dummyConvexTasksRoute } from './dummy/convexTasks'
 import { dummyDynamoRoute } from './dummy/dynamo'
 import { dummyGrammyRoute } from './dummy/grammy'
@@ -13,6 +14,9 @@ import { dummyStorageRoute } from './dummy/storage'
 export const apiApp = appFactory.createApp()
   // Simple health check route
   .route('', apiRoute)
+
+  // Errors of the site, for the log
+  .route('/clientErrors', clientErrorsRoute)
 
   // Auth app - you'll need to setup WorkOS environment variables.
   .use('/auth/*', describeRoute({
