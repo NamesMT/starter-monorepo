@@ -6,7 +6,7 @@ import { ConvexError, v } from 'convex/values'
 import { internal } from '../../../convex/_generated/api'
 import { internalMutation, internalQuery } from '../../../convex/_generated/server'
 import { attachmentValidator } from '../../schema'
-import { partValidator, replyErrorValidator } from '../../utils/validators'
+import { partValidator, replyErrorValidator, tokenUsageValidator } from '../../utils/validators'
 import { deleteInBatches } from '../shared/batch-delete'
 import { countMessages } from './utils'
 
@@ -72,8 +72,14 @@ async function changeMessageCount(ctx: MutationCtx, threadId: Doc<'threads'>['_i
 /** Discards what a regenerate or edit replaces. Runs in the same mutation as its first save. */
 async function commitReplacement(ctx: MutationCtx, reply: Doc<'messages'>) {
   const edit = reply.awaitingOutput?.edit
-  if (!edit)
-    return await ctx.db.patch('messages', reply._id, { awaitingOutput: undefined, error: undefined, cutOff: undefined })
+  if (!edit) {
+    return await ctx.db.patch('messages', reply._id, {
+      awaitingOutput: undefined,
+      error: undefined,
+      cutOff: undefined,
+      usage: undefined,
+    })
+  }
 
   const threadMessages = await ctx.db
     .query('messages')
@@ -118,6 +124,7 @@ export const updateStreamingMessage = internalMutation({
     parts: v.array(partValidator),
     error: v.optional(replyErrorValidator),
     cutOff: v.optional(v.boolean()),
+    usage: v.optional(tokenUsageValidator),
     isStreaming: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
@@ -141,6 +148,7 @@ export const updateStreamingMessage = internalMutation({
       parts: args.parts,
       error: args.error,
       cutOff: args.cutOff,
+      usage: args.usage,
       isStreaming: args.isStreaming,
       lastActivityAt: livenessFor(args.isStreaming),
     }))
@@ -161,6 +169,7 @@ export const finishStreaming = internalMutation({
     parts: v.optional(v.array(partValidator)),
     error: v.optional(replyErrorValidator),
     cutOff: v.optional(v.boolean()),
+    usage: v.optional(tokenUsageValidator),
   },
   handler: async (ctx, args) => {
     const message = await ctx.db
@@ -185,7 +194,12 @@ export const finishStreaming = internalMutation({
       streamId: undefined,
       isStreaming: false,
       cancelRequested: undefined,
-      ...clearUndefined({ parts: args.parts, error: args.error, cutOff: args.cutOff }),
+      ...clearUndefined({
+        parts: args.parts,
+        error: args.error,
+        cutOff: args.cutOff,
+        usage: args.usage,
+      }),
     })
 
     return true

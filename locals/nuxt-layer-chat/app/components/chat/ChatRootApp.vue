@@ -93,6 +93,10 @@ const activeAgent = computed(() => {
   return resolveAgent({ provider, model }, agentsSettings.value, hostedProvider.value, apiKeys.value)
 })
 
+function focusComposer() {
+  document.getElementById('chat_composer')?.focus()
+}
+
 provideChatContext({
   threads,
   visibleThreads,
@@ -113,6 +117,13 @@ provideChatContext({
 
 <template>
   <SidebarProvider>
+    <!-- Past the threads, of which there can be hundreds. Without its address, which would stay in links. -->
+    <a
+      href="#chat_composer" class="text-sm kit-plate font-semibold p-3 kit-focus left-5 top-3 fixed z-30 not-focus:sr-only"
+      @click.prevent="focusComposer"
+    >
+      {{ $t('skipToContent') }}
+    </a>
     <ChatGlobalsProvider>
       <ChatHotkeysHook />
       <!-- Keyed: it asks for the threads once, as a user or as a guest. -->

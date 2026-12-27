@@ -76,7 +76,7 @@ export async function downloadThreads(convex: ConvexClient | ConvexHttpClient, t
     downloaded.push({
       title,
       updatedAt: new Date(timestamp).toISOString(),
-      messages: messages.map(({ role, context, provider, model, timestamp, parts, error, cutOff, attachments }) => ({
+      messages: messages.map(({ role, context, provider, model, timestamp, parts, error, cutOff, usage, attachments }) => ({
         role,
         from: context?.from,
         ...role === 'assistant' && { provider, model },
@@ -84,6 +84,7 @@ export async function downloadThreads(convex: ConvexClient | ConvexHttpClient, t
         parts,
         error,
         cutOff,
+        tokens: usage,
         attachments: attachments?.map(({ name, type, size, url }) => ({ name, type, size, url })),
       })),
     })

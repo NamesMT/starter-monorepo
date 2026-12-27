@@ -1,5 +1,5 @@
-import type { ChatPart, ChatReplyError, ChatStreamMetadata } from '@local/common/src/chat'
-import type { LanguageModel, ModelMessage, UIMessageChunk } from 'ai'
+import type { ChatPart, ChatReplyError, ChatStreamMetadata, ChatTokenUsage } from '@local/common/src/chat'
+import type { LanguageModel, LanguageModelUsage, ModelMessage, UIMessageChunk } from 'ai'
 import type { Id } from '../../convex/_generated/dataModel'
 import type { ActionCtx } from '../../convex/_generated/server'
 import type { ChatRequest } from './request'
@@ -22,6 +22,19 @@ const MAX_TOOL_STEPS = 5
 /** Deep copy of plain JSON data; the Convex isolate does not guarantee `structuredClone`. */
 function jsonClone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value))
+}
+
+/** What the provider counted. Some send nothing, or only zeros. */
+export function toTokenUsage({ inputTokens, outputTokens, inputTokenDetails, outputTokenDetails }: LanguageModelUsage): ChatTokenUsage | undefined {
+  if (!inputTokens || !outputTokens)
+    return undefined
+
+  return {
+    input: inputTokens,
+    cached: inputTokenDetails.cacheReadTokens || undefined,
+    output: outputTokens,
+    thinking: outputTokenDetails.reasoningTokens || undefined,
+  }
 }
 
 const MIN_SAVE_INTERVAL_MS = 500
@@ -105,6 +118,9 @@ function respondWithAiStream({
   /** How it ended, if not well. Never a part, as those go back to the model. */
   let replyError: ChatReplyError | undefined
   let isCutOff = false
+  let usage: ChatTokenUsage | undefined
+  /** Off when a step has no count, as the sum of the others would be too low. */
+  let isCounted = true
   /** Output reached the database, so what this reply replaces is gone. */
   let isStored = false
   let saveInterval = MIN_SAVE_INTERVAL_MS
@@ -144,6 +160,7 @@ function respondWithAiStream({
     parts: jsonClone(parts),
     error: replyError,
     cutOff: isCutOff || undefined,
+    usage,
   })
 
   /** The last save of a stopped reply. */
@@ -286,10 +303,18 @@ function respondWithAiStream({
         return
       }
 
+      if (chunk.type === 'finish-step') {
+        isCounted &&= !!toTokenUsage(chunk.usage)
+        return
+      }
+
       // Cache accounting is the only evidence caching engaged: a marker on a prefix below the
       // provider's minimum caches nothing and reports no error, so log the read/write counts
       // rather than leaving "is caching working?" unanswerable.
       if (chunk.type === 'finish') {
+        usage = isCounted
+          ? toTokenUsage(chunk.totalUsage)
+          : undefined
         const { noCacheTokens, cacheReadTokens, cacheWriteTokens } = chunk.totalUsage.inputTokenDetails
         console.warn(`[chat] usage ${provider}/${model}: in=${chunk.totalUsage.inputTokens} noCache=${noCacheTokens} cacheRead=${cacheReadTokens} cacheWrite=${cacheWriteTokens}`)
       }
@@ -358,6 +383,7 @@ function respondWithAiStream({
             : undefined,
           error: replyError,
           cutOff: isCutOff || undefined,
+          usage,
         } satisfies Partial<ChatStreamMetadata>,
       })
     },

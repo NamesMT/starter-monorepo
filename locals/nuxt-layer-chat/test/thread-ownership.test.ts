@@ -424,6 +424,7 @@ describe('the sidebar of a signed-in user', () => {
         components: { ThreadListItem },
         mocks: {
           $t: (key: string) => key,
+          $ts: (key: string) => key,
         },
       },
     })
@@ -555,7 +556,10 @@ describe('the chat page', () => {
       }),
     }, {
       global: {
-        mocks: { $auth },
+        mocks: {
+          $auth,
+          $t: (key: string) => key,
+        },
         components: {
           ChatGlobalsProvider: Slot,
           ChatHotkeysHook: Nothing,

@@ -35,6 +35,8 @@ function buildHostedModel(entry: HostedFreeModel): LanguageModelV4 | undefined {
     baseURL: entry.baseURL,
     apiKey,
     fetch: providerFetch,
+    // Some only count tokens when asked to. Custom providers are not asked, as a strict one could refuse it.
+    includeUsage: true,
   })(entry.modelId), apiKey)
 }
 

@@ -82,13 +82,12 @@ function _mergeToLocalThreads(tFC: Doc<'threads'>[], userId?: string) {
 const pinnedThreads = computed(() => visibleThreads.value.filter(thread => pinnedThreadIds.value.includes(thread._id)))
 
 const searchInput = ref('')
-/** The threads that are not pinned and match the search. */
-const filteredThreads = computed(() => {
+const matchingThreads = computed(() => {
   const search = searchInput.value.toLowerCase()
-  return visibleThreads.value.filter(thread =>
-    !pinnedThreadIds.value.includes(thread._id) && thread.title.toLowerCase().includes(search),
-  )
+  return visibleThreads.value.filter(thread => thread.title.toLowerCase().includes(search))
 })
+/** Pinned ones are always listed, above these. */
+const filteredThreads = computed(() => matchingThreads.value.filter(thread => !pinnedThreadIds.value.includes(thread._id)))
 
 function pinThread(thread: Doc<'threads'>) {
   pinnedThreadIds.value.push(thread._id)
@@ -153,7 +152,17 @@ async function toggleFreeze(thread: Doc<'threads'>) {
 
       <ChatSidebarHeaderSearch v-model="searchInput" />
     </SidebarHeader>
-    <SidebarContent class="p-2">
+    <SidebarContent class="p-2" role="navigation" :aria-label="$ts('chat.sidebar.threads.title')">
+      <p
+        role="status" class="text-sm text-muted-foreground text-center"
+        :class="matchingThreads.length || !visibleThreads.length ? 'sr-only' : searchInput && 'py-4'"
+      >
+        <template v-if="searchInput && visibleThreads.length">
+          {{ matchingThreads.length
+            ? $t('chat.sidebar.search.found', { count: matchingThreads.length })
+            : $t('chat.sidebar.search.notFound') }}
+        </template>
+      </p>
       <SidebarGroup v-if="!visibleThreads.length">
         <div class="text-sm text-muted-foreground py-4 text-center">
           {{ isFetching
@@ -163,10 +172,10 @@ async function toggleFreeze(thread: Doc<'threads'>) {
       </SidebarGroup>
       <template v-else>
         <SidebarGroup v-show="pinnedThreads.length" class="flex flex-col gap-2">
-          <h4 class="text-xs text-muted-foreground font-medium mx-3 flex gap-1 items-center">
+          <h2 class="text-xs text-muted-foreground font-medium mx-3 flex gap-1 items-center">
             <div class="i-hugeicons:pin" /><div>{{ $t('pinned') }}</div>
-          </h4>
-          <ul class="space-y-1">
+          </h2>
+          <ul :aria-label="$ts('pinned')" class="space-y-1">
             <ThreadListItem
               v-for="thread in pinnedThreads" :key="thread._id"
               :thread pinned
@@ -177,10 +186,10 @@ async function toggleFreeze(thread: Doc<'threads'>) {
         </SidebarGroup>
 
         <SidebarGroup v-show="filteredThreads.length" class="flex flex-col gap-2">
-          <h4 class="text-xs text-muted-foreground font-medium mx-3 flex gap-1 items-center">
+          <h2 class="text-xs text-muted-foreground font-medium mx-3 flex gap-1 items-center">
             <div>{{ $t('recent') }}</div>
-          </h4>
-          <ul class="space-y-1">
+          </h2>
+          <ul :aria-label="$ts('recent')" class="space-y-1">
             <ThreadListItem
               v-for="thread in filteredThreads" :key="thread._id"
               :thread

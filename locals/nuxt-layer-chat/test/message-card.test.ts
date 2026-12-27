@@ -8,6 +8,7 @@ beforeEach(() => {
     'provide',
     'reactive',
     'ref',
+    'useId',
   ] as const)
     vi.stubGlobal(name, vue[name])
   vi.stubGlobal('useChatContext', () => ({
@@ -37,6 +38,10 @@ async function mountCard(message: object, canRewrite = true) {
         CardBranchOffButton: true,
         CardCopyButton: true,
         CardRegenerateButton: true,
+        ChatMessageTokens: {
+          props: ['usage'],
+          template: '<i>{{ usage.input }}/{{ usage.output }}</i>',
+        },
         ChatMessageAttachments: true,
         Skeleton: true,
       },
@@ -72,4 +77,21 @@ it('offers a new try only to those who may rewrite the thread, and shows nothing
   }
   expect((await mountCard(failed, false)).find('button').exists()).toBe(false)
   expect((await mountCard({ ...failed, isStreaming: true })).text()).not.toContain('chat.error')
+})
+
+it('shows the tokens of a complete reply, if they are known', async () => {
+  const usage = { input: 12, output: 3 }
+  expect((await mountCard({ usage })).get('i').text()).toBe('12/3')
+  expect((await mountCard({ usage, isStreaming: true })).find('i').exists()).toBe(false)
+  expect((await mountCard({})).find('i').exists()).toBe(false)
+})
+
+it('is named by a heading, so that screen readers can jump to it', async () => {
+  const card = await mountCard({
+    role: 'user',
+    context: { from: 'Ann' },
+  })
+  const heading = card.get('h2')
+  expect(heading.text()).toBe('Ann')
+  expect(card.get('[role=article]').attributes('aria-labelledby')).toBe(heading.attributes('id'))
 })

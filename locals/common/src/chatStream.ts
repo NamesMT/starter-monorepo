@@ -1,4 +1,4 @@
-import type { ChatPart, ChatReplyError, ChatStreamMetadata } from './chat'
+import type { ChatPart, ChatReplyError, ChatStreamMetadata, ChatTokenUsage } from './chat'
 import { appendReasoningPart, appendTextPart, upsertToolPart } from './chat'
 
 /**
@@ -84,6 +84,11 @@ export function readStreamProblem(chunk: ChatStreamChunk): ChatStreamProblem {
     ...(error && { error }),
     ...(cutOff && { cutOff }),
   }
+}
+
+/** The reply's tokens, sent last. */
+export function readStreamUsage(chunk: ChatStreamChunk): ChatTokenUsage | undefined {
+  return (chunk.messageMetadata as Partial<ChatStreamMetadata> | undefined)?.usage
 }
 
 /**

@@ -1,5 +1,5 @@
 import type { Doc } from '../../../convex/_generated/dataModel'
-import { readStreamProblem } from '@local/common/src/chatStream'
+import { readStreamProblem, readStreamUsage } from '@local/common/src/chatStream'
 import { getFunctionName } from 'convex/server'
 import { ConvexError } from 'convex/values'
 import { Hono } from 'hono'
@@ -167,7 +167,7 @@ async function post(fields: object, env = {}) {
 let respond: (signal?: AbortSignal) => Response | Promise<Response>
 
 /** An OpenAI Responses API stream saying `text`, or failing before or `after` it says anything. */
-function openAiStream(text: string | { error: string }, after?: { error: string }, incomplete?: string): Response {
+function openAiStream(text: string | { error: string }, after?: { error: string }, incomplete?: string, usage: object = { input_tokens: 1, output_tokens: 1 }): Response {
   const failure = ({ error }: { error: string }) => ({
     type: 'error',
     sequence_number: 0,
@@ -210,7 +210,7 @@ function openAiStream(text: string | { error: string }, after?: { error: string 
                 incomplete_details: incomplete
                   ? { reason: incomplete }
                   : null,
-                usage: { input_tokens: 1, output_tokens: 1 },
+                usage,
               },
             },
       ]
@@ -652,6 +652,34 @@ describe('a reply that reached its token limit', () => {
   })
 })
 
+it('a reply keeps the tokens its provider counted, until it is generated again', async () => {
+  const usageOf = (text: string) => text.split('\n')
+    .filter(line => line.startsWith('data: {'))
+    .map(line => readStreamUsage(JSON.parse(line.slice('data: '.length))))
+    .find(Boolean)
+  respond = () => openAiStream('counted', undefined, undefined, {
+    input_tokens: 1200,
+    input_tokens_details: { cached_tokens: 1000 },
+    output_tokens: 34,
+    output_tokens_details: { reasoning_tokens: 20 },
+  })
+  const { text } = await post(regenerate)
+  const usage = {
+    input: 1200,
+    cached: 1000,
+    output: 34,
+    thinking: 20,
+  }
+  expect(rows[1]!.usage).toEqual(usage)
+  expect(usageOf(text)).toEqual(usage)
+
+  // Some servers count nothing.
+  respond = () => openAiStream('again', undefined, undefined, { input_tokens: 0, output_tokens: 0 })
+  expect(usageOf((await post(regenerate)).text)).toBeUndefined()
+  expect(texts()[1]).toBe('again')
+  expect(rows[1]!.usage).toBeUndefined()
+})
+
 it('a failed tool call is no failure of the reply', async () => {
   respond = () => {
     respond = () => openAiStream('Sorry')
@@ -691,6 +719,57 @@ it('a failed tool call is no failure of the reply', async () => {
   expect(rows.at(-1)!.parts).toContainEqual(expect.objectContaining({ toolName: 'nope', state: 'output-error' }))
   expect(rows.at(-1)!.error).toBeUndefined()
   expect(problemOf(text)).toEqual({})
+})
+
+it('a reply with a step that was not counted has no number, as it would be too low', async () => {
+  const step = (usage: object, item?: object) => new Response([
+    {
+      type: 'response.created',
+      response: { id: 'r', created_at: 0, model: 'gpt-4o' },
+    },
+    ...item
+      ? [
+          { type: 'response.output_item.done', output_index: 0, item },
+        ]
+      : [],
+    {
+      type: 'response.completed',
+      response: { usage },
+    },
+  ].map(event => `data: ${JSON.stringify(event)}\n\n`).join(''), {
+    headers: { 'content-type': 'text/event-stream' },
+  })
+  const call = {
+    type: 'function_call',
+    id: 'f',
+    call_id: 'c',
+    name: 'nope',
+    arguments: '{}',
+    status: 'completed',
+  }
+  const counted = { input_tokens: 500, output_tokens: 20 }
+
+  for (const [last, usage] of [
+    [
+      counted,
+      { input: 1000, output: 40 },
+    ],
+    [
+      { input_tokens: 0, output_tokens: 0 },
+      undefined,
+    ],
+  ] as const) {
+    outbound = []
+    respond = () => outbound.length === 1
+      ? step(counted, call)
+      : step(last)
+    await post({
+      ...regenerate,
+      modelOptions: { tools: true },
+    })
+    expect(outbound).toHaveLength(2)
+    expect(rows[1]!.usage).toEqual(usage)
+  }
 })
 
 it('a reply whose action died says so beside its text', async () => {

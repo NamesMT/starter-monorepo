@@ -77,6 +77,20 @@ Consequences:
 **Download all chats** in the settings saves the messages of the listed threads, with thinking and tool calls, as one JSON file. Both name
 files by their Convex address, which works for anyone who has it, until the file is deleted.
 
+## Tokens
+
+The number beside a reply's model is what its provider counted, for the prompt and the reply together. A click shows both, with
+what came from the provider's cache and what went into thinking. It is stored with the message (`usage`), so everyone who can read the thread sees it.
+Stopped replies have none, nor do those of providers that count nothing. Custom OpenAI-compatible providers are not asked for the count, as a strict server could refuse the question; many send it anyway.
+
+## Screen readers
+
+- The message list is no live region: one that grows with each token is read in pieces or not at all. `useChatAnnouncements`
+  instead announces that a reply is being written, then the finished reply without Markdown signs and code, up to 500 characters.
+- Each message has a hidden heading with its author, to jump from one to the next.
+- New controls need a name (`:aria-label`), in every language. The [accessibility tests](../apps/frontend/e2e/axe.ts) find missing
+  ones, but not wrong ones.
+
 ## Users' own API keys
 
 The server encrypts ("seals") a key that a user enters, and the browser keeps the result, which it cannot

@@ -225,7 +225,7 @@ function focusUnlessMobile() {
               size="icon"
               :title="$t('chat.stopGenerating')"
               :aria-label="$ts('chat.stopGenerating')"
-              @click="emit('stop')"
+              @click="emit('stop'); focusUnlessMobile()"
             >
               <div class="i-hugeicons:stop size-5" />
             </Button>

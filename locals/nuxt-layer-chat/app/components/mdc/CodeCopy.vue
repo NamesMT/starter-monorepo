@@ -5,6 +5,9 @@ const props = defineProps<{
   code: string
 }>()
 
+const { ts } = useI18n()
+const { polite: announce } = useAnnouncer()
+
 const copied = ref(false)
 let resetTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -18,6 +21,7 @@ async function handleCopy() {
   }
 
   copied.value = true
+  announce(ts('copied'))
 
   if (resetTimer)
     clearTimeout(resetTimer)

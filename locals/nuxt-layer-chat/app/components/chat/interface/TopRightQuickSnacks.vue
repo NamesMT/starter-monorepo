@@ -8,7 +8,7 @@ const chatContext = useChatContext()
       <TooltipTrigger as-child>
         <Button
           variant="ghost" size="icon"
-          class="size-7" aria-label="InsaneUI"
+          class="size-7" aria-label="InsaneUI" :aria-pressed="chatContext.insaneUI.value"
           @click="chatContext.insaneUI.value = !chatContext.insaneUI.value"
         >
           <div :class="chatContext.insaneUI.value ? ' i-hugeicons:crazy bg-mainGradient' : ' i-hugeicons:confused'" />

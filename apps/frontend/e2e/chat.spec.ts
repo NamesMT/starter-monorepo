@@ -1086,6 +1086,52 @@ test('a thinking level is sent with each message, and kept for its model', async
   await expect(level).toHaveAccessibleName('Thinking level: High')
 
   await page.getByRole('button', { name: 'auto/free' }).click()
-  await page.getByRole('menuitem', { name: 'ovh/llama' }).click()
+  await page.getByRole('menuitemradio', { name: 'ovh/llama' }).click()
   await expect(level).toBeHidden()
+})
+
+test('a finished reply is announced once to screen readers, and tells its tokens', async ({ page }) => {
+  const chat = await openChat(page, '/chat/a', {
+    messages: {
+      a: [
+        storedMessage('a', 'user'),
+        storedMessage('a', 'assistant', {
+          usage: { input: 1200, cached: 1000, output: 34 },
+        }),
+      ],
+    },
+  })
+  const announcer = page.locator('[aria-live=polite].sr-only').first()
+  await expect(page.getByRole('heading', { name: 'Thread a', level: 1 })).toBeAttached()
+  await expect(chat.log.getByRole('heading', { level: 2 })).toHaveCount(2)
+
+  await chat.log.getByRole('article').last().hover()
+  await page.getByRole('button', { name: '1,234 tokens' }).click()
+  const details = page.getByRole('dialog', { name: '1,234 tokens' })
+  await expect(details).toContainText(/Prompt\s*1,200\s*from the cache\s*1,000\s*Reply\s*34/)
+  await expectAccessible(page, '[role=dialog]:has(dl)')
+  await page.keyboard.press('Escape')
+  await expect(announcer).toBeEmpty()
+
+  await chat.composer.fill('Hello')
+  await chat.composer.press('Enter')
+  await expect(announcer).toHaveText('Generating')
+  await expect.poll(chat.sent).toEqual(['a: Hello'])
+  await chat.reply(0, '**Hi** ')
+  await expect(chat.log).toContainText('Hi')
+  await expect(announcer).not.toContainText('Hi')
+  await chat.reply(0, 'there', { end: true })
+  await expect(announcer).toContainText('AI: Hi there')
+})
+
+test('the keyboard can go past the threads to the composer', async ({ page }) => {
+  const { composer } = await openChat(page, '/chat/a')
+  await page.evaluate(() => { document.querySelector<HTMLElement>('a[href="#chat_composer"]')!.focus() })
+  await expect(page.getByRole('link', { name: 'Skip to content' })).toBeInViewport()
+  await page.keyboard.press('Enter')
+  await expect(composer).toBeFocused()
+  await expect(page).toHaveURL(/\/chat\/a$/)
+
+  await page.getByRole('textbox', { name: 'Search chats' }).fill('nothing like this')
+  await expect(page.getByText('No chats found.')).toBeVisible()
 })

@@ -30,6 +30,7 @@ const emit = defineEmits<{
         <span
           v-if="item.status === 'uploading'"
           class="mt-1 rounded bg-input h-1 w-full block overflow-hidden"
+          role="progressbar" :aria-label="item.name" :aria-valuenow="item.progress" aria-valuemin="0" aria-valuemax="100"
         >
           <span class="bg-primary h-full block transition-all" :style="{ width: `${item.progress}%` }" />
         </span>

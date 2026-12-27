@@ -1,11 +1,11 @@
 <!-- eslint-disable no-console -->
 <script setup lang="ts">
-import type { AgentObject, ChatAttachment, ChatPart, ChatReplyError } from '@local/common/src/chat'
+import type { AgentObject, ChatAttachment, ChatPart, ChatReplyError, ChatTokenUsage } from '@local/common/src/chat'
 import type { ChatStreamProblem } from '@local/common/src/chatStream'
 import type { Id } from 'backend-convex/convex/_generated/dataModel'
 import type { ChatAttachmentItem, ChatAttachmentManager } from '#layers/nuxt-layer-chat/app/utils/chat/attachments'
 import { chatErrorKey, getMessageText, isViewKey } from '@local/common/src/chat'
-import { applyStreamChunk, readStreamMetadata, readStreamProblem, readStreamVerdict } from '@local/common/src/chatStream'
+import { applyStreamChunk, readStreamMetadata, readStreamProblem, readStreamUsage, readStreamVerdict } from '@local/common/src/chatStream'
 import { randomStr } from '@namesmt/utils'
 import { useConvexClient } from 'convex-vue'
 import { ConvexError } from 'convex/values'
@@ -39,7 +39,7 @@ useResizeObserver(() => lenisRef.value?.$el.firstElementChild as HTMLElement | u
     scrollToBottom({ maybe: true })
 })
 
-/** Only new messages are read aloud by screen readers, not the history of a thread that was just opened. */
+/** Only new messages are announced to screen readers, not the history of a thread that was just opened. */
 const isLogLive = ref(false)
 const { start: startLog, stop: stopLog } = useTimeoutFn(() => { isLogLive.value = true }, 1000, { immediate: false })
 watchImmediate([threadIdRef, isFetching], ([threadId], [oldThreadId]) => {
@@ -50,6 +50,13 @@ watchImmediate([threadIdRef, isFetching], ([threadId], [oldThreadId]) => {
   }
   if (!isLogLive.value && !isFetching.value)
     startLog()
+})
+
+const announcements = useChatAnnouncements({
+  threadIdRef,
+  messages,
+  liveStreams,
+  isLive: isLogLive,
 })
 
 const isThreadFrozen = computed(() => chatContext.activeThread.value?.frozen)
@@ -404,9 +411,11 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
   const parts: ChatPart[] = []
   let verdict: ReturnType<typeof readStreamVerdict>
   const problem: ChatStreamProblem = {}
+  let usage: ChatTokenUsage | undefined
   let stopped = false
   let isFinished = false
   const currentThreadId = threadIdRef.value
+  const live: LiveStream = { message }
 
   // Re-parsing the whole markdown (including shiki-highlighted code) on every token is
   // what made long streams janky. The interval grows with the message, so that the
@@ -420,6 +429,7 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
 
   /** Undoes the optimistic changes of a regenerate or edit, then lets the server's version win. */
   function putBack(reason?: string, description?: string) {
+    live.isDropped = true
     if (reason?.trim() && !stopped)
       toast.error(reason.trim(), { description })
 
@@ -438,7 +448,6 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
     })
   }
 
-  const live: LiveStream = { message }
   liveStreams.add(live)
 
   try {
@@ -456,6 +465,7 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
 
     live.stop = async () => {
       stopped = true
+      live.isDropped = true
       // Cooperative: ask the server to stop, which the generating action polls. The
       // response stream is left open so the partial text still arrives and is saved.
       const target = resolveStreamingMessage(message)
@@ -519,6 +529,7 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
       applyStreamChunk(parts, chunk)
       verdict = readStreamVerdict(chunk) ?? verdict
       Object.assign(problem, readStreamProblem(chunk))
+      usage = readStreamUsage(chunk) ?? usage
       isFinished ||= chunk.type === 'finish'
 
       flusher.schedule()
@@ -546,6 +557,7 @@ async function streamToMessage({ message, agent, userMessage, content, attachmen
         ? undefined
         : problem.error,
       cutOff: problem.cutOff,
+      usage,
     })
     nextTick(() => { scrollToBottom({ maybe: true, tries: 6 }) })
 
@@ -738,12 +750,21 @@ whenever(sendMessageRef, (input) => {
 
 <template>
   <div class="relative overflow-hidden">
+    <h1 class="sr-only">
+      {{ chatContext.activeThread.value?.title ?? $t('chat.sidebar.newChat') }}
+    </h1>
+    <div aria-live="polite" class="sr-only">
+      <p v-for="{ id, text } of announcements" :key="id">
+        {{ text }}
+      </p>
+    </div>
+
     <VueLenis ref="lenisRef" class="px-4 overflow-y-scroll h-dvh">
       <ChatInterfaceBackground v-bind="{ messages, isFetching }" />
       <div class="mx-auto h-full max-w-full lg:max-w-3xl">
         <div
           v-if="messages.length" class="relative z-2 space-y-6"
-          role="log" :aria-label="$ts('pages.chat.title')" :aria-live="isLogLive ? 'polite' : 'off'" :aria-busy="isStreaming"
+          role="log" :aria-label="$ts('pages.chat.title')" aria-live="off"
         >
           <div class="pt-6" />
 

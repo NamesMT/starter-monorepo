@@ -42,3 +42,11 @@ export const replyErrorValidator = v.object({
   code: v.string(),
   detail: v.optional(v.string()),
 })
+
+/** Mirrors `ChatTokenUsage`. */
+export const tokenUsageValidator = v.object({
+  input: v.number(),
+  cached: v.optional(v.number()),
+  output: v.number(),
+  thinking: v.optional(v.number()),
+})

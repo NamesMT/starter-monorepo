@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { SidebarProps } from '.'
 import { cn } from '../../../utils'
-import { Sheet, SheetContent } from '../sheet'
+import { Sheet, SheetContent, SheetTitle } from '../sheet'
 import { SIDEBAR_WIDTH_MOBILE, useSidebar } from './utils'
 
 defineOptions({
@@ -35,7 +35,11 @@ const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
       :style="{
         '--sidebar-width': SIDEBAR_WIDTH_MOBILE,
       }"
+      :aria-describedby="undefined"
     >
+      <SheetTitle class="sr-only">
+        {{ $t('menu') }}
+      </SheetTitle>
       <div class="flex h-full w-full flex-col">
         <slot />
       </div>

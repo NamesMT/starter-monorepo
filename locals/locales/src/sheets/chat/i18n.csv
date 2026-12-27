@@ -171,6 +171,15 @@ chat.thinking.off,,Off,Desactivado,Désactivé,Выкл.,Tắt,关闭
 chat.thinking.low,,Low,Bajo,Faible,Низкий,Thấp,低
 chat.thinking.medium,,Medium,Medio,Moyen,Средний,Trung bình,中
 chat.thinking.high,,High,Alto,Élevé,Высокий,Cao,高
+chat.tokens.count,"{count} is a formatted number, the sum of prompt and reply",{count} tokens,{count} tokens,{count} tokens,Токенов: {count},{count} token,{count} 个 token
+chat.tokens.title,Heading of the numbers below,Tokens of this reply,Tokens de esta respuesta,Tokens de cette réponse,Токены этого ответа,Token của phản hồi này,此回复的 token
+chat.tokens.input,What was sent to the model,Prompt,Entrada,Entrée,Запрос,Đầu vào,输入
+chat.tokens.cached,Part of the prompt that the provider still had,from the cache,desde la caché,depuis le cache,из кэша,từ bộ nhớ đệm,来自缓存
+chat.tokens.output,What the model wrote,Reply,Respuesta,Réponse,Ответ,Phản hồi,回复
+chat.tokens.thinking,Part of the reply,for thinking,para razonar,pour la réflexion,на размышление,để suy nghĩ,用于思考
+chat.tokens.hint,,"Counted by the provider. Each question also sends the recent messages again.","Según el proveedor. Cada pregunta también vuelve a enviar los mensajes recientes.","Selon le fournisseur. Chaque question renvoie aussi les messages récents.","По данным провайдера. С каждым вопросом снова отправляются и недавние сообщения.","Theo nhà cung cấp. Mỗi câu hỏi cũng gửi lại các tin nhắn gần đây.",由服务提供商统计。每次提问也会重新发送最近的消息。
+chat.model,Before the name of the selected model,Model,Modelo,Modèle,Модель,Mô hình,模型
+chat.message.code,Said by screen readers in place of a code block,Code,Código,Code,Код,Mã,代码
 chat.message.embed,,Embedded page,Página incrustada,Page intégrée,Встроенная страница,Trang nhúng,嵌入页面
 chat.message.image,Placeholder of an image that is only loaded on request,Image from another site,Imagen de otro sitio,Image d'un autre site,Изображение с другого сайта,Hình ảnh từ trang web khác,来自其他网站的图片
 chat.message.loadImage,,Load image,Cargar imagen,Charger l'image,Загрузить изображение,Tải hình ảnh,加载图片
@@ -195,9 +204,13 @@ chat.attachFiles,,Attach files,Adjuntar archivos,Joindre des fichiers,Прикр
 chat.removeAttachment,,Remove {name},Quitar {name},Retirer {name},Убрать {name},Bỏ {name},移除 {name}
 chat.send,,Send message,Enviar mensaje,Envoyer le message,Отправить сообщение,Gửi tin nhắn,发送消息
 chat.sidebar.search.clear,,Clear search,Borrar búsqueda,Effacer la recherche,Очистить поиск,Xóa tìm kiếm,清除搜索
+chat.sidebar.search.found,Said by screen readers,Chats found: {count},Chats encontrados: {count},Conversations trouvées : {count},Найдено чатов: {count},Số cuộc trò chuyện tìm thấy: {count},找到 {count} 个聊天
+chat.sidebar.search.notFound,,No chats found.,No se encontraron chats.,Aucune conversation trouvée.,Чаты не найдены.,Không tìm thấy cuộc trò chuyện nào.,未找到聊天。
+chat.sidebar.threads.title,Name of the list for screen readers,Chats,Chats,Conversations,Чаты,Các cuộc trò chuyện,聊天
 code.collapse,Button that folds a long code block,Collapse code,Contraer código,Réduire le code,Свернуть код,Thu gọn mã,折叠代码
 code.expand,Button that unfolds a long code block,Expand code,Expandir código,Développer le code,Развернуть код,Mở rộng mã,展开代码
 copy,Button that copies code or text,Copy,Copiar,Copier,Копировать,Sao chép,复制
+copied,Said by screen readers after copying,Copied,Copiado,Copié,Скопировано,Đã sao chép,已复制
 generating,,Generating,Generando,Génération en cours,Генерация,Đang tạo,正在生成
 guest,,Guest,Invitado,Invité,Гость,Khách,访客
 keyboard-shortcuts,,Keyboard Shortcuts,Atajos de teclado,Raccourcis clavier,Горячие клавиши,Phím tắt,键盘快捷键

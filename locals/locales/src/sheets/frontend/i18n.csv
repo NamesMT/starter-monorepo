@@ -1,6 +1,8 @@
 KEY,Description,en,es,fr,ru,vi,zh-CN
 cancel,,Cancel,Cancelar,Annuler,Отмена,Huỷ Bỏ,取消
 close,,Close,Cerrar,Fermer,Закрыть,Đóng,关闭
+menu,Name of the sidebar on phones for screen readers,Menu,Menú,Menu,Меню,Menu,菜单
+toggleSidebar,,Toggle Sidebar,Mostrar u ocultar la barra lateral,Afficher ou masquer la barre latérale,Показать или скрыть боковую панель,Ẩn hoặc hiện thanh bên,显示或隐藏侧边栏
 components.convexIntegrationTest.authenticated,,Convex Authenticated,Convex autenticado,Authentifié par Convex,Аутентифицировано через Convex,Đã xác thực Convex,Convex 已认证
 components.convexIntegrationTest.configuredUrl,,Convex URL,URL de Convex,URL Convex,URL Convex,URL Convex,Convex URL
 components.convexIntegrationTest.tasksList.add,Label of the text field and its button,Add a task,Añadir una tarea,Ajouter une tâche,Добавить задачу,Thêm công việc,添加任务

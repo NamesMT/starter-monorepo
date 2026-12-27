@@ -10,6 +10,8 @@ import { toast } from 'vue-sonner'
 /** A reply being written, streamed to this tab or followed through the database. */
 export interface LiveStream {
   message: CustomMessage
+  /** Stopped here, or its reply was not kept: nothing to announce. */
+  isDropped?: boolean
   stop?: () => Promise<void>
 }
 
@@ -143,6 +145,7 @@ export function useThreadMessages({ threadIdRef, scrollToBottom }: UseThreadMess
           'parts',
           'error',
           'cutOff',
+          'usage',
           'context',
           'isStreaming',
           'stoppedStreamId',

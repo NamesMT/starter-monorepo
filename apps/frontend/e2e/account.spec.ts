@@ -131,7 +131,7 @@ test('an account keeps its thread and API key, takes both along at sign-out, and
   let streamUrl: string
   await test.step('make a thread', async () => {
     await page.getByRole('button', { name: 'auto/free' }).click()
-    await page.getByRole('menuitem', { name: 'test-model' }).click()
+    await page.getByRole('menuitemradio', { name: 'test-model' }).click()
     const request = page.waitForRequest('**/api/chat/stream')
     await send(page, question)
     streamUrl = (await request).url()

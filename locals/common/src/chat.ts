@@ -292,6 +292,17 @@ export function chatErrorKey({ code }: ChatReplyError) {
   return `chat.error.${CHAT_ERROR_CODES.find(known => known === code) ?? 'unknown'}`
 }
 
+/** The tokens of a reply, all its steps together, as its provider counted them. */
+export interface ChatTokenUsage {
+  /** The whole prompt, with what came from the provider's cache. */
+  input: number
+  /** Those of `input` that came from the cache, which cost less. */
+  cached?: number
+  /** With the thinking. */
+  output: number
+  thinking?: number
+}
+
 /**
  * Metadata attached to the chat stream `start`/`finish` events so the client can
  * reconcile its optimistic messages with the ones the server persisted.
@@ -308,6 +319,8 @@ export interface ChatStreamMetadata {
   error?: ChatReplyError
   /** Last chunk: whether the reply ended at a limit, so its end is missing. */
   cutOff?: boolean
+  /** Last chunk: missing if the provider did not tell, or the reply was stopped. */
+  usage?: ChatTokenUsage
 }
 
 /**

@@ -5,6 +5,11 @@ const enabledProviders = computed(() =>
   Object.entries(chatContext.agentsSettings.value.providers).filter(([_, v]) => v.enabled && isProviderUsable(v)),
 )
 
+const selected = computed({
+  get: () => `${chatContext.activeAgent.value.provider}/${chatContext.activeAgent.value.model}`,
+  set: (value) => { chatContext.agentsSettings.value.selectedAgent = value },
+})
+
 const activeAgentDisplay = computed(() => displayActiveAgent(chatContext.activeAgent.value, ts('chat.provider.custom')))
 
 // No Tooltip wrapper around the trigger: nesting `TooltipTrigger` and `DropdownMenuTrigger`,
@@ -19,7 +24,7 @@ const activeAgentDisplay = computed(() => displayActiveAgent(chatContext.activeA
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
-      <Button variant="ghost" size="sm" class="px-2.5 max-w-48 min-w-0 justify-between">
+      <Button variant="ghost" size="sm" class="px-2.5 max-w-48 min-w-0 justify-between" :aria-label="`${$ts('chat.model')}: ${activeAgentDisplay}`">
         <div class="truncate">
           {{ activeAgentDisplay }}
         </div>
@@ -30,25 +35,27 @@ const activeAgentDisplay = computed(() => displayActiveAgent(chatContext.activeA
       side="top"
       class="max-h-[--reka-dropdown-menu-content-available-height] overflow-y-auto"
     >
-      <DropdownMenuLabel>{{ $t('chat.provider.hosted') }}</DropdownMenuLabel>
-      <DropdownMenuSeparator />
-      <AgentSelectorModelItem
-        v-for="[model, modelSettings] of Object.entries(chatContext.hostedProvider.value.models).filter((([_m, v]) => v.enabled))"
-        :key="model"
-        v-bind="{ provider: 'hosted', model, modelSettings }"
-      />
-      <template v-for="[provider, providerSettings] of enabledProviders" :key="provider">
-        <DropdownMenuSeparator />
-        <DropdownMenuLabel class="max-w-72 truncate">
-          {{ providerSettings.custom ? customProviderName(providerSettings.custom, $ts('chat.provider.custom')) : $t(`chat.provider.${provider}`) }}
-        </DropdownMenuLabel>
+      <DropdownMenuRadioGroup v-model="selected">
+        <DropdownMenuLabel>{{ $t('chat.provider.hosted') }}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <AgentSelectorModelItem
-          v-for="[model, modelSettings] of Object.entries(providerSettings.models).filter((([_m, v]) => v.enabled))"
+          v-for="[model, modelSettings] of Object.entries(chatContext.hostedProvider.value.models).filter((([_m, v]) => v.enabled))"
           :key="model"
-          v-bind="{ provider, model, modelSettings }"
+          v-bind="{ provider: 'hosted', model, modelSettings }"
         />
-      </template>
+        <template v-for="[provider, providerSettings] of enabledProviders" :key="provider">
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel class="max-w-72 truncate">
+            {{ providerSettings.custom ? customProviderName(providerSettings.custom, $ts('chat.provider.custom')) : $t(`chat.provider.${provider}`) }}
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <AgentSelectorModelItem
+            v-for="[model, modelSettings] of Object.entries(providerSettings.models).filter((([_m, v]) => v.enabled))"
+            :key="model"
+            v-bind="{ provider, model, modelSettings }"
+          />
+        </template>
+      </DropdownMenuRadioGroup>
     </DropdownMenuContent>
   </DropdownMenu>
 </template>

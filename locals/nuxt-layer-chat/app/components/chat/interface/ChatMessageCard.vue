@@ -25,6 +25,7 @@ const emit = defineEmits<{
 
 const chatContext = useChatContext()
 const { ts } = useI18n()
+const headingId = useId()
 
 const author = computed(() => message.role === 'user'
   ? message.context?.from || ts('pages.chat.userLabel')
@@ -65,6 +66,10 @@ const isGenerating = computed(() =>
     class="group/message flex relative"
     :class="message.role === 'user' ? 'justify-end [@media(hover:none)]:pb-4' : 'justify-start pb-10'"
   >
+    <!-- Screen readers can jump from message to message by their headings. -->
+    <h2 :id="headingId" class="sr-only">
+      {{ author }}
+    </h2>
     <component
       :is="chatContext.insaneUI.value ? LiquidGlassDiv : 'div'"
       class="kit-focus rounded-xl [--c-radius:20px]" :class="[
@@ -75,7 +80,7 @@ const isGenerating = computed(() =>
           ? (message.role === 'user' ? 'bg-secondary/40' : 'bg-primary/10 py-3')
           : message.role === 'user' && 'bg-accent text-accent-foreground rounded-br-sm',
         isEditing && 'w-full',
-      ]" tabindex="0" role="article" :aria-label="author"
+      ]" tabindex="0" role="article" :aria-labelledby="headingId"
     >
       <!-- Editing replaces the rendered text in place, so the thread keeps its shape. -->
       <CardEditMessage
@@ -166,7 +171,7 @@ const isGenerating = computed(() =>
 
     <div
       v-else
-      class="opacity-0 flex gap-1 transition-opacity bottom-2 left-2 absolute [@media(hover:none)]:opacity-100 group-focus-within/message:opacity-100 group-hover/message:opacity-100"
+      class="opacity-0 flex gap-1 transition-opacity bottom-2 left-2 absolute [@media(hover:none)]:opacity-100 group-focus-within/message:opacity-100 group-hover/message:opacity-100 has-[[aria-expanded=true]]:opacity-100"
     >
       <CardCopyButton :message />
       <CardBranchOffButton :message @click="emit('branchOffClicked')" />
@@ -174,6 +179,7 @@ const isGenerating = computed(() =>
       <div class="text-xs text-muted-foreground ml-2 self-center">
         {{ message.model }}
       </div>
+      <ChatMessageTokens v-if="message.usage && !message.isStreaming" :usage="message.usage" />
     </div>
   </div>
 </template>
