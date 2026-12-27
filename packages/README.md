@@ -31,6 +31,8 @@ Scripts that need Rust run through `scripts/with-rust.mjs`, which skips them whe
 
 `rust-toolchain.toml` pins the version of Rust and adds WebAssembly. [rustup](https://rustup.rs/) downloads both at the first use; Rust from elsewhere may lack them.
 
+If your crates also have to build with an older Rust: `trim-paths` in the root `Cargo.toml` stops an older Cargo, such as 1.88, at every command. Remove it there and pass it to the release build, with the pinned version: `cargo build --release --config 'profile.release.trim-paths="all"'`.
+
 A crate that uses another one here names both its `path` and its `version`. Before a release that this `version` excludes, widen it, like `">=0.1, <0.3"` for 0.2.0: with one `Cargo.lock` for all, the release otherwise stops. Raise it when the crate needs something newer: a release doesn't do that.
 
 For other tools, write their commands as the `lint`, `test` and `build` scripts, and install them in `quickcheck.yml` and `release.yml` in `.github/workflows` if GitHub's runners don't have them. In a `turbo.json` like the one of `sample-rust`, name what a build writes as `outputs`, or turn the cache off.
