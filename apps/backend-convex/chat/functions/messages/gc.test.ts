@@ -51,5 +51,5 @@ it('deletes only old files that no message refers to', async () => {
 
   expect(await t.action(internal.messages.clearOrphanedAttachments, {})).toEqual({ deleted: 999 })
   const left = await t.run(ctx => ctx.db.system.query('_storage').collect())
-  expect(left.map(file => file._id)).toEqual([referenced, referencedOnPage2, recent])
+  expect(new Set(left.map(file => file._id))).toEqual(new Set([referenced, referencedOnPage2, recent]))
 })

@@ -22,6 +22,8 @@ export default defineConfig({
   fullyParallel: true,
   // The longest tests need more than the default 30 s on CI's machines.
   timeout: 60_000,
+  // A page takes seconds to load from the dev server on a busy machine.
+  expect: { timeout: 20_000 },
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI
