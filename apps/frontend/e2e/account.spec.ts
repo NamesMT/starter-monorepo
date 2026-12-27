@@ -135,16 +135,16 @@ test('an account keeps its thread and API key, takes both along at sign-out, and
     const request = page.waitForRequest('**/api/chat/stream')
     await send(page, question)
     streamUrl = (await request).url()
-    await expect(page.getByText(ANSWER)).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole('log').getByText(ANSWER)).toBeVisible({ timeout: 30_000 })
   })
   await expect(page).toHaveURL(/\/chat\/\w+/)
   const threadId = page.url().split('/').at(-1) as Id<'threads'>
 
   await test.step('both are there after a reload', async () => {
     await page.reload()
-    await expect(page.getByText(ANSWER)).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole('log').getByText(ANSWER)).toBeVisible({ timeout: 30_000 })
     await send(page, 'Once more')
-    await expect(page.getByText(ANSWER)).toHaveCount(2, { timeout: 30_000 })
+    await expect(page.getByRole('log').getByText(ANSWER)).toHaveCount(2, { timeout: 30_000 })
     expect(provider.keys).toEqual([`Bearer ${API_KEY}`, `Bearer ${API_KEY}`])
   })
 
@@ -160,7 +160,7 @@ test('an account keeps its thread and API key, takes both along at sign-out, and
     const context = await browser.newContext({ baseURL, ignoreHTTPSErrors: true })
     const guestPage = await context.newPage()
     await guestPage.goto(link)
-    await expect(guestPage.getByText(ANSWER)).toHaveCount(2, { timeout: 30_000 })
+    await expect(guestPage.getByRole('log').getByText(ANSWER)).toHaveCount(2, { timeout: 30_000 })
     await expect(guestPage.getByText('You can only read this thread.')).toBeVisible()
     await expect(guestPage.getByRole('button', { name: 'Regenerate' })).toHaveCount(0)
     await context.close()
