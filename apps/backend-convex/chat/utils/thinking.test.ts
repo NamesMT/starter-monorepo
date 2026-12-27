@@ -101,13 +101,15 @@ describe('what a thinking level sends', () => {
     expect((await sentBodies('hosted', 'auto/free', 'off', { status: 400 })).length).toBeGreaterThan(1)
   })
 
-  it('only to the hosted model that takes one', async () => {
+  it('only to the hosted models that take one', async () => {
     vi.stubEnv('OPENROUTER_API_KEY', 'key')
-    const [openRouter, ...others] = await sentBodies('hosted', 'auto/free', 'low')
+    vi.stubEnv('GROQ_API_KEY', 'key')
+    const [openRouter, groq, groqSmall, ...others] = await sentBodies('hosted', 'auto/free', 'low')
 
     expect(openRouter).toMatchObject({
       reasoning: { effort: 'low' },
     })
+    expect([groq.reasoning_effort, groqSmall.reasoning_effort]).toEqual(['low', 'low'])
     expect(others.length).toBeGreaterThan(0)
     expect(JSON.stringify(others)).not.toMatch(/reasoning|thinking/)
   })

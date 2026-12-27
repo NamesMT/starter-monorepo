@@ -8,42 +8,46 @@ import { createOpenAI } from '@ai-sdk/openai'
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
 import { getHostedFreeModel, HOSTED_AUTO_MODEL, HOSTED_FREE_CHAIN, HOSTED_MODELS, isCustomProviderId } from '@local/common/src/chat'
 import { createOpenRouter } from '@openrouter/ai-sdk-provider'
-import { createFallback, defaultShouldRetryThisError } from 'ai-fallback'
+import { createFallback } from 'ai-fallback'
 import { ConvexError } from 'convex/values'
 import { getErrorMessage } from '../../utils/error'
 import { getCustomModel } from './custom-provider'
+import { hostedEndpoint } from './hosted'
 import { providerFetch, withCleanErrors } from './provider-call'
 
-/**
- * Resolves a hosted chain entry to a live language model.
- *
- * Entries declare the env var holding their key, so a keyless provider is just one with no
- * `apiKeyEnv`. A missing key is not fatal: the entry is skipped so the chain still answers
- * from the remaining members.
- */
+/** Resolves a hosted chain entry to a live language model. One without its key is skipped, so the others still answer. */
 function buildHostedModel(entry: HostedFreeModel): LanguageModelV4 | undefined {
-  const apiKey = entry.apiKeyEnv ? process.env[entry.apiKeyEnv] : undefined
-
-  if (entry.apiKeyEnv && !apiKey)
+  const endpoint = hostedEndpoint(entry)
+  if (!endpoint)
     return undefined
 
-  if (entry.baseURL.includes('openrouter.ai'))
-    return withCleanErrors(createOpenRouter({ apiKey, fetch: providerFetch })(entry.modelId), apiKey)
+  const { apiKey, baseURL } = endpoint
+  return withCleanErrors(createHostedModel(entry, { apiKey, baseURL, fetch: providerFetch }), apiKey)
+}
 
-  return withCleanErrors(createOpenAICompatible({
-    name: entry.id,
-    baseURL: entry.baseURL,
-    apiKey,
-    fetch: providerFetch,
+function createHostedModel({ id, modelId }: HostedFreeModel, settings: { apiKey?: string, baseURL: string, fetch: typeof fetch }): LanguageModelV4 {
+  // These two have ways of their own to tell and take back a model's thinking.
+  if (id.startsWith('openrouter/'))
+    return createOpenRouter(settings)(modelId)
+  if (id.startsWith('groq/'))
+    return createGroq(settings)(modelId)
+
+  return createOpenAICompatible({
+    ...settings,
+    name: id,
     // Some only count tokens when asked to. Custom providers are not asked, as a strict one could refuse it.
     includeUsage: true,
-  })(entry.modelId), apiKey)
+    // Cloudflare otherwise ends some models' replies after 256.
+    transformRequestBody: body => id.startsWith('cloudflare/')
+      ? { ...body, max_tokens: body.max_tokens ?? 4096 }
+      : body,
+  })(modelId)
 }
 
 /**
  * The hosted free chain with automatic failover.
  *
- * Extra free capacity comes from keyless members rather than more OpenRouter `:free` models:
+ * Extra free capacity comes from other providers rather than more OpenRouter `:free` models:
  * OpenRouter's free budget is account-wide (50/day), so additional models there add no quota.
  * `retryAfterOutput` is off because a stream that already emitted text cannot be retried
  * without the client seeing two partial answers.
@@ -68,8 +72,8 @@ export function getHostedModel(model: string): LanguageModel {
   return createFallback({
     models,
     retryAfterOutput: false,
-    // Also when a model refuses something that the next one takes, or is not sent, such as a thinking level.
-    shouldRetryThisError: error => defaultShouldRetryThisError(error) || [400, 404, 422].includes((error as { statusCode?: number }).statusCode!),
+    // Whatever it is, as nobody saw anything of this model yet and the next one may do. Not after a stop.
+    shouldRetryThisError: error => error?.name !== 'AbortError',
     onError: (error, modelId) => {
       console.warn(`[chat] hosted model "${modelId}" failed, trying the next in the chain:`, getErrorMessage(error))
     },

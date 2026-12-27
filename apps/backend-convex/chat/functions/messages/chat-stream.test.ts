@@ -289,15 +289,6 @@ describe('a request whose model cannot run', () => {
         content: 'Q1 edited',
       },
     ],
-    [
-      'edit with an unknown hosted model',
-      {
-        provider: 'hosted',
-        model: 'nope',
-        editMessageId: 'u1',
-        content: 'Q1 edited',
-      },
-    ],
   ])('leaves the thread untouched: %s', async (_name, fields) => {
     const before = structuredClone(rows)
 
@@ -678,6 +669,15 @@ it('a reply keeps the tokens its provider counted, until it is generated again',
   expect(usageOf((await post(regenerate)).text)).toBeUndefined()
   expect(texts()[1]).toBe('again')
   expect(rows[1]!.usage).toBeUndefined()
+})
+
+it('a reply of a hosted model that is gone can be generated again, by another one', async () => {
+  rows[3]!.model = 'gone/model'
+  respond = () => openAiStream('whole')
+  await post({ provider: 'hosted', model: 'gone/model', regenerateMessageId: 'a2' })
+
+  expect(outbound.length).toBeGreaterThan(0)
+  expect(rows[3]!.model).toBe('auto/free')
 })
 
 it('a failed tool call is no failure of the reply', async () => {

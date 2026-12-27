@@ -277,6 +277,8 @@ export const restartStreamingMessage = internalMutation({
   args: {
     messageId: v.id('messages'),
     streamId: v.string(),
+    /** Another one than before, if that is gone. */
+    model: v.string(),
   },
   handler: async (ctx, args) => {
     const message = await ctx.db.get('messages', args.messageId)
@@ -290,6 +292,7 @@ export const restartStreamingMessage = internalMutation({
     await ctx.db.patch('messages', args.messageId, {
       isStreaming: true,
       streamId: args.streamId,
+      model: args.model,
       awaitingOutput: {},
       cancelRequested: undefined,
       stoppedStreamId: undefined,

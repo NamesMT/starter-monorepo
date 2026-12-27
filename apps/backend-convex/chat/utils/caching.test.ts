@@ -40,8 +40,6 @@ describe('cachingStrategyFor', () => {
   })
 
   it('leaves the hosted free chain untouched', () => {
-    // The chain is a metered OpenRouter free model plus two keyless OpenAI-compatible
-    // endpoints. None is Anthropic, so there is nothing to mark.
     expect(cachingStrategyFor('hosted')).toBe('none')
   })
 

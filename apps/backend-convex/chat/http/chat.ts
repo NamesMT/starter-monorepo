@@ -14,6 +14,7 @@ import { cors } from 'hono/cors'
 import { internal } from '../../convex/_generated/api'
 import { assertThreadOwner } from '../functions/threads/utils'
 import { getAgentModel, getHostedAttachmentAccept } from '../utils/agent'
+import { resolveHostedModel } from '../utils/hosted'
 import { buildModelMessages } from '../utils/message'
 import { rateLimiter } from '../utils/rate-limiter'
 import { openApiKey, sealApiKey } from '../utils/sealed-key'
@@ -50,7 +51,13 @@ chatApp
 
     const args: PrepareArgs = {
       ctx: c.env,
-      request: { ...request, apiKey },
+      request: {
+        ...request,
+        apiKey,
+        model: request.provider === 'hosted'
+          ? resolveHostedModel(request.model)
+          : request.model,
+      },
       thread,
       userIdentity,
     }
@@ -113,7 +120,10 @@ async function prepareRegenerate({ ctx, request, thread, userIdentity }: Prepare
 
   // The reply keeps its own provider, so a key for any other one must not reach it. The
   // hosted chain never uses the caller's key.
-  const { provider, model } = target
+  const { provider } = target
+  const model = provider === 'hosted'
+    ? resolveHostedModel(target.model)
+    : target.model
   if (provider !== 'hosted' && provider !== request.provider)
     throw new ConvexError({ status: 400, msg: `This reply can only be regenerated with "${provider}" and its API key` })
 
@@ -123,10 +133,10 @@ async function prepareRegenerate({ ctx, request, thread, userIdentity }: Prepare
   // Only the turns before this reply: it is answering the message that prompted it, so
   // including later messages would make the model reply to the newest one instead.
   const history = await ctx.runQuery(internal.messages.historyBefore, { messageId: target._id })
-  const messagesContext = await buildPrompt(ctx, history, attachmentAcceptOf(request, target))
+  const messagesContext = await buildPrompt(ctx, history, attachmentAcceptOf(request, { provider, model }))
 
   const streamId = newStreamId()
-  await ctx.runMutation(internal.messages.restartStreamingMessage, { messageId: target._id, streamId })
+  await ctx.runMutation(internal.messages.restartStreamingMessage, { messageId: target._id, streamId, model })
 
   return {
     provider,

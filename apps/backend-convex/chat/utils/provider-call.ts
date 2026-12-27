@@ -29,7 +29,7 @@ export const providerFetch: typeof fetch = async (input, init) => {
 }
 
 /**
- * The same model, whose errors have neither its key nor what was sent. They are logged, streamed and
+ * The same model, whose errors have neither its key, its account nor what was sent. They are logged, streamed and
  * stored in the thread, which a share link opens.
  */
 export function withCleanErrors(model: LanguageModelV4, key: string | undefined): LanguageModelV4 {
@@ -39,7 +39,10 @@ export function withCleanErrors(model: LanguageModelV4, key: string | undefined)
     : spellingsOf(secret)
 
   function redactText(text: string) {
-    return spellings.reduce((redacted, spelling) => redacted.replaceAll(spelling, '[key removed]'), text)
+    return spellings
+      .reduce((redacted, spelling) => redacted.replaceAll(spelling, '[key removed]'), text)
+      // Groq and OpenAI name the account that reached its limit.
+      .replace(/\borg[-_][a-z0-9]{10,}/gi, '[organization removed]')
   }
 
   /** Every text in a value. JSON is never changed as text: a key in it can be escaped, or be a number. */

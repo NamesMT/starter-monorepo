@@ -16,14 +16,22 @@ export function thinkingSettings(provider: string, level: ThinkingLevel | undefi
     ? 'none'
     : level
 
-  // OpenRouter's package ignores `reasoning`. Of the hosted models only OpenRouter's takes a level, and the
-  // others of the chain must not get one: they could refuse it.
+  // OpenRouter's package ignores `reasoning`. Of the hosted models only OpenRouter's and Groq's take a level,
+  // and the others of the chain must not get one: they could refuse it.
   if (provider === 'openrouter' || provider === 'hosted') {
     return {
       providerOptions: {
         openrouter: {
           reasoning: { effort: reasoning },
         },
+        // Its hosted models cannot do without.
+        ...(provider === 'hosted' && {
+          groq: {
+            reasoningEffort: level === 'off'
+              ? 'low'
+              : level,
+          },
+        }),
       },
     }
   }

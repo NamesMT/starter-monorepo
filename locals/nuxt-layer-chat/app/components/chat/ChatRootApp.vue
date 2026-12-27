@@ -4,6 +4,8 @@ import type { Doc } from 'backend-convex/convex/_generated/dataModel'
 import { getHostedProvider, HOSTED_DEFAULT_MODEL } from '@local/common/src/chat'
 import { keyBy } from '@namesmt/utils'
 import { useIDBKeyval } from '@vueuse/integrations/useIDBKeyval'
+import { api } from 'backend-convex/convex/_generated/api'
+import { useConvexQuery } from 'convex-vue'
 import { SidebarProvider } from '#layers/nuxt-layer-common/app/lib/shadcn/components/ui/sidebar'
 
 // Before the settings are read, which then have no keys any more.
@@ -66,8 +68,9 @@ watch(() => nuxtApp.$auth.user?.id, (_, accountId) => accountId && closeAccount(
 onScopeDispose(nuxtApp.hook('auth:signOut', closeAccount))
 
 // ## Agents
-// TODO: load from backend
-const hostedProvider = computed<HostedProvider>(() => getHostedProvider())
+// All of them until the server has answered.
+const { data: usableModels } = useConvexQuery(api.messages.hostedModels, {})
+const hostedProvider = computed<HostedProvider>(() => getHostedProvider(usableModels.value ?? undefined))
 
 const apiKeyOwner = computed(() => currentKeyOwner(nuxtApp.$auth))
 const apiKeys = computed(() => keysOf(apiKeyOwner.value))

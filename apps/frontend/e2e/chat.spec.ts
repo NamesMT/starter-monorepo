@@ -1069,7 +1069,11 @@ test('a thread can be downloaded', async ({ page }) => {
 })
 
 test('a thinking level is sent with each message, and kept for its model', async ({ page }) => {
-  const { composer } = await openChat(page, '/chat/a')
+  const { composer } = await openChat(page, '/chat/a', {
+    answers: {
+      'messages:hostedModels': () => ['auto/free', 'pollinations/openai'],
+    },
+  })
   const level = page.getByRole('button', { name: 'Thinking level' })
   const sentLevels = () => page.evaluate(() => (window as any).chat.requests.map(({ modelOptions }: any) => modelOptions.thinking))
   await level.click()
@@ -1086,7 +1090,9 @@ test('a thinking level is sent with each message, and kept for its model', async
   await expect(level).toHaveAccessibleName('Thinking level: High')
 
   await page.getByRole('button', { name: 'auto/free' }).click()
-  await page.getByRole('menuitemradio', { name: 'ovh/llama' }).click()
+  // Without its key, the server does not offer it.
+  await expect(page.getByRole('menuitemradio', { name: 'groq' })).toHaveCount(0)
+  await page.getByRole('menuitemradio', { name: 'pollinations' }).click()
   await expect(level).toBeHidden()
 })
 

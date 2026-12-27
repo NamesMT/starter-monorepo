@@ -372,7 +372,7 @@ export const CHAT_INPUT_LIMITS = {
  */
 export interface HostedFreeModel extends CommonModelSettings {
   id: string
-  /** OpenAI-compatible base URL. */
+  /** OpenAI-compatible base URL. `{NAME}` in it is the value of that environment variable. */
   baseURL: string
   /** Model id sent to that endpoint. */
   modelId: string
@@ -385,10 +385,9 @@ export interface HostedFreeModel extends CommonModelSettings {
 /**
  * The ordered free chain behind `auto/free`.
  *
- * Order is the failover order, and it is deliberate: the metered OpenRouter entry first
- * (best quality while its daily budget lasts), then the keyless endpoints, which need no
- * credential and so keep answering when that budget is spent. `ai-fallback` walks this list
- * on a retryable error (429, 5xx, auth) and returns to the top after a cooldown.
+ * Order is the failover order: those with a daily budget first, best first, then the slow one that
+ * needs no key and so answers when the others have none or have spent theirs. `ai-fallback` walks this
+ * list until one answers.
  */
 export const HOSTED_FREE_CHAIN: HostedFreeModel[] = [
   {
@@ -402,20 +401,41 @@ export const HOSTED_FREE_CHAIN: HostedFreeModel[] = [
     tools: true,
   },
   {
+    id: 'groq/gpt-oss-120b',
+    baseURL: 'https://api.groq.com/openai/v1',
+    modelId: 'openai/gpt-oss-120b',
+    apiKeyEnv: 'GROQ_API_KEY',
+    canThink: true,
+    enabled: true,
+    attachments: [],
+    tools: true,
+  },
+  {
+    id: 'cloudflare/gemma-4-26b',
+    baseURL: 'https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1',
+    modelId: '@cf/google/gemma-4-26b-a4b-it',
+    apiKeyEnv: 'CLOUDFLARE_AI_TOKEN',
+    enabled: true,
+    attachments: [],
+    tools: true,
+  },
+  {
+    id: 'groq/gpt-oss-20b',
+    baseURL: 'https://api.groq.com/openai/v1',
+    modelId: 'openai/gpt-oss-20b',
+    apiKeyEnv: 'GROQ_API_KEY',
+    canThink: true,
+    enabled: true,
+    attachments: [],
+    tools: true,
+  },
+  {
     id: 'pollinations/openai',
     baseURL: 'https://text.pollinations.ai/v1',
     modelId: 'openai',
     enabled: true,
     attachments: [],
     tools: true,
-  },
-  {
-    id: 'ovh/llama-3.3-70b',
-    baseURL: 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1',
-    modelId: 'Meta-Llama-3_3-70B-Instruct',
-    enabled: true,
-    attachments: [],
-    tools: false,
   },
 ]
 
@@ -427,8 +447,7 @@ export const HOSTED_AUTO_MODEL = 'auto/free'
  * capability checks cannot drift apart.
  *
  * Any member of the chain may end up answering for `auto/free`, so it takes only the attachments
- * all of them do: none. Pick a specific model to send an image. Tools are offered although the last
- * member may ignore them, as an answer without them is still an answer.
+ * all of them do: none. Pick a specific model to send an image.
  */
 export const HOSTED_MODELS: Record<string, CommonModelSettings> = {
   [HOSTED_AUTO_MODEL]: {
@@ -462,11 +481,15 @@ export const HOSTED_DEFAULT_MODEL = HOSTED_AUTO_MODEL
 /**
  * Builds the hosted provider descriptor. A function rather than a constant so each
  * caller gets its own object to hand to reactive state.
+ *
+ * `usable`: only these models, as the others lack their key.
  */
-export function getHostedProvider(): HostedProvider {
+export function getHostedProvider(usable?: string[]): HostedProvider {
   return {
     enabled: true,
-    models: HOSTED_MODELS,
+    models: usable
+      ? Object.fromEntries(Object.entries(HOSTED_MODELS).filter(([id]) => usable.includes(id)))
+      : HOSTED_MODELS,
     default: HOSTED_DEFAULT_MODEL,
   }
 }

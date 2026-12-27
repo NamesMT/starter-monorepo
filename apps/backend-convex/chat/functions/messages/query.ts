@@ -1,5 +1,6 @@
 import { ConvexError, v } from 'convex/values'
 import { query } from '../../../convex/_generated/server'
+import { usableHostedModels } from '../../utils/hosted'
 import { assertThreadAccess } from '../threads/utils'
 import { countMessages, toClientMessage } from './utils'
 
@@ -88,4 +89,10 @@ export const get = query({
 
     return await toClientMessage(ctx, message)
   },
+})
+
+/** The hosted models whose keys this deployment has, so that the site only offers those. */
+export const hostedModels = query({
+  args: {},
+  handler: async () => usableHostedModels(),
 })

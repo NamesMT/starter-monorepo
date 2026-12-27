@@ -40,7 +40,9 @@ vi.mock('@vueuse/integrations/useIDBKeyval', () => ({
   },
 }))
 vi.mock('convex-vue', () => ({
-  useConvexQuery: () => convexQuery.current,
+  useConvexQuery: () => convexQuery.current ?? {
+    data: ref(),
+  },
 }))
 vi.mock('#layers/nuxt-layer-chat/app/components/chat/ChatGlobalsProvider.vue', () => ({
   useChatGlobalsContext: () => ({}),

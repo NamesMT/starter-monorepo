@@ -27,6 +27,7 @@ Set these on the deployment with `pnpm -F=backend-convex exec convex env set <NA
 | Variable | Purpose |
 | --- | --- |
 | `OPENROUTER_API_KEY` | Keyed member of the hosted free chain (`openrouter/free`), also writes the titles of new threads. |
+| `GROQ_API_KEY`, `CLOUDFLARE_ACCOUNT_ID` with `CLOUDFLARE_AI_TOKEN` | More members of that chain: [`docs/CHAT.md`](../../docs/CHAT.md#the-hosted-free-tier). |
 | `CHAT_KEY_SECRET` | Lets browsers keep the API keys that users enter, encrypted. Without it, new ones are gone when the page is reloaded. How to make one: [`docs/CHAT.md`](../../docs/CHAT.md#users-own-api-keys). |
 | `CHAT_CUSTOM_PROVIDERS` | `off` refuses providers that users add by URL. Default: `on`. |
 | `CHAT_PRIVATE_PROVIDER_ORIGINS` | Origins those may have although they are not public `https://` ones, comma-separated, like `http://127.0.0.1:11434` for Ollama. See [`docs/CHAT.md`](../../docs/CHAT.md#custom-providers). |
@@ -37,11 +38,9 @@ Users bring the keys of the other providers themselves; a key set here is not us
 
 Prompt caching needs no variable: Anthropic markers and OpenAI's cache key are derived per
 request. Only Anthropic's API needs explicit markers, so caching is inert on
-the keyless hosted members by design — see [`docs/CHAT.md`](../../docs/CHAT.md#prompt-caching).
+the hosted members by design — see [`docs/CHAT.md`](../../docs/CHAT.md#prompt-caching).
 
-The hosted free chain in `@local/common` also has **keyless** members (Pollinations, OVH) that need
-no variable at all, so a deployment with no AI keys still answers. A member whose `apiKeyEnv` is
-unset is skipped rather than failing the request. See [`docs/CHAT.md`](../../docs/CHAT.md#the-hosted-free-tier).
+Without any AI key the hosted chain still answers, slowly, through a member that needs none. See [`docs/CHAT.md`](../../docs/CHAT.md#the-hosted-free-tier).
 
 ## Where code goes
 

@@ -31,8 +31,7 @@ export type CachingStrategy = 'anthropic-explicit' | 'openai-key' | 'none'
  * - `openrouter`, `google` and `groq` cache implicitly with no marker surface. OpenRouter's
  *   `cache_control` is documented for Anthropic models only and our OpenRouter traffic is a
  *   free auto-router, so it is left alone.
- * - `hosted` is a metered free OpenRouter model plus two keyless OpenAI-compatible endpoints,
- *   none of which is Anthropic, so there is nothing to mark.
+ * - None of the `hosted` models is Anthropic's, so there is nothing to mark.
  */
 export function cachingStrategyFor(provider: string): CachingStrategy {
   switch (provider) {

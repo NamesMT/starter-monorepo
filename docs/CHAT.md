@@ -196,7 +196,7 @@ wire level: a wrong marker gives no error, only a request that caches nothing.
 | `google`, `groq` | None | Cache implicitly, no marker surface |
 | `openrouter` | None | Its `cache_control` is documented for Anthropic models only; our traffic is a free auto-router |
 | Custom OpenAI-compatible | None | Whatever the endpoint does by itself |
-| `hosted` | None | A metered free OpenRouter model plus two keyless OpenAI-compatible endpoints — none is Anthropic |
+| `hosted` | None | None of its models is Anthropic's |
 
 Anthropic allows **4 markers per request** and silently discards the excess, so two are placed:
 the system message (identical every turn) and the last message. The second advances each turn,
@@ -206,7 +206,7 @@ Two things that look right and are not:
 
 - A *call-level* `anthropic.cacheControl` is **not** these markers. It produces a top-level
   `cache_control`, which is Anthropic's separate automatic-caching mode.
-- Unknown `providerOptions` namespaces are dropped rather than forwarded, so marking the keyless
+- Unknown `providerOptions` namespaces are dropped rather than forwarded, so marking the hosted
   members would be inert — they are asserted byte-clean instead.
 
 Anthropic also has a minimum length, so nothing is cached on a short thread. The log of each finished
@@ -218,35 +218,23 @@ reply shows what was (`cacheRead=`/`cacheWrite=`); hosted models always show `ca
 in `@local/common` holds the ordered members; the server builds them into one `ai-fallback` model
 and `getAgentModel` returns it when the selection is `auto/free`.
 
-Order matters and is deliberate:
+| Order | Models | Free per day (checked 2026-12-27) | Variables |
+| --- | --- | --- | --- |
+| 1 | `openrouter/free` | 50 requests, for all its free models together | `OPENROUTER_API_KEY` |
+| 2, 4 | `groq/gpt-oss-120b`, `groq/gpt-oss-20b` | 100 requests and 200,000 tokens each, 10 requests and 8,000 tokens a minute | `GROQ_API_KEY`, from [its console](https://console.groq.com/keys) |
+| 3 | `cloudflare/gemma-4-26b` | 10,000 neurons, about 500 short messages. **On a paid Workers plan, more is billed** | `CLOUDFLARE_ACCOUNT_ID`, and as `CLOUDFLARE_AI_TOKEN` a token with only the permissions Workers AI Read and Edit ([how](https://developers.cloudflare.com/workers-ai/get-started/rest-api/)) |
+| 5 | `pollinations/openai` | No key. Slow: about one reply every 45 seconds for a server, which other deployments on Convex can share | |
 
-1. `openrouter/free` — metered, best quality, tried first while its budget lasts.
-2. `pollinations/openai` — **keyless**, so it keeps answering once a metered key is spent.
-3. `ovh/llama-3.3-70b` — **keyless**, a second independent provider.
+Set them with `pnpm -F=backend-convex exec convex env set`, for production with `--prod`. A model whose variables are missing is
+skipped and not offered, so a fresh clone still answers. A real project should set at least one key: the last one is best effort and
+can change or end without notice.
 
-`ai-fallback` moves to the next member on a retryable error (429, 5xx, auth) and returns to the
-top after a cooldown. `retryAfterOutput` is off: a stream that already emitted text cannot be
-retried without the user seeing two partial answers.
+`ai-fallback` moves to the next member on any error before the first output. `retryAfterOutput` is off: a stream that already
+emitted text cannot be retried without the user seeing two partial answers. `auto/free` takes only the attachments **every** member
+takes, which is none: pick a specific model to send a file.
 
-### Why keyless members rather than more OpenRouter models
-
-OpenRouter's free allowance is **account-wide, not per-model** — 50 requests/day for the whole
-account, shared by every `:free` model (its `/api/v1/key` shows the count). Adding more `:free` models there adds no
-capacity. Additional capacity has to come from a different provider, which is why the chain
-includes keyless endpoints that need no credential at all.
-
-OVH offers no tools here, and is rate-limited to
-2 requests/minute per IP, which is why it sits last and why a retryable 429 is what the failover
-is for.
-
-`auto/free` takes only the attachments **every** member takes, which is none: pick a specific model to
-send a file. Tools are offered whenever the answering member can use them, so OVH may answer without.
-
-The keyless members are best effort: they can change or disappear without notice. A real project should
-set `OPENROUTER_API_KEY`.
-
-Entries declare an optional `apiKeyEnv`. A missing key skips that member rather than failing the
-request, so a fresh clone with no provider keys still answers from the keyless members.
+**Before you add another,** read its terms: many free tiers don't allow a public site. Google's Gemini may not serve visitors from
+the EEA, Switzerland or the UK on its free tier, those of NVIDIA and Cohere are only for trials, and some gateways train on the messages.
 
 ## Reclaiming orphaned attachments
 

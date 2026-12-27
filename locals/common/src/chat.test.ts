@@ -47,6 +47,10 @@ describe('hosted provider definition', () => {
     expect(provider.models).toBe(HOSTED_MODELS)
   })
 
+  it('leaves out the models that lack their key', () => {
+    expect(Object.keys(getHostedProvider([HOSTED_AUTO_MODEL, 'pollinations/openai']).models)).toEqual([HOSTED_AUTO_MODEL, 'pollinations/openai'])
+  })
+
   it('gives each caller an independent top-level object', () => {
     expect(getHostedProvider()).not.toBe(getHostedProvider())
   })
