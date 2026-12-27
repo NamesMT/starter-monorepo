@@ -42,11 +42,11 @@ it('logs an error of the site, marked as such', async () => {
 
 it('leaves out queries, tokens, API keys and control characters', async () => {
   const send = await start()
-  await send({ ...report, page: '/\u009B2J', error: 'Failed: https://site.test/chat/a?lockerKey=secret and https://site.test/#secret, eyJhbGci.eyJzdWIi.secret, sk-proj-secret0123456789 \u001B[2J' })
+  await send({ ...report, page: '/\u009B2J', error: 'Failed: https://site.test/orders/a?token=secret and https://site.test/#secret, eyJhbGci.eyJzdWIi.secret, sk-proj-secret0123456789 \u001B[2J' })
 
   const [{ error, browser }] = lines()
   expect(browser.page).toBe('/ 2J')
-  expect(error).toBe('Failed: https://site.test/chat/a and https://site.test/ <token>, <key>  [2J')
+  expect(error).toBe('Failed: https://site.test/orders/a and https://site.test/ <token>, <key>  [2J')
 })
 
 it('refuses what is no report', async () => {

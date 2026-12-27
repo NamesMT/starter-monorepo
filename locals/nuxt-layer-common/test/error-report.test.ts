@@ -63,9 +63,9 @@ describe('the plugin', () => {
       onError: (listener: (error: unknown) => void) => { hooks.router = listener },
       currentRoute: {
         value: {
-          path: '/chat/secret',
+          path: '/orders/secret',
           matched: [
-            { path: '/chat/:all(.*)*' },
+            { path: '/orders/:id()' },
           ],
         },
       },
@@ -97,7 +97,7 @@ describe('the plugin', () => {
     listeners.error!({ error: null })
 
     expect(post).toHaveBeenCalledExactlyOnceWith({
-      json: { error: error.stack, page: '/chat/:all(.*)*', build: 'b1' },
+      json: { error: error.stack, page: '/orders/:id()', build: 'b1' },
     }, {
       init: { credentials: 'omit', keepalive: true },
     })
