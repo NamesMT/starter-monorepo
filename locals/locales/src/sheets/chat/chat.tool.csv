@@ -1,0 +1,7 @@
+KEY,Description,en,es,fr,ru,vi,zh-CN
+chat.tool.error,,Error,Error,Erreur,Ошибка,Lỗi,错误
+chat.tool.input,,Input,Entrada,Entrée,Ввод,Đầu vào,输入
+chat.tool.output,,Output,Salida,Sortie,Вывод,Đầu ra,输出
+chat.tool.state.call,,calling,llamando,appel en cours,вызов,đang gọi,调用中
+chat.tool.state.error,,failed,falló,échec,ошибка,thất bại,失败
+chat.tool.state.result,,done,hecho,terminé,готово,xong,完成

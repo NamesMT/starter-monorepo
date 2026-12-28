@@ -1,0 +1,9 @@
+KEY,Description,en,es,fr,ru,vi,zh-CN
+chat.typeYourMessageHere,,Type your message here...,Escribe tu mensaje aquí...,Tapez votre message ici...,Введите ваше сообщение здесь...,Nhập tin nhắn của bạn tại đây...,在这里输入你的消息...
+chat.stopGenerating,,Stop generating,Detener la generación,Arrêter la génération,Остановить генерацию,Dừng tạo phản hồi,停止生成
+chat.model,Before the name of the selected model,Model,Modelo,Modèle,Модель,Mô hình,模型
+chat.scrollToTop,,Scroll to top,Ir al principio,Aller en haut,Прокрутить вверх,Cuộn lên đầu,滚动到顶部
+chat.scrollToBottom,,Scroll to bottom,Ir al final,Aller en bas,Прокрутить вниз,Cuộn xuống cuối,滚动到底部
+chat.attachFiles,,Attach files,Adjuntar archivos,Joindre des fichiers,Прикрепить файлы,Đính kèm tệp,添加附件
+chat.removeAttachment,,Remove {name},Quitar {name},Retirer {name},Убрать {name},Bỏ {name},移除 {name}
+chat.send,,Send message,Enviar mensaje,Envoyer le message,Отправить сообщение,Gửi tin nhắn,发送消息

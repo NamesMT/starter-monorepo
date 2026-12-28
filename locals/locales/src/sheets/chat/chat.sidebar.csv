@@ -1,0 +1,9 @@
+KEY,Description,en,es,fr,ru,vi,zh-CN
+chat.sidebar.newChat,,New Chat,Nuevo chat,Nouvelle conversation,Новый чат,Cuộc trò chuyện mới,新建聊天
+chat.sidebar.search.placeholder,,Search chats...,Buscar chats...,Rechercher des conversations...,Поиск чатов...,Tìm kiếm cuộc trò chuyện...,搜索聊天...
+chat.sidebar.threads.empty,,No chats yet.,No hay chats todavía.,Pas encore de conversations.,Чатов пока нет.,Chưa có cuộc trò chuyện nào.,尚无聊天记录。
+chat.sidebar.threads.loading,,Loading threads...,Cargando conversaciones...,Chargement des conversations...,Загрузка бесед...,Đang tải các cuộc trò chuyện...,正在加载对话...
+chat.sidebar.search.clear,,Clear search,Borrar búsqueda,Effacer la recherche,Очистить поиск,Xóa tìm kiếm,清除搜索
+chat.sidebar.search.found,Said by screen readers,Chats found: {count},Chats encontrados: {count},Conversations trouvées : {count},Найдено чатов: {count},Số cuộc trò chuyện tìm thấy: {count},找到 {count} 个聊天
+chat.sidebar.search.notFound,,No chats found.,No se encontraron chats.,Aucune conversation trouvée.,Чаты не найдены.,Không tìm thấy cuộc trò chuyện nào.,未找到聊天。
+chat.sidebar.threads.title,Name of the list for screen readers,Chats,Chats,Conversations,Чаты,Các cuộc trò chuyện,聊天

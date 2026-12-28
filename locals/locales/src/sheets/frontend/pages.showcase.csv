@@ -1,0 +1,3 @@
+KEY,Description,en,es,fr,ru,vi,zh-CN
+pages.showcase.description,Description of the page for search engines,"The buttons, fields, dialogs and other parts that all sites of this repository share.","Los botones, campos, diálogos y demás elementos que comparten todos los sitios de este repositorio.","Les boutons, champs, boîtes de dialogue et autres éléments communs à tous les sites de ce dépôt.","Кнопки, поля, диалоговые окна и другие элементы, общие для всех сайтов этого репозитория.","Các nút, ô nhập, hộp thoại và những thành phần khác dùng chung cho mọi trang web trong kho mã nguồn này.",本仓库所有网站共用的按钮、输入框、对话框及其他组件。
+pages.showcase.title,,Showcase,Muestrario,Vitrine,Витрина,Trưng bày,组件展示

@@ -1,0 +1,4 @@
+KEY,Description,en,es,fr,ru,vi,zh-CN
+chat.components.chatSearchDialog.enterToSend.p2,,to start new chat,para iniciar nuevo chat,pour démarrer une nouvelle conversation,чтобы начать новый чат,để bắt đầu cuộc trò chuyện mới,开始新聊天
+chat.components.chatSearchDialog.noResultsFound,,No results found.,No se encontraron resultados.,Aucun résultat trouvé.,Результаты не найдены.,Không tìm thấy kết quả nào.,未找到结果。
+chat.components.chatSearchDialog.placeholder,,Select or enter a message for a new chat!,¡Selecciona o introduce un mensaje para un nuevo chat!,Sélectionnez ou saisissez un message pour une nouvelle conversation !,Выберите или введите сообщение для нового чата!,Chọn hoặc nhập tin nhắn cho cuộc trò chuyện mới!,选择或输入一条消息以开始新的聊天！

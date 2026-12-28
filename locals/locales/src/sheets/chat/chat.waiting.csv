@@ -1,0 +1,4 @@
+KEY,Description,en,es,fr,ru,vi,zh-CN
+chat.waiting.title,Above a message that was sent while a reply is still being written,Sent when the reply ends,Se enviará cuando termine la respuesta,Envoi à la fin de la réponse,"Отправится, когда закончится ответ",Sẽ gửi khi phản hồi kết thúc,回复结束后发送
+chat.waiting.sendNow,Sends the waiting message without waiting for the reply,Send now,Enviar ahora,Envoyer maintenant,Отправить сейчас,Gửi ngay,立即发送
+chat.waiting.remove,Discards the waiting message,Remove message,Eliminar mensaje,Supprimer le message,Удалить сообщение,Xóa tin nhắn,移除消息

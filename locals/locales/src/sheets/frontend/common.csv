@@ -1,0 +1,14 @@
+KEY,Description,en,es,fr,ru,vi,zh-CN
+cancel,,Cancel,Cancelar,Annuler,Отмена,Huỷ Bỏ,取消
+close,,Close,Cerrar,Fermer,Закрыть,Đóng,关闭
+menu,Name of the sidebar on phones for screen readers,Menu,Menú,Menu,Меню,Menu,菜单
+toggleSidebar,,Toggle Sidebar,Mostrar u ocultar la barra lateral,Afficher ou masquer la barre latérale,Показать или скрыть боковую панель,Ẩn hoặc hiện thanh bên,显示或隐藏侧边栏
+confirm,,Confirm,Confirmar,Confirmer,Подтвердить,Xác nhận,确认
+continue,,Continue,Continuar,Continuer,Продолжить,Tiếp tục,继续
+language,,Language,Idioma,Langue,Язык,Ngôn ngữ,语言
+mainNavigation,Names the header's links for screen readers,Main navigation,Navegación principal,Navigation principale,Основная навигация,Điều hướng chính,主导航
+signInFailed,Shown after coming back from a sign-in that was cancelled or failed,Sign-in was not completed,No se completó el inicio de sesión,La connexion n'a pas abouti,Вход не завершён,Đăng nhập chưa hoàn tất,登录未完成
+signInNotConfigured,Shown on the disabled sign-in button of a site without sign-in,Sign-in is not set up,El inicio de sesión no está configurado,La connexion n'est pas configurée,Вход не настроен,Đăng nhập chưa được thiết lập,尚未设置登录功能
+skipToContent,"First link of a page, shown on keyboard focus",Skip to content,Saltar al contenido,Aller au contenu,Перейти к содержимому,Bỏ qua đến nội dung,跳到内容
+nickname,,Nickname,Apodo,Pseudo,Никнейм,Biệt danh,昵称
+tryAgain,Button that starts sign-in again,Try again,Reintentar,Réessayer,Повторить,Thử lại,重试

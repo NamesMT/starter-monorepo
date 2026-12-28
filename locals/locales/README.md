@@ -4,10 +4,12 @@ The translations of every app, kept in CSV sheets and converted to JSON by [spre
 
 | Sheet in `src/sheets` | Used by |
 | --- | --- |
-| `i18n.csv` | All apps |
-| `frontend/i18n.csv` | The frontends |
-| `chat/i18n.csv` | The chat layer; part of the frontends' JSON |
-| `backend/i18n.csv` | `backend` |
+| `*.csv` | All apps |
+| `frontend/*.csv` | The frontends |
+| `chat/*.csv` | The chat layer; part of the frontends' JSON |
+| `backend/*.csv` | `backend` |
+
+Name each sheet after the first part of its keys (`errorPage.home` → `errorPage.csv`). For `pages`, `components` and `chat`, use two parts when a third follows (`pages.home.hero.title` → `pages.home.csv`). Keys without a dot go in `common.csv`. Copy the header from a nearby sheet when creating a file.
 
 * **Change or add a text:** edit the sheet. The dev server picks it up, and `build` converts it again. Translate it as [AGENTS.md](../../AGENTS.md#translations) says. Projects with human translators can use Tolgee or Crowdin, which both support CSV with one column per language; Tolgee drops the `Description` column and renames `KEY`, so restore both.
 * **Add a language:**

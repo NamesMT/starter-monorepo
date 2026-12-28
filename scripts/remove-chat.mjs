@@ -141,13 +141,12 @@ const edits = [
 
   [
     'locals/locales/entry.ts',
-    ['frontend|backend|chat/', 'frontend|backend/'],
     ['the shared (global) and chat buckets', 'the shared (global) bucket'],
-    [`, 'chat/i18n.csv'`, ''],
+    [`, 'chat/*.csv'`, ''],
   ],
   [
     'locals/locales/README.md',
-    ...dropMentions('`chat/i18n.csv`'),
+    ...dropMentions('`chat/*.csv`'),
   ],
 
   [

@@ -16,16 +16,21 @@ function placeholdersOf(text: string) {
 it('translations have the placeholders of the English text', async () => {
   const outDir = await mkdtemp(path.join(tmpdir(), 'locales-'))
   try {
-    await scanConvert({ outDir, preserveStructure: true, failOnError: true }, sheetsDir)
+    await scanConvert({
+      outDir,
+      include: '**/*.csv',
+      preserveStructure: true,
+      failOnError: true,
+    }, sheetsDir)
     const read = async (file: string): Promise<Record<string, string>> => JSON.parse(await readFile(path.join(outDir, file), 'utf8'))
 
     const files = await readdir(outDir, { recursive: true })
-    const sheets = (await readdir(sheetsDir, { recursive: true })).filter(file => file.endsWith('.csv')).map(file => path.dirname(file))
-    expect(sheets).not.toEqual([])
+    const sheets = new Set((await readdir(sheetsDir, { recursive: true })).filter(file => file.endsWith('.csv')).map(file => path.dirname(file)))
+    expect(sheets.size).toBeGreaterThan(0)
 
     const wrong: string[] = []
     for (const sheet of sheets) {
-      // Every sheet has English: without this file its columns are named wrong.
+      // Each directory produces one merged catalog per language.
       const english = await read(path.join(sheet, `${defaultLocaleCode}.json`))
       for (const code of localeCodes) {
         const translated = path.join(sheet, `${code}.json`)

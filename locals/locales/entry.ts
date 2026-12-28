@@ -1,9 +1,10 @@
 import { scanConvert } from 'spreadsheet-i18n'
 
-// Raw buckets: `i18n.csv` -> `dist/<locale>.json`, `frontend|backend|chat/i18n.csv` -> `dist/<bucket>/...`.
+// Merge each directory into its own set of locale files.
 await scanConvert(
   {
     outDir: 'dist',
+    include: '**/*.csv',
     preserveStructure: true,
   },
   'src/sheets',
@@ -15,7 +16,7 @@ await scanConvert(
 await scanConvert(
   {
     outDir: 'dist/frontend',
-    include: ['i18n.csv', 'frontend/i18n.csv', 'chat/i18n.csv'],
+    include: ['*.csv', 'frontend/*.csv', 'chat/*.csv'],
     preserveStructure: false,
   },
   'src/sheets',

@@ -1,0 +1,27 @@
+KEY,Description,en,es,fr,ru,vi,zh-CN
+chat.alert.deleteThread.description,,"Are you sure you want to delete ""{name}""?
+This action cannot be undone.","¿Estás seguro de que quieres eliminar ""{name}""?
+Esta acción no se puede deshacer.","Êtes-vous sûr de vouloir supprimer ""{name}"" ?
+Cette action ne peut pas être annulée.","Вы уверены, что хотите удалить ""{name}""?
+Это действие нельзя будет отменить.","Bạn có chắc chắn muốn xóa ""{name}"" không?
+Hành động này không thể hoàn tác.","您确定要删除“{name}”吗？
+此操作无法撤销。"
+chat.alert.deleteThread.title,,Delete Thread,Eliminar conversación,Supprimer la conversation,Удалить тему,Xóa Chủ Đề,删除话题
+chat.alert.removeThread.description,"{name} is the title","Remove ""{name}"" from the list in this browser?
+The thread is not deleted. To see it again, open its link.","¿Quitar ""{name}"" de la lista de este navegador?
+El hilo no se elimina. Para volver a verlo, abre su enlace.","Retirer ""{name}"" de la liste de ce navigateur ?
+La discussion n'est pas supprimée. Pour la revoir, ouvrez son lien.","Убрать ""{name}"" из списка в этом браузере?
+Тема не будет удалена. Чтобы снова её увидеть, откройте её ссылку.","Gỡ ""{name}"" khỏi danh sách trong trình duyệt này?
+Chủ đề không bị xóa. Để xem lại, hãy mở liên kết của nó.","要从此浏览器的列表中移除“{name}”吗？
+该话题不会被删除。要再次查看，请打开它的链接。"
+chat.alert.shareThread.access,,What can people with the link do?,¿Qué puede hacer quien tenga el enlace?,Que peuvent faire les personnes disposant du lien ?,Что можно делать по этой ссылке?,Người có liên kết có thể làm gì?,拥有链接的人可以做什么？
+chat.alert.shareThread.description,,"Share ""{name}"" with a link.","Comparte ""{name}"" con un enlace.","Partagez ""{name}"" avec un lien.","Поделитесь ""{name}"" по ссылке.","Chia sẻ ""{name}"" bằng liên kết.",通过链接分享“{name}”。
+chat.alert.shareThread.newLink,,New link,Nuevo enlace,Nouveau lien,Новая ссылка,Liên kết mới,新链接
+chat.alert.shareThread.newLinkHint,,"Want to stop sharing it? Create a new link, and this one stops working.",¿Quieres dejar de compartirlo? Crea un enlace nuevo y este dejará de funcionar.,Vous ne voulez plus la partager ? Créez un nouveau lien et celui-ci cessera de fonctionner.,"Хотите закрыть доступ? Создайте новую ссылку, и эта перестанет работать.","Muốn ngừng chia sẻ? Hãy tạo liên kết mới, liên kết này sẽ không còn hoạt động.",想停止分享？创建新链接后，此链接将失效。
+chat.alert.shareThread.newWriteLinkHint,,Want to stop sharing it? Create a new link: this one and the one for reading stop working.,¿Quieres dejar de compartirlo? Crea un enlace nuevo: este y el de lectura dejarán de funcionar.,Vous ne voulez plus la partager ? Créez un nouveau lien : celui-ci et celui pour lire cesseront de fonctionner.,Хотите закрыть доступ? Создайте новую ссылку: эта ссылка и ссылка для чтения перестанут работать.,Muốn ngừng chia sẻ? Hãy tạo liên kết mới: liên kết này và liên kết chỉ để đọc sẽ không còn hoạt động.,想停止分享？创建新链接后，此链接和仅供阅读的链接都将失效。
+chat.alert.shareThread.read,,Read,Leer,Lire,Читать,Đọc,阅读
+chat.alert.shareThread.readHint,,"They see the whole thread, also new messages. To write, they continue in a copy of their own.","Verán todo el hilo, también los mensajes nuevos. Para escribir, continuarán en su propia copia.","Elles voient toute la discussion, y compris les nouveaux messages. Pour écrire, elles continuent dans leur propre copie.","Они видят всю тему, включая новые сообщения. Чтобы писать, они продолжат в собственной копии.","Họ xem được toàn bộ chủ đề, kể cả tin nhắn mới. Để viết, họ tiếp tục trong bản sao của riêng mình.",他们可以看到整个线程，包括新消息。若要发言，他们会在自己的副本中继续。
+chat.alert.shareThread.title,,Share Thread,Compartir hilo,Partager la discussion,Поделиться дискуссией,Chia sẻ chủ đề,共享线程
+chat.alert.shareThread.write,,Read and write,Leer y escribir,Lire et écrire,Читать и писать,Đọc và viết,阅读和发言
+chat.alert.shareThread.writeHint,,"They can write in this thread too. They cannot edit, regenerate, freeze or delete anything.","También podrán escribir en este hilo. No podrán editar, regenerar, congelar ni eliminar nada.","Elles peuvent aussi écrire dans cette discussion. Elles ne peuvent rien modifier, régénérer, geler ni supprimer.","Они также могут писать в этой теме. Изменять, генерировать заново, замораживать или удалять что-либо они не могут.","Họ cũng có thể viết vào chủ đề này. Họ không thể sửa, tạo lại, đóng băng hoặc xóa bất cứ điều gì.",他们也可以在此线程中发言，但不能编辑、重新生成、冻结或删除任何内容。
+chat.alert.shareThread.writeHintGuest,,"They can do everything you can, also edit and delete. This thread does not belong to an account yet: the first person who signs in with it becomes its owner.","Podrán hacer lo mismo que tú, también editar y eliminar. Este hilo aún no pertenece a ninguna cuenta: la primera persona que inicie sesión con él será su propietaria.","Elles peuvent faire tout ce que vous pouvez faire, y compris modifier et supprimer. Cette discussion n'appartient encore à aucun compte : la première personne qui se connecte avec elle en devient propriétaire.","Они могут делать всё то же, что и вы, в том числе изменять и удалять. Эта тема пока не принадлежит ни одной учётной записи: её владельцем станет первый, кто откроет её и войдёт в свою учётную запись.","Họ có thể làm mọi việc như bạn, kể cả sửa và xóa. Chủ đề này chưa thuộc về tài khoản nào: người đầu tiên đăng nhập cùng với nó sẽ trở thành chủ sở hữu.",他们可以执行您能执行的所有操作，包括编辑和删除。此线程尚不属于任何账户：第一个打开它并登录的人将成为其所有者。

@@ -1,0 +1,8 @@
+KEY,Description,en,es,fr,ru,vi,zh-CN
+chat.thinking.title,How long the model thinks before it answers,Thinking level,Nivel de razonamiento,Niveau de réflexion,Уровень размышления,Mức độ suy nghĩ,思考程度
+chat.thinking.hint,,"More thinking can give better answers, but takes longer and costs more. Not every model supports it.","Pensar más puede dar mejores respuestas, pero tarda y cuesta más. No todos los modelos lo admiten.","Plus de réflexion peut donner de meilleures réponses, mais prend plus de temps et coûte plus cher. Tous les modèles ne le permettent pas.","Более долгое размышление может улучшить ответ, но занимает больше времени и стоит дороже. Его поддерживают не все модели.","Suy nghĩ nhiều hơn có thể cho câu trả lời tốt hơn, nhưng lâu hơn và tốn kém hơn. Không phải mô hình nào cũng hỗ trợ.",思考更多可能得到更好的回答，但耗时更长、费用更高。并非所有模型都支持。
+chat.thinking.default,The model decides,Default,Predeterminado,Par défaut,По умолчанию,Mặc định,默认
+chat.thinking.off,,Off,Desactivado,Désactivé,Выкл.,Tắt,关闭
+chat.thinking.low,,Low,Bajo,Faible,Низкий,Thấp,低
+chat.thinking.medium,,Medium,Medio,Moyen,Средний,Trung bình,中
+chat.thinking.high,,High,Alto,Élevé,Высокий,Cao,高

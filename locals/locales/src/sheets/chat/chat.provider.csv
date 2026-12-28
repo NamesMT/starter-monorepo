@@ -1,0 +1,8 @@
+KEY,Description,en,es,fr,ru,vi,zh-CN
+chat.provider.groq,,Groq,Groq,Groq,Groq,Groq,Groq
+chat.provider.google,,Google,Google,Google,Google,Google,Google
+chat.provider.anthropic,,Anthropic,Anthropic,Anthropic,Anthropic,Anthropic,Anthropic
+chat.provider.hosted,,Hosted,Alojado (H),Hébergé,Управляемый (H),Được cung cấp (H),托管 (H)
+chat.provider.openai,,OpenAI,OpenAI,OpenAI,OpenAI,OpenAI,OpenAI
+chat.provider.openrouter,,OpenRouter,OpenRouter,OpenRouter,OpenRouter,OpenRouter,OpenRouter
+chat.provider.custom,,Custom provider,Proveedor personalizado,Fournisseur personnalisé,Свой провайдер,Nhà cung cấp tùy chỉnh,自定义服务提供商

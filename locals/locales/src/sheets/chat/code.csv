@@ -1,0 +1,3 @@
+KEY,Description,en,es,fr,ru,vi,zh-CN
+code.collapse,Button that folds a long code block,Collapse code,Contraer código,Réduire le code,Свернуть код,Thu gọn mã,折叠代码
+code.expand,Button that unfolds a long code block,Expand code,Expandir código,Développer le code,Развернуть код,Mở rộng mã,展开代码

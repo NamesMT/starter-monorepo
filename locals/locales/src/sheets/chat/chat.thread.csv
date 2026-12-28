@@ -1,0 +1,15 @@
+KEY,Description,en,es,fr,ru,vi,zh-CN
+chat.thread.branchedFrom,,Branched from {title},Ramificado desde {title},Dérivé de {title},Ответвлено от {title},Được tạo nhánh từ {title},分支自 {title}
+chat.thread.delete,,Delete Thread,Eliminar conversación,Supprimer la conversation,Удалить тему,Xóa chủ đề,删除话题
+chat.thread.download,,Download thread,Descargar hilo,Télécharger la discussion,Скачать тему,Tải xuống chủ đề,下载线程
+chat.thread.freeze,,Freeze thread,Congelar hilo,Geler la discussion,Заморозить тему,Đóng băng chủ đề,冻结线程
+chat.thread.frozen,,Thread is frozen,El hilo está congelado,La discussion est gelée,Тема заморожена,Chủ đề đã được đóng băng,线程已冻结
+chat.thread.frozenWithDescription,,"Thread is frozen, new messages will create a new branch","El hilo está congelado, los nuevos mensajes crearán una nueva rama","La discussion est gelée, les nouveaux messages créeront une nouvelle branche","Тема заморожена, новые сообщения создадут новую ветку","Chủ đề đã bị đóng băng, tin nhắn mới sẽ tạo một nhánh mới",线程已冻结，新消息将创建一个新分支
+chat.thread.menu,Label of the button that opens the menu of a thread,Thread options,Opciones del hilo,Options de la discussion,Действия с темой,Tùy chọn chủ đề,话题选项
+chat.thread.pin,,Pin Thread,Fijar conversación,Épingler la conversation,Закрепить тему,Ghim chủ đề,置顶话题
+chat.thread.readOnly,,You can only read this thread. A new message continues in a copy of your own.,Solo puedes leer este hilo. Un mensaje nuevo continuará en tu propia copia.,Vous pouvez seulement lire cette discussion. Un nouveau message la poursuit dans votre propre copie.,Вы можете только читать эту тему. Новое сообщение продолжит её в вашей собственной копии.,Bạn chỉ có thể đọc chủ đề này. Tin nhắn mới sẽ tiếp tục trong bản sao của riêng bạn.,您只能阅读此线程。发送新消息后，将在您自己的副本中继续。
+chat.thread.remove,For a thread that someone else shared: it is not deleted,Remove from my list,Quitar de mi lista,Retirer de ma liste,Убрать из моего списка,Gỡ khỏi danh sách của tôi,从我的列表中移除
+chat.thread.rename,,Rename thread,Cambiar nombre del hilo,Renommer la discussion,Переименовать тему,Đổi tên chủ đề,重命名话题
+chat.thread.share,,Share thread,Compartir hilo,Partager la discussion,Поделиться дискуссией,Chia sẻ chủ đề,共享线程
+chat.thread.unfreeze,,Unfreeze thread,Descongelar hilo,Dégeler la discussion,Разморозить тему,Giải băng chủ đề,解冻线程
+chat.thread.unpin,,Unpin Thread,Desfijar conversación,Désépingler la conversation,Открепить тему,Bỏ ghim chủ đề,取消置顶话题

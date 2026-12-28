@@ -266,25 +266,27 @@ function resetSiteTexts() {
     return current.replace(find, () => replacement)
   }, text))
 
-  edit('locals/locales/src/sheets/frontend/i18n.csv', (text) => {
-    const languages = text.split('\n', 1)[0].split(',').length - 2
-    const rows = {
-      'nuxtSiteConfig.description': description,
-      'nuxtSiteConfig.name': name,
-      'pages.home.hero.description': description,
-      'pages.home.hero.title': name,
-    }
-    return text.split('\n').flatMap((line) => {
-      const key = line.split(',', 1)[0]
-      // The title of the template's own home page
-      if (key === 'pages.home.metaTitle')
-        return []
-      // Only English, the first language: an empty one shows it, also after you change it.
-      return key in rows
-        ? `${key},,${rows[key]}${','.repeat(languages - 1)}`
-        : line
-    }).join('\n')
-  })
+  for (const sheet of ['nuxtSiteConfig', 'pages.home']) {
+    edit(`locals/locales/src/sheets/frontend/${sheet}.csv`, (text) => {
+      const languages = text.split('\n', 1)[0].split(',').length - 2
+      const rows = {
+        'nuxtSiteConfig.description': description,
+        'nuxtSiteConfig.name': name,
+        'pages.home.hero.description': description,
+        'pages.home.hero.title': name,
+      }
+      return text.split('\n').flatMap((line) => {
+        const key = line.split(',', 1)[0]
+        // The title of the template's own home page
+        if (key === 'pages.home.metaTitle')
+          return []
+        // Only English, the first language: an empty one shows it, also after you change it.
+        return key in rows
+          ? `${key},,${rows[key]}${','.repeat(languages - 1)}`
+          : line
+      }).join('\n')
+    })
+  }
   edit('apps/frontend/app/pages/index.vue', text => text.replaceAll('pages.home.metaTitle', 'pages.home.title'))
   // Without it, the site writes its own.
   remove('apps/frontend/public/llms.txt')
@@ -496,7 +498,7 @@ const steps = [
           : [`your address, in place of ${url} (wrangler.jsonc, apps/frontend/.env.prod)`],
         'your Convex address, if you use it (CONVEX_URL in wrangler.jsonc, NUXT_PUBLIC_CONVEX_URL in apps/frontend/.env.prod)',
         'the two cookie secrets (docs/DEPLOY.md)',
-        'your own texts for the home page and search engines (`nuxtSiteConfig.*` and `pages.home.*` in locals/locales/src/sheets/frontend/i18n.csv)',
+        'your own texts for the home page and search engines (`nuxtSiteConfig.*` and `pages.home.*` in locals/locales/src/sheets/frontend/nuxtSiteConfig.csv and pages.home.csv)',
       ]
     : [],
   ...repo.includes('/your-org/')

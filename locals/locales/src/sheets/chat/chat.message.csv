@@ -1,0 +1,11 @@
+KEY,Description,en,es,fr,ru,vi,zh-CN
+chat.message.branch,,Branch off,Crear ramificación,Créer une branche,Создать ветку,Tạo nhánh,分支话题
+chat.message.copy,,Copy message,Copiar mensaje,Copier le message,Копировать сообщение,Sao chép tin nhắn,复制消息
+chat.message.regenerate,,Regenerate,Regenerar,Régénérer,Сгенерировать заново,Tạo lại,重新生成
+chat.message.thinking,,Thinking,Reflexionando,Réflexion,Размышление,Đang suy nghĩ,思考中
+chat.message.code,Said by screen readers in place of a code block,Code,Código,Code,Код,Mã,代码
+chat.message.embed,,Embedded page,Página incrustada,Page intégrée,Встроенная страница,Trang nhúng,嵌入页面
+chat.message.image,Placeholder of an image that is only loaded on request,Image from another site,Imagen de otro sitio,Image d'un autre site,Изображение с другого сайта,Hình ảnh từ trang web khác,来自其他网站的图片
+chat.message.loadImage,,Load image,Cargar imagen,Charger l'image,Загрузить изображение,Tải hình ảnh,加载图片
+chat.message.edit,,Edit message,Editar mensaje,Modifier le message,Изменить сообщение,Sửa tin nhắn,编辑消息
+chat.message.cutOff,Below a reply that ended at a limit of its length or time,"This reply reached its limit, so its end is missing.","Esta respuesta alcanzó su límite, por lo que falta el final.","Cette réponse a atteint sa limite, il en manque donc la fin.","Этот ответ достиг предела, поэтому его конец отсутствует.",Phản hồi này đã đạt giới hạn nên bị thiếu phần cuối.,此回复已达到上限，因此缺少结尾部分。

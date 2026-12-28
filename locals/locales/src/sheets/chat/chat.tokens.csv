@@ -1,0 +1,8 @@
+KEY,Description,en,es,fr,ru,vi,zh-CN
+chat.tokens.count,"{count} is a formatted number, the sum of prompt and reply",{count} tokens,{count} tokens,{count} tokens,Токенов: {count},{count} token,{count} 个 token
+chat.tokens.title,Heading of the numbers below,Tokens of this reply,Tokens de esta respuesta,Tokens de cette réponse,Токены этого ответа,Token của phản hồi này,此回复的 token
+chat.tokens.input,What was sent to the model,Prompt,Entrada,Entrée,Запрос,Đầu vào,输入
+chat.tokens.cached,Part of the prompt that the provider still had,from the cache,desde la caché,depuis le cache,из кэша,từ bộ nhớ đệm,来自缓存
+chat.tokens.output,What the model wrote,Reply,Respuesta,Réponse,Ответ,Phản hồi,回复
+chat.tokens.thinking,Part of the reply,for thinking,para razonar,pour la réflexion,на размышление,để suy nghĩ,用于思考
+chat.tokens.hint,,"Counted by the provider. Each question also sends the recent messages again.","Según el proveedor. Cada pregunta también vuelve a enviar los mensajes recientes.","Selon le fournisseur. Chaque question renvoie aussi les messages récents.","По данным провайдера. С каждым вопросом снова отправляются и недавние сообщения.","Theo nhà cung cấp. Mỗi câu hỏi cũng gửi lại các tin nhắn gần đây.",由服务提供商统计。每次提问也会重新发送最近的消息。

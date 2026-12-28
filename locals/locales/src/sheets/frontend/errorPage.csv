@@ -1,0 +1,4 @@
+KEY,Description,en,es,fr,ru,vi,zh-CN
+errorPage.failed,Error page: anything but a missing page,Something went wrong,Algo ha salido mal,Une erreur est survenue,Что-то пошло не так,Đã xảy ra lỗi,出错了
+errorPage.home,Error page: button that leads to the home page,Go to the home page,Ir a la página de inicio,Retour à l'accueil,На главную,Về trang chủ,返回首页
+errorPage.notFound,Error page: the address does not exist,Page not found,Página no encontrada,Page introuvable,Страница не найдена,Không tìm thấy trang,页面不存在

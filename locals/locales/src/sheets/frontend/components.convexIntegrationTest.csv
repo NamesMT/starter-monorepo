@@ -1,0 +1,9 @@
+KEY,Description,en,es,fr,ru,vi,zh-CN
+components.convexIntegrationTest.authenticated,,Convex Authenticated,Convex autenticado,Authentifié par Convex,Аутентифицировано через Convex,Đã xác thực Convex,Convex 已认证
+components.convexIntegrationTest.configuredUrl,,Convex URL,URL de Convex,URL Convex,URL Convex,URL Convex,Convex URL
+components.convexIntegrationTest.tasksList.add,Label of the text field and its button,Add a task,Añadir una tarea,Ajouter une tâche,Добавить задачу,Thêm công việc,添加任务
+components.convexIntegrationTest.tasksList.empty,,No tasks yet.,Aún no hay tareas.,Aucune tâche pour le moment.,Задач пока нет.,Chưa có công việc nào.,暂无任务。
+components.convexIntegrationTest.tasksList.failed,,The tasks could not be loaded.,No se pudieron cargar las tareas.,Les tâches n'ont pas pu être chargées.,Не удалось загрузить задачи.,Không thể tải công việc.,无法加载任务。
+components.convexIntegrationTest.tasksList.loading,,Loading tasks...,Cargando tareas...,Chargement des tâches...,Загрузка задач...,Đang tải công việc...,正在加载任务...
+components.convexIntegrationTest.tasksList.title,,Tasks,Tareas,Tâches,Задачи,Công việc,任务列表
+components.convexIntegrationTest.testBackendButton.fetchTasks,,Test Convex integration with `backend` (fetch convex tasks via main `backend`),Probar integración de Convex con `backend` (obtener tareas de Convex a través del `backend` principal),Tester l'intégration de Convex avec `backend` (récupérer les tâches Convex via le `backend` principal),Тестировать интеграцию Convex с `backend` (получить задачи Convex через основной `backend`),Kiểm tra tích hợp Convex với `backend` (lấy công việc Convex qua `backend` chính),测试Convex与`backend`的集成（通过主`backend`获取Convex任务）
