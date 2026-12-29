@@ -9,6 +9,8 @@
 | `pnpm run dev` | Starts everything. Needs Convex's [first run](../apps/backend-convex/README.md#first-run) once |
 | `pnpm run dev:auth` | Starts everything with [local sign-in](#local-sign-in), which needs no account anywhere |
 | `pnpm run quickcheck` | Lint and types |
+| `pnpm run test:fast` | Rerun failed and affected tests during development |
+| `pnpm run check:fast` | Lint, types and `test:fast` |
 | `pnpm run check` | Lint, types and tests, and reports every package that fails. CI and releases run it |
 | `pnpm run lint:fix` | Fixes what ESLint can fix, everywhere |
 | `pnpm run build` | Builds every app and package |
@@ -89,6 +91,10 @@ For the browser tests, start these servers first and set `E2E_BASE_URL=https://1
 ## Turborepo
 
 Turborepo runs the tasks and skips what didn't change. `turbo.json` explains its less obvious entries. A package without a script for a task is skipped, so a new one only needs the scripts it uses.
+
+Turbo caches successful `test` and `test:fast` runs separately. In the apps and Nuxt layers, Vitest records imports during both runs. On a fast run it reruns failed tests, tests without records and tests whose dependencies changed. Other packages run their usual tests.
+
+Use `pnpm run check` before pushing. Import tracking can miss files read from disk, subprocesses and configuration changes. For a fresh test run without Turbo cache reads, use `pnpm exec turbo run test --force`.
 
 To share the cache between machines, use Vercel (`pnpm exec turbo login`, then `pnpm exec turbo link`) or [a server of your own](https://turborepo.dev/docs/core-concepts/remote-caching#self-hosting).
 

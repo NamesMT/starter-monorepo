@@ -6,7 +6,8 @@
   "scripts": {
     "lint": "eslint .",
     "test:types": "nuxt typecheck",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run --passWithNoTests --experimental.recordDependencies",
+    "test:fast": "vitest run --passWithNoTests --sinceLastRun",
     "test:watch": "vitest",
     "test:e2e": "dotenvx run -f ../../.env -- playwright test",
     "test:e2e:account": "dotenvx run -f ../backend/.env.emulator -f ../../.env -- tsx e2e/account.prepare.ts && dotenvx run -f ../backend/.env.emulator -f ../../.env -- playwright test -c playwright.account.config.ts",

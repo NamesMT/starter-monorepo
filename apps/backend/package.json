@@ -8,7 +8,8 @@
   },
   "scripts": {
     "lint": "eslint .",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run --passWithNoTests --experimental.recordDependencies",
+    "test:fast": "vitest run --passWithNoTests --sinceLastRun",
     "test:watch": "vitest",
     "test:types": "tsc",
     "dev": "dotenvx run --ignore=MISSING_ENV_FILE -f .env.dev.local -f .env.dev -f .env -- tsx watch src/dev.ts",

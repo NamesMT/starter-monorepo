@@ -10,7 +10,8 @@
   "main": "./nuxt.config.ts",
   "scripts": {
     "lint": "eslint .",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run --passWithNoTests --experimental.recordDependencies",
+    "test:fast": "vitest run --passWithNoTests --sinceLastRun",
     "test:watch": "vitest",
     "test:types": "nuxt typecheck",
     "postinstall": "nuxt prepare",

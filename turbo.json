@@ -33,6 +33,8 @@
     "//#lint:root": {},
     // Downloads the version in rust-toolchain.toml, once: rustup breaks if two tasks do it together.
     "//#rust:install": { "cache": false, "passThroughEnv": ["*"] },
+    // Run normal tests unless a package opts into Vitest dependency tracking.
+    "test:fast": { "dependsOn": ["test"] },
     "test": {
       "dependsOn": ["transit"]
     },

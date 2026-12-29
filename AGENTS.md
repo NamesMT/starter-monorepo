@@ -13,6 +13,8 @@ pnpm run dev          # the same with Convex, after its first run (apps/backend-
 pnpm run dev:auth     # the same, with sign-in and no account: docs/WORKFLOWS.md#local-sign-in
 pnpm run lint:fix     # fix what ESLint can fix, everywhere
 pnpm run quickcheck   # lint and types
+pnpm run check:fast   # lint, types and affected tests during development
+pnpm run test:fast    # affected tests only
 pnpm run check        # also tests: CI and releases run this
 pnpm -F=<package> test # one package; also lint, test:types, test:watch, build
 ```

@@ -15,6 +15,8 @@
     "test": "turbo run test",
     "test:types": "turbo run test:types",
     "quickcheck": "turbo run lint lint:root test:types --continue",
+    "check:fast": "turbo run lint lint:root test:types test:fast --continue",
+    "test:fast": "turbo run test:fast",
     "check": "node scripts/verify-release.mjs && turbo run lint lint:root test:types test --continue",
     "dev": "dotenvx run -f locals/common/dev/tls.env -f .env -- turbo run dev:prepare && dotenvx run -f locals/common/dev/tls.env -f .env -- turbo run dev",
     "dev:noConvex": "dotenvx run --env SKIP_CONVEX=1 -f locals/common/dev/tls.env -f .env -- turbo run dev --filter=!backend-convex",
